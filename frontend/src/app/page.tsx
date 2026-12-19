@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import VideoUpload from "../components/VideoUpload";
 import {
   BookOpen,
   Upload,
@@ -60,27 +61,13 @@ export default function Home() {
 
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8">
 
-          <h3 className="text-xl font-semibold mb-4">
-            Start learning
-          </h3>
+  <h3 className="text-xl font-semibold mb-4">
+    Start learning
+  </h3>
 
-          <input
-            type="text"
-            placeholder="Enter video title"
-            value={videoName}
-            onChange={(e) => setVideoName(e.target.value)}
-            className="w-full bg-slate-800 p-3 rounded-lg mb-4 outline-none"
-          />
+  <VideoUpload />
 
-          <button
-            disabled={!videoName.trim()}
-            className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 px-6 py-3 rounded-lg flex gap-2 items-center"
-          >
-            <Upload size={18} />
-            Add learning video
-          </button>
-
-        </div>
+</div>
 
         <div className="mt-12">
           <h3 className="text-xl font-semibold mb-5">
