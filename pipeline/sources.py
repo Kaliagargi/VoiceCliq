@@ -1,10 +1,13 @@
 import re
+from os import PathLike
+from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 from threading import Lock
 from .errors import InputValidationError
+from .config import MAX_PAGE_CHARS, MAX_PDF_BYTES, MAX_PDF_PAGES
 
 
-LIMIT = 20 * 1024 * 1024
+LIMIT = MAX_PDF_BYTES
 _pdf_lock = Lock()  # PDFium is not thread-safe.
 
 
@@ -32,23 +35,41 @@ def video_id(url: str) -> str:
     return key
 
 
+def read_pdf_source(source: str | PathLike[str] | bytes, max_bytes: int = LIMIT) -> bytes:
+    """Read a PDF with a bounded file read, then check size and header."""
+    if type(max_bytes) is not int or max_bytes <= 0:
+        raise InputValidationError("PDF byte limit must be a positive integer.")
+    if isinstance(source, bytes):
+        data = source
+    elif isinstance(source, (str, PathLike)):
+        with Path(source).open("rb") as stream:
+            data = stream.read(max_bytes + 1)
+    else:
+        raise InputValidationError("PDF source must be a path or bytes.")
+    if len(data) > max_bytes or not data.startswith(b"%PDF-"):
+        raise InputValidationError(f"Choose a valid PDF no larger than {max_bytes} bytes.")
+    return data
+
+
 def extract_pdf(data: bytes) -> list[dict]:
-    if len(data) > LIMIT or not data.startswith(b"%PDF-"):
-        raise ValueError("Choose a PDF under 20 MB.")
+    """Extract native text from the bounded prepared-mode PDF, one page at a time."""
+    if not isinstance(data, bytes):
+        raise InputValidationError("PDF extraction requires bytes.")
+    read_pdf_source(data)
     import pypdfium2 as pdfium
     with _pdf_lock:
         try:
             with pdfium.PdfDocument(data) as doc:
-                if not 1 <= len(doc) <= 20:
-                    raise ValueError("Use a PDF with 1 to 20 pages.")
+                if not 1 <= len(doc) <= MAX_PDF_PAGES:
+                    raise InputValidationError(f"Use a PDF with 1 to {MAX_PDF_PAGES} pages.")
                 pages = []
                 for i in range(len(doc)):
                     page = doc[i]
                     try:
                         text = page.get_textpage()
                         try:
-                            if text.count_chars() > 50000:
-                                raise ValueError("This page exceeds the demo text limit.")
+                            if text.count_chars() > MAX_PAGE_CHARS:
+                                raise InputValidationError("This page exceeds the demo text limit.")
                             content = text.get_text_bounded().strip()
                         finally:
                             text.close()
@@ -57,4 +78,4 @@ def extract_pdf(data: bytes) -> list[dict]:
                     pages.append({"page":i+1, "text":content})
                 return pages
         except pdfium.PdfiumError as exc:
-            raise ValueError("Cannot open this PDF. Try an unencrypted copy.") from exc
+            raise InputValidationError("Cannot open this PDF. Try an unencrypted copy.") from exc
