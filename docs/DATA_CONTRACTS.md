@@ -75,3 +75,19 @@ Validated immutable dataclasses are in `pipeline/contracts.py`. `record_dict` re
 | VoiceReasoningPort | prepare_focus and cancel_turn in addition to checked ask_detailed; cancellation receives the frozen focus |
 
 Events include speech_started, partial_transcript, endpoint, final_transcript, answer, cancelled, failed and no_speech. Event sequences increase per turn; they may skip when transient partials are coalesced or superseded. A terminal batch is replayable for up to five minutes, bounded to 32 completed turns. Use the same event sequence to deduplicate across polling and finish retries. Audio remains binary transport. SpeechOutput.audio is bytes and requires a separate binary transport from record_dict JSON event serialization.
+
+## Phases 5 and 6 source revisions
+
+| Record / interface | Invariant |
+|---|---|
+| SourceRequest | Explicit authorised lesson ID, context and live config for graph publication |
+| DocumentRef / PageMeta / Glyph / Span | Source bytes and digest, physical page, dimensions, rotation and measured glyph/text boxes, offsets, native/OCR provenance and review state |
+| Region / CropRef | Upright normalized page rectangle, ordered region type, bounded bitmap dimensions/stride and crop-to-page mapping |
+| EquationCandidate / TableCell / FigureCandidate | Raw and normalized restricted expression, checked geometry, table row/column/merged extents, units and labels, reviewed visual relationships |
+| VideoMetadata / VideoRef / Window | Canonical YouTube ID, permission and playback flags, duration, provider source version, clip capability and bounded non-empty interval |
+| WindowObservation / Observation / ReviewedFact | Relative or absolute integer interval, track/state, visible/spoken facts, uncertainty, timing basis estimate and separate review state |
+| GapDecision / SilenceInterval / DescriptionCue | Explicit missing-fact decision or skip reason, trusted silence bounds and scheduled text with duration and margins |
+| VideoMoment schedule | pause_video or on_demand at observation; verified_silence requires a later/equal start, positive estimated duration, a gap end with margin, and video-bound timing |
+| GraphManifest.lesson | Optional immutable typed Lesson persisted in the same graph revision; must match owner, lesson/revision, source type, physical bounds, coverage and navigation |
+
+The public `Pipeline.pdf(source, lesson_id=...)` and `Pipeline.youtube(url, lesson_id=...)` accept a caller-authorised lesson identity. The existing prepared and mock calls remain compatible. Real graph-publishing adapters require a lesson ID in RequestContext.allowed_lesson_ids. Published source manifests store raw typed records for exact round-trip reuse. The JSON-facing Lesson.to_dict keeps schema 2.1 and the existing pause schedule by default.

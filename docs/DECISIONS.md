@@ -67,3 +67,14 @@ No additional runtime dependency or external inference was used. A persistent co
 | Turn identity, selection epoch and cancellation tombstone | Reject stale responses and prevent cancelled reasoning from affecting successful conversation state. |
 | Independent checked answer and optional TTS | Keep one source-grounded reasoning path and support client speech when synthesis is unavailable. |
 | Intent and speech adapters injected | Deterministic tests exercise streaming behavior without external inference or credentials. Actual provider choice and calibration await integration. |
+
+## Phases 5 and 6 live processing
+
+| Decision | Rationale |
+|---|---|
+| Caller-authorised lesson ID | Graph publication and follow-up reads must share the same scope. The explicit keyword preserves the older prepared and mock entry points. |
+| Typed lesson and graph published together | Recover the exact navigation and narration manifest after reopen and avoid repeating inference for matching revisions. |
+| Local PDFium geometry and replaceable OCR/vision review | Native extraction retains source spelling and measured regions. Provider proposals need a separate review decision before becoming accepted visual facts. |
+| Bounded public YouTube window analysis | Canonical IDs, explicit permission metadata, clipping capability and overlap-aware budgets constrain provider work. |
+| Conservative timing and separate silence verification | Estimated intervals are never frame-exact. A state becomes navigable after its evidence completes; narration defaults to pause, and automatic timing needs verified margins. |
+| Independent source graph revisions | No cross-lesson relationship or data access is inferred from a shared equation, visual or topic. |

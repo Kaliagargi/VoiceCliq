@@ -90,3 +90,39 @@ for event in await ai.finish_turn(turn.turn_id):
 ```
 
 On Escape or invalidated selection call await ai.cancel_turn(turn.turn_id, "escape"). Use the event's session_id, turn_id and selection_epoch to match the visible selection, and deduplicate by sequence. Finish retries replay the same result; cancel after the terminal result returns that existing terminal event. On disconnect await ai.close_voice(). Cancellation drops late ASR/reasoning responses. For an answer event, await ai.synthesise_answer(event.answer, "default") provides optional provider audio or speech-ready text for client synthesis. Stop any existing client playback when selection changes or Escape is pressed. The speech providers are caller-injected; no cloud provider has been exercised.
+
+## Phases 5 and 6 live PDF and YouTube integration
+
+The application creates an authenticated RequestContext containing the intended lesson IDs. Reuse the same private graph store through the source adapters, LiveGraphAccess and ReasoningEngine.
+
+```python
+from pipeline import Pipeline
+from pipeline.config import PipelineConfig
+from pipeline.contracts import RequestContext
+from pipeline.graph.access import LiveGraphAccess
+from pipeline.graph.store import SQLiteGraphStore
+from pipeline.live.pdf import LivePdfAnalysis
+from pipeline.live.video_graph import LiveVideoAnalyzer
+from pipeline.ports import LivePorts
+from pipeline.reasoning.engine import ReasoningEngine
+
+ctx = RequestContext("owner", "session", ("worksheet", "video"), "en", "request")
+config = PipelineConfig(mode="live")
+store = SQLiteGraphStore("private_graph.sqlite")
+access = LiveGraphAccess(store)
+pdf = LivePdfAnalysis(store, ocr=ocr_adapter, vision=vision_adapter,
+                      reviewer=trusted_pdf_review, provider_version="ocr-vision-version",
+                      review_version="pdf-review-version")
+video = LiveVideoAnalyzer(store, observation_adapter, model_version="video-model-version",
+                          reviewer=trusted_video_review, review_version="video-review-version")
+engine = ReasoningEngine(store, intent_adapter, config)
+ai = Pipeline.live(config, ctx, LivePorts(pdf, video, evidence=access,
+                   retrieval=access, reasoning=engine))
+
+worksheet = ai.pdf("worksheet.pdf", lesson_id="worksheet")
+timeline = ai.youtube("https://www.youtube.com/watch?v=AbCdEfGhI_j", lesson_id="video")
+```
+
+The adapter variables refer to application-injected providers. A PDF can also use LivePdfAnalysis(store) for native extraction, geometry and explicit unreadable visual fallback. For a partial PDF analysis, recreate the adapter with a distinct retry_tag such as "attempt-2" and reuse the same authorised lesson ID. The prior revision remains queryable. Use an authorised pinned lesson revision and exact navigation item from the returned manifest when constructing a Focus. Both source analyzers keep a typed published lesson alongside reviewed graph evidence, and matching revisions are replayable across process reopen.
+
+For video, the injected metadata/observation adapter confirms public permission, source version, duration and clipping support; it returns relative estimates for the requested window. The independent reviewer promotes individual visible and spoken facts. A separate SilenceVerificationPort is optional. The application renders on-demand/pause hints or a verified-gap schedule and retains ownership of playback. Real providers and network timing remain to be integrated.

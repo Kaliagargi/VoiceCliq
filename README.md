@@ -60,3 +60,9 @@ Use `.env.example` as a configuration reference and `PipelineConfig.from_env()` 
 ## Phase 4 voice interaction
 
 The async live Pipeline supports open_turn, push_audio, poll_turn_events, finish_turn, cancel_turn and close_voice with a scoped frozen focus. It validates bounded PCM, handles optional silence endpoint detection, assembles final streaming ASR results, clarifies uncertain math, routes one final question through checked reasoning, and supports optional speech synthesis with text fallback. Tests use local controlled speech adapters and reviewed synthetic graph evidence. See the [voice integration example](docs/INTEGRATION_GUIDE.md#phase-4-asynchronous-voice-integration) and [Phase 4 report](docs/implementation/phase_04_voice_pipeline.md). Real ASR/TTS and application microphone/playback integration remain pending.
+
+## Phases 5 and 6 live source processing
+
+LivePdfAnalysis performs bounded PDFium extraction, measured glyph/crop geometry, OCR and figure/table routing, independent review and atomic graph publication. Native-only mode uses the existing PDF dependency. LiveVideoAnalyzer processes authorised public YouTube IDs through injected metadata, multimodal observation, independent review and optional silence verification adapters. It preserves estimated intervals, distinct visual states, reviewed evidence, gap decisions and question anchors.
+
+Both source adapters publish their typed navigation manifest with their scoped graph and support matching-revision reuse. The public live entry points accept an explicit authorised lesson_id. See the [integration guide](docs/INTEGRATION_GUIDE.md#phases-5-and-6-live-pdf-and-youtube-integration), [Phase 5 report](docs/implementation/phase_05_live_pdf.md) and [Phase 6 report](docs/implementation/phase_06_live_youtube.md). Real OCR, vision and video inference providers remain unverified.
