@@ -56,3 +56,14 @@ No external dependencies were added. A persistent incomplete build requires an e
 | Live facade citation cross-check | Preserve actual evidence locations and IDs, validate accepted review state and temporal constraints against the graph boundary. |
 
 No additional runtime dependency or external inference was used. A persistent conversational memory store is not required for the short-lived initial question flow; restart loses transient turn state. Real model provider and supported arithmetic coverage are future integration/evaluation work.
+
+## Phase 4 voice interaction
+
+| Decision | Rationale |
+|---|---|
+| Raw 16 kHz PCM, bounded async queue | Agreed deterministic transport, sequence validation and predictable 960,000-byte maximum capture. |
+| Manual stop default, optional local energy endpoint | The application can use M to start/finish; RMS is a configurable heuristic with sample-based timeout and trailing silence. |
+| Final-only ASR and explicit math clarification | Preserve alternatives, signs and numbers; do not use an arbitrary confidence threshold or dispatch partial text. |
+| Turn identity, selection epoch and cancellation tombstone | Reject stale responses and prevent cancelled reasoning from affecting successful conversation state. |
+| Independent checked answer and optional TTS | Keep one source-grounded reasoning path and support client speech when synthesis is unavailable. |
+| Intent and speech adapters injected | Deterministic tests exercise streaming behavior without external inference or credentials. Actual provider choice and calibration await integration. |

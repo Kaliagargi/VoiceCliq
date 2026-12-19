@@ -52,3 +52,13 @@ python -m unittest discover -s tests -p test_reasoning_pipeline.py -v
 ```
 
 The reasoner tests cover exact decimal arithmetic, normalizing signs and spoken decimal numbers, scoped entity and style binding, missing/ambiguous parameters, graph evidence and unit/domain validation, safe plan compilation and independently verified results, unsupported input, table zero versus missing value, directed graph relations, scoped follow-up memory, cancellation, and live citation projection. The prepared release-gate comparison and independent changes to coefficient and style mapping pass. Neural candidate outputs in synthetic live tests are mocked; real provider verification is pending. See [Phase 3 test report](implementation/phase_03_neurosymbolic_reasoning.md#h-test-report) for all 36 added cases and measurements.
+
+## Phase 4 voice tests
+
+```powershell
+python -m unittest discover -s tests -p 'test_voice_*.py' -v
+python -m unittest discover -s tests -p 'test_reasoning_*.py' -v
+python -m unittest discover -s tests -v
+```
+
+Phase 4 tests verify PCM timing and shape, duplicate and missing frames, optional endpoint detection, transcript schema and budgets, ambiguous math alternatives, speech rendering, synthesis fallback, checked final-only reasoning, replay, follow-up, cross-session rejection, empty speech, deadline and provider timeout, cancellation before finalization and during reasoning, and invalid provider timings. Controlled streaming providers and a synthetic reviewed live graph exercise the actual asynchronous Pipeline entry points. The full suite passed 171 tests. Real provider quality and microphone/audio playback are pending integration. See the [Phase 4 test report](implementation/phase_04_voice_pipeline.md#h-test-report).

@@ -70,3 +70,23 @@ followup = engine.ask_detailed(focus, "And at one?", "session", "turn-2", ctx)
 This is a prepared local reasoning example. Both answers are verified four-unit comparisons with actual evidence IDs. Preserve the same engine/session and focus epoch for implicit follow-ups. Use unique turn IDs, replay the same ID only for an identical request, and render `Answer.status` and `spoken_text` as provided. A changed or cancelled question cannot overwrite previous successful semantics. `ReasoningEngine.cancel_turn(ctx, session_id, turn_id)` invalidates active typed work.
 
 For a real live graph, configure the source adapters and `PipelineConfig(mode="live")`, construct `ReasoningEngine(store, intent_adapter, config)` and `LiveGraphAccess(store)`, then pass them as the `reasoning`, `retrieval` and `evidence` fields of `LivePorts`. Call `Pipeline.ask_detailed(focus, text, session_id, turn_id)`. The live path verifies citation IDs and locations against the graph. The legacy `ask` projection stays compatible, but it has no explicit cursor x or actual selection epoch. Use detailed Focus for the accessible learning flow. Real neural and speech adapters are pending; see [Phase 3 report](implementation/phase_03_neurosymbolic_reasoning.md).
+
+## Phase 4 asynchronous voice integration
+
+Create and reuse one live Pipeline per authorised application session and event loop. Inject a stream-capable speech adapter into LivePorts.speech along with the checked ReasoningEngine and LiveGraphAccess. The application requests microphone permission, freezes the current Focus (including epoch and revision), converts captured audio to raw PCM and owns keyboard events, network transport and playback.
+
+```python
+from pipeline.contracts import AudioSpec
+from pipeline.voice.contracts import VoicePolicy
+
+# In one async application session after permission and selection:
+turn = await ai.open_turn(focus, AudioSpec(), ctx.session_id, VoicePolicy())
+for sequence, pcm in enumerate(raw_pcm_frames):
+    for event in await ai.push_audio(turn.turn_id, sequence, pcm):
+        display(event)
+# Poll ai.poll_turn_events(turn.turn_id) for asynchronous notifications.
+for event in await ai.finish_turn(turn.turn_id):
+    display(event)
+```
+
+On Escape or invalidated selection call await ai.cancel_turn(turn.turn_id, "escape"). Use the event's session_id, turn_id and selection_epoch to match the visible selection, and deduplicate by sequence. Finish retries replay the same result; cancel after the terminal result returns that existing terminal event. On disconnect await ai.close_voice(). Cancellation drops late ASR/reasoning responses. For an answer event, await ai.synthesise_answer(event.answer, "default") provides optional provider audio or speech-ready text for client synthesis. Stop any existing client playback when selection changes or Escape is pressed. The speech providers are caller-injected; no cloud provider has been exercised.

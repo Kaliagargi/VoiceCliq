@@ -1,6 +1,6 @@
 # Function registry
 
-Phase 3 registry updated after local implementation. `IMPLEMENTED` describes working deterministic or local functions, `MOCK_TESTED` identifies interfaces exercised with local test adapters, and `NOT_STARTED` describes future implementation. The commit column identifies the latest relevant local change or the audited baseline. No external AI provider has been verified.
+Phase 4 registry updated after local implementation. `IMPLEMENTED` describes working deterministic or local functions, `MOCK_TESTED` identifies interfaces exercised with local test adapters, and `NOT_STARTED` describes future implementation. The commit column identifies the latest relevant local change or the audited baseline. No external AI provider has been verified.
 
 | Function | Module | Phase | Status | Input → output | Dependencies | Tests / planned test | Commit | Live verification |
 |---|---|---|---|---|---|---|---|---|
@@ -51,18 +51,6 @@ Phase 3 registry updated after local implementation. `IMPLEMENTED` describes wor
 | `verify_answer` | `pipeline.reasoning.plans` | 3 | IMPLEMENTED | checked plan/draft/support/turn → Answer | independent recomputation and accepted citations | test_reasoning_plans | 910755f | deterministic |
 | `choose_clarification` | `pipeline.reasoning.resolution` | 3 | IMPLEMENTED | unresolved slots → one question | candidate binding issues | test_reasoning_resolution | f1481e2 | deterministic |
 | `TurnStateStore.commit_turn` | `pipeline.reasoning.memory` | 3 | IMPLEMENTED | lease/answer/bound → terminal Answer | TTL, successful semantics | test_reasoning_memory, test_reasoning_engine | 9667262 | deterministic |
-| `open_turn` | `pipeline` | 4 | NOT_STARTED | focus/audio spec/session → turn handle | voice session | duplicate start, stale focus | — | pending |
-| `push_audio` | `pipeline` | 4 | NOT_STARTED | ID/sequence/PCM → event(s) | frame validation, ASR | duplicate/missing frames | — | pending |
-| `finish_turn` | `pipeline` | 4 | NOT_STARTED | turn ID → terminal event | ASR, ask_detailed | repeated finish, no speech | — | pending |
-| `cancel_turn` | `pipeline` | 4 | NOT_STARTED | turn ID/reason → cancelled event | epoch, cleanup | delayed response, mid-finalization | — | pending |
-| `create_session` | `pipeline.voice.session` | 4 | NOT_STARTED | context/focus/policy → voice session | Scope and focus | one active turn, timeout | — | pending |
-| `validate_frame` | `pipeline.voice.session` | 4 | NOT_STARTED | spec/seq/PCM → chunk or error | AudioSpec | frame lengths, duplicates, missing | — | pending |
-| `detect_speech` | `pipeline.voice.session` | 4 | NOT_STARTED | frame/state → speech event | PCM stats/timeouts | silence, long pauses | — | pending |
-| `transcribe_stream` | `pipeline.voice.asr` | 4 | NOT_STARTED | frames/locale/glossary → transcript events | ASR port | partial stream, failure, cancellation | — | pending |
-| `assemble_final` | `pipeline.voice.asr` | 4 | NOT_STARTED | final events → transcript | event IDs | reorder, duplicate, uncertain alternatives | — | pending |
-| `normalise_math_speech` | `pipeline.voice.asr` | 4 | NOT_STARTED | transcript/aliases → tokens | lexicon | minus, decimal and ambiguities | — | pending |
-| `render_spoken` | `pipeline.voice.speech` | 4 | NOT_STARTED | answer/preferences → spoken text | grounded answer | units/signs/grouping | — | pending |
-| `synthesise` | `pipeline.voice.speech` | 4 | NOT_STARTED | text/voice → audio or fallback | optional TTS port | provider unavailable, cancel | — | pending |
 | `read_pdf` | `pipeline.live.pdf` | 5 | NOT_STARTED | source/limits → document ref | PDFium, digest | invalid/encrypted/oversize | — | pending |
 | `inspect_page` | `pipeline.live.pdf` | 5 | NOT_STARTED | document/page number → page metadata | PDFium | rotation, page bounds, render cap | — | pending |
 | `extract_spans` | `pipeline.live.pdf` | 5 | NOT_STARTED | page → spans | text geometry | minus, superscripts, multiple columns | — | pending |
@@ -129,8 +117,6 @@ Additional Phase 1 functions are catalogued below. Phase 8 evaluation tooling wi
 | `VisualAnalysisPort.inspect_visual` | ports | 5 | NOT_STARTED | crop/context/config → evidence | injected vision port | interface declared, actual provider pending | c70a5bf | pending |
 | `RetrievalPort.retrieve` | `pipeline.ports` | 2 | MOCK_TESTED | focus, query, context → accepted Evidence tuple | LiveGraphAccess | test_graph_access, test_ports | 3a60f63 | local synthetic graph; real provider pending |
 | `IntentPort.parse_intent` | `pipeline.ports` | 3 | MOCK_TESTED | text/glossary/memory/context/config → candidate dictionaries | injected intent port | test_reasoning_intent, test_reasoning_engine | 5a09c4e | mock neural candidates; real provider pending |
-| `SpeechRecognitionPort.transcribe_stream` | ports | 4 | NOT_STARTED | PCM frames/spec/glossary/context/config → events | injected ASR | interface declared, actual provider pending | c70a5bf | pending |
-| `SpeechSynthesisPort.synthesise` | ports | 4 | NOT_STARTED | spoken text/voice/context/config → audio | injected TTS | interface declared, actual provider pending | c70a5bf | pending |
 | `StageReporter.__init__` | progress | 1 | IMPLEMENTED | callback → reporter | callable validation | test_progress | b4b2e17 | deterministic |
 | `StageReporter.__call__` | progress | 1 | IMPLEMENTED | stage → callback and structured log | logging/re | test_progress | b4b2e17 | deterministic |
 | `read_pdf_source` | sources | 1 | IMPLEMENTED | path/bytes/limit → bounded PDF bytes | Path/config | test_pdf_input | d3f9de4 | local input |
@@ -274,4 +260,72 @@ The detailed [Phase 2 function catalogue](implementation/phase_02_knowledge_grap
 | `Pipeline._live_focus` | `pipeline` | 3 | IMPLEMENTED | lesson/item ID → Focus | typed source location | test_reasoning_pipeline | 82332ea | deterministic |
 | `ReasoningPort.ask_detailed` | `pipeline.ports` | 3 | MOCK_TESTED | focus/text/session/turn/context → Answer | injected ReasoningEngine | test_reasoning_pipeline | 82332ea | synthetic live graph; real provider pending |
 
-See the [Phase 3 function catalogue](implementation/phase_03_neurosymbolic_reasoning.md#d-function-implementation-catalogue) for detailed examples, algorithm, error, performance and test coverage. Local nested binding, bound extraction and table parent checks are described there. Phase 4 voice functions remain pending.
+See the [Phase 3 function catalogue](implementation/phase_03_neurosymbolic_reasoning.md#d-function-implementation-catalogue) for detailed examples, algorithm, error, performance and test coverage. Local nested binding, bound extraction and table parent checks are described there. Phase 4 voice functions and their tested lifecycle are listed below.
+
+## Phase 4 voice functions
+
+| Function | Module | Phase | Status | Input → output | Dependencies | Tests | Commit | Live verification |
+|---|---|---|---|---|---|---|---|---|
+| `FrameState.__post_init__` | `pipeline.voice.audio` | 4 | IMPLEMENTED | sequence/bytes/short flag → validated cursor | typed records / PCM | test_voice_audio | e10ad6d | local deterministic |
+| `validate_frame` | `pipeline.voice.audio` | 4 | IMPLEMENTED | spec/sequence/PCM/state/policy → FrameDecision | typed records / PCM | test_voice_audio | e10ad6d | local deterministic |
+| `SpeechState.__post_init__` | `pipeline.voice.audio` | 4 | IMPLEMENTED | sample counters → validated detector state | typed records / PCM | test_voice_audio | e10ad6d | local deterministic |
+| `detect_speech` | `pipeline.voice.audio` | 4 | IMPLEMENTED | PCM/spec/state/policy → SpeechDetection | typed records / PCM | test_voice_audio | e10ad6d | local deterministic |
+| `VoicePolicy.__post_init__` | `pipeline.voice.contracts` | 4 | IMPLEMENTED | capture/endpoint limits → validated policy | typed records / PCM | test_voice_audio, test_voice_asr, test_voice_session, test_voice_speech | e10ad6d | local deterministic |
+| `TurnHandle.__post_init__` | `pipeline.voice.contracts` | 4 | IMPLEMENTED | session/turn/epoch/deadline/spec → validated handle | typed records / PCM | test_voice_audio, test_voice_asr, test_voice_session, test_voice_speech | e10ad6d | local deterministic |
+| `VoiceSession.__post_init__` | `pipeline.voice.contracts` | 4 | IMPLEMENTED | handle/context/focus/policy → validated scoped session | typed records / PCM | test_voice_audio, test_voice_asr, test_voice_session, test_voice_speech | e10ad6d | local deterministic |
+| `TranscriptAlternative.__post_init__` | `pipeline.voice.contracts` | 4 | IMPLEMENTED | text/confidence → validated alternative | typed records / PCM | test_voice_audio, test_voice_asr, test_voice_session, test_voice_speech | e10ad6d | local deterministic |
+| `UncertainSpan.__post_init__` | `pipeline.voice.contracts` | 4 | IMPLEMENTED | offsets/choices → validated span | typed records / PCM | test_voice_audio, test_voice_asr, test_voice_session, test_voice_speech | e10ad6d | local deterministic |
+| `TranscriptSegment.__post_init__` | `pipeline.voice.contracts` | 4 | IMPLEMENTED | ID/times/text/final/alternatives → validated segment | typed records / PCM | test_voice_audio, test_voice_asr, test_voice_session, test_voice_speech | e10ad6d | local deterministic |
+| `Transcript.__post_init__` | `pipeline.voice.contracts` | 4 | IMPLEMENTED | final segments/text/spans → validated transcript | typed records / PCM | test_voice_audio, test_voice_asr, test_voice_session, test_voice_speech | e10ad6d | local deterministic |
+| `MathSpeechResult.__post_init__` | `pipeline.voice.contracts` | 4 | IMPLEMENTED | text/clarification → validated normalization | typed records / PCM | test_voice_audio, test_voice_asr, test_voice_session, test_voice_speech | e10ad6d | local deterministic |
+| `VoiceEvent.__post_init__` | `pipeline.voice.contracts` | 4 | IMPLEMENTED | identity/sequence/payload → validated event | typed records / PCM | test_voice_audio, test_voice_asr, test_voice_session, test_voice_speech | e10ad6d | local deterministic |
+| `SpeechOutput.__post_init__` | `pipeline.voice.contracts` | 4 | IMPLEMENTED | text/audio/fallback → validated output | typed records / PCM | test_voice_audio, test_voice_asr, test_voice_session, test_voice_speech | e10ad6d | local deterministic |
+| `decode_segment` | `pipeline.voice.asr` | 4 | IMPLEMENTED | provider dict/time budget → validated segment | ASR contracts and math parsing | test_voice_asr, test_voice_session | 56af3b0 | local deterministic |
+| `TranscriptAssembler.__init__` | `pipeline.voice.asr` | 4 | IMPLEMENTED | event/segment/character limits → assembler | ASR contracts and math parsing | test_voice_asr, test_voice_session | 56af3b0 | local deterministic |
+| `TranscriptAssembler._size` | `pipeline.voice.asr` | 4 | IMPLEMENTED | segment → retained character count | ASR contracts and math parsing | test_voice_asr, test_voice_session | 56af3b0 | local deterministic |
+| `TranscriptAssembler.add` | `pipeline.voice.asr` | 4 | IMPLEMENTED | segment → accepted flag; deduplicate result ID | ASR contracts and math parsing | test_voice_asr, test_voice_session | 56af3b0 | local deterministic |
+| `TranscriptAssembler.final` | `pipeline.voice.asr` | 4 | IMPLEMENTED | buffer → ordered final transcript | ASR contracts and math parsing | test_voice_asr, test_voice_session | 56af3b0 | local deterministic |
+| `TranscriptAssembler.clear` | `pipeline.voice.asr` | 4 | IMPLEMENTED | buffer → released intermediate state | ASR contracts and math parsing | test_voice_asr, test_voice_session | 56af3b0 | local deterministic |
+| `assemble_final` | `pipeline.voice.asr` | 4 | IMPLEMENTED | segments → final transcript | ASR contracts and math parsing | test_voice_asr, test_voice_session | 56af3b0 | local deterministic |
+| `_math_signature` | `pipeline.voice.asr` | 4 | IMPLEMENTED | text/glossary → numeric, operator and alias signature | ASR contracts and math parsing | test_voice_asr, test_voice_session | 56af3b0 | local deterministic |
+| `normalise_math_speech` | `pipeline.voice.asr` | 4 | IMPLEMENTED | transcript/glossary → MathSpeechResult with clarification | ASR contracts and math parsing | test_voice_asr, test_voice_session | 56af3b0 | local deterministic |
+| `transcribe_stream` | `pipeline.voice.asr` | 4 | MOCK_TESTED | async PCM/spec/glossary/context/config/port → typed segments | ASR contracts and math parsing | test_voice_asr, test_voice_session | 56af3b0 | local controlled adapters; real provider pending |
+| `SpeechPreferences.__post_init__` | `pipeline.voice.speech` | 4 | IMPLEMENTED | derivation flag → validated preferences | grounded Answer / synthesis port | test_voice_speech | 4336875 | local deterministic |
+| `render_spoken` | `pipeline.voice.speech` | 4 | IMPLEMENTED | Answer/preferences → optional speech-ready text | grounded Answer / synthesis port | test_voice_speech | 4336875 | local deterministic |
+| `synthesise` | `pipeline.voice.speech` | 4 | MOCK_TESTED | text/voice/context/config/port → SpeechOutput | grounded Answer / synthesis port | test_voice_speech, test_voice_session | 4336875 | local controlled adapters; real provider pending |
+| `create_session` | `pipeline.voice.session` | 4 | MOCK_TESTED | context/focus/spec/policy → VoiceSession | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `VoiceSessionManager.__init__` | `pipeline.voice.session` | 4 | MOCK_TESTED | context/config/speech/reasoner/ask → bounded manager | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `VoiceSessionManager._prune` | `pipeline.voice.session` | 4 | MOCK_TESTED | completed turns → bounded replay cache | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `VoiceSessionManager._runtime` | `pipeline.voice.session` | 4 | MOCK_TESTED | turn ID → owned runtime | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `VoiceSessionManager._emit` | `pipeline.voice.session` | 4 | MOCK_TESTED | runtime/kind/payload → numbered event | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `VoiceSessionManager._drain` | `pipeline.voice.session` | 4 | MOCK_TESTED | runtime → pending events | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `VoiceSessionManager.open_turn` | `pipeline.voice.session` | 4 | MOCK_TESTED | focus/spec/session/policy → TurnHandle | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `VoiceSessionManager._frames` | `pipeline.voice.session` | 4 | MOCK_TESTED | runtime queue → PCM async iterator | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `VoiceSessionManager._consume` | `pipeline.voice.session` | 4 | MOCK_TESTED | runtime → validated partial/final assembly | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `VoiceSessionManager._deadline` | `pipeline.voice.session` | 4 | MOCK_TESTED | runtime → cancellation at wall deadline | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `VoiceSessionManager._start_finish` | `pipeline.voice.session` | 4 | MOCK_TESTED | runtime → closed input and finalization task | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `VoiceSessionManager.push_audio` | `pipeline.voice.session` | 4 | MOCK_TESTED | turn/sequence/PCM → ready events | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `VoiceSessionManager.poll_events` | `pipeline.voice.session` | 4 | MOCK_TESTED | turn ID → pending events | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `VoiceSessionManager.finish_turn` | `pipeline.voice.session` | 4 | MOCK_TESTED | turn ID → terminal batch | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `VoiceSessionManager._terminal` | `pipeline.voice.session` | 4 | MOCK_TESTED | runtime/status/payload → one terminal batch | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `VoiceSessionManager._ask_final` | `pipeline.voice.session` | 4 | MOCK_TESTED | runtime/final text → checked Answer | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `VoiceSessionManager._finalise` | `pipeline.voice.session` | 4 | MOCK_TESTED | runtime → transcript and terminal event | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `VoiceSessionManager.cancel_turn` | `pipeline.voice.session` | 4 | MOCK_TESTED | turn ID/reason → terminal event | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `VoiceSessionManager.aclose` | `pipeline.voice.session` | 4 | MOCK_TESTED | manager → cancelled, cleared session | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `Pipeline._voice_manager` | `pipeline` | 4 | MOCK_TESTED | live dependencies → session manager | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `Pipeline.open_turn` | `pipeline` | 4 | MOCK_TESTED | focus/spec/session/policy → handle | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `Pipeline.push_audio` | `pipeline` | 4 | MOCK_TESTED | turn/seq/PCM → ready events | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `Pipeline.poll_turn_events` | `pipeline` | 4 | MOCK_TESTED | turn ID → pending events | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `Pipeline.finish_turn` | `pipeline` | 4 | MOCK_TESTED | turn ID → immutable terminal batch | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `Pipeline.cancel_turn` | `pipeline` | 4 | MOCK_TESTED | turn/reason → terminal event | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `Pipeline.close_voice` | `pipeline` | 4 | MOCK_TESTED | session manager → released resources | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `Pipeline.synthesise_answer` | `pipeline` | 4 | MOCK_TESTED | Answer/voice/preferences → optional SpeechOutput | voice lifecycle, checked reasoning | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `ReasoningEngine._snapshot_for_focus` | `pipeline.reasoning.engine` | 4 | IMPLEMENTED | focus/context → authorised graph snapshot | scoped graph and turn state | test_reasoning_engine, test_voice_session | 91e4945 | local deterministic |
+| `ReasoningEngine.prepare_focus` | `pipeline.reasoning.engine` | 4 | IMPLEMENTED | focus/context → bounded glossary | scoped graph and turn state | test_reasoning_engine, test_voice_session | 91e4945 | local deterministic |
+| `ReasoningEngine.cancel_turn` | `pipeline.reasoning.engine` | 4 | IMPLEMENTED | context/session/turn/optional focus → cancellation flag | scoped graph and turn state | test_reasoning_engine, test_voice_session | 91e4945 | local deterministic |
+| `TurnStateStore._reserve_turn_capacity` | `pipeline.reasoning.memory` | 4 | IMPLEMENTED | turn cache → space for new entry | scoped graph and turn state | test_reasoning_memory, test_voice_session | 91e4945 | local deterministic |
+| `TurnStateStore.begin_turn` | `pipeline.reasoning.memory` | 4 | IMPLEMENTED | ctx/focus/turn/text → lease or cached terminal | scoped graph and turn state | test_reasoning_memory, test_voice_session | 91e4945 | local deterministic |
+| `TurnStateStore.commit_turn` | `pipeline.reasoning.memory` | 4 | IMPLEMENTED | lease/answer/bound → committed Answer | scoped graph and turn state | test_reasoning_memory, test_voice_session | 91e4945 | local deterministic |
+| `TurnStateStore.cancel_turn` | `pipeline.reasoning.memory` | 4 | IMPLEMENTED | context/turn/optional focus → cancel or restore prior state | scoped graph and turn state | test_reasoning_memory, test_voice_session | 91e4945 | local deterministic |
+| `VoiceReasoningPort.prepare_focus` | `pipeline.ports` | 4 | MOCK_TESTED | focus/context → ASR glossary | typed records / PCM | test_voice_session | cd06f6d | local controlled adapters; real provider pending |
+| `VoiceReasoningPort.cancel_turn` | `pipeline.ports` | 4 | MOCK_TESTED | context/session/turn/focus → bool | typed records / PCM | test_voice_session | cd06f6d | local controlled adapters; real provider pending |

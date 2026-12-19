@@ -61,3 +61,17 @@ Validated immutable dataclasses are in `pipeline/contracts.py`. `record_dict` re
 | ReasoningPort | `ask_detailed(focus, text, session_id, turn_id, context) -> Answer` |
 
 `Pipeline.ask_detailed(focus, text, session_id, turn_id)` uses injected live reasoning and evidence ports and verifies returned citations against accepted source records. `Pipeline.ask` preserves prepared output and projects richer live citations as physical location plus evidence ID and source revision. Actual voice transcript integration follows Phase 4. The detailed [Phase 3 contract example](implementation/phase_03_neurosymbolic_reasoning.md#e-inputoutput-contracts) contains the checked comparison and evidence links.
+
+## Phase 4 voice records
+
+| Record / interface | Invariant |
+|---|---|
+| AudioSpec / FrameState | PCM signed 16-bit little endian, mono, 16,000 Hz, 100 ms, 3,200 bytes per full frame; zero-based consecutive sequences, one short even-byte final frame |
+| VoicePolicy / TurnHandle | At most 30 seconds; optional RMS endpoint, capture deadline, session/turn IDs and frozen selection epoch |
+| TranscriptSegment / TranscriptAlternative / UncertainSpan | Provider result ID and bounded millisecond interval, partial/final flag, original text and alternatives with optional confidence, uncertainty offsets |
+| Transcript / MathSpeechResult | Ordered final segments only, assembled text and offsets; preserved question or explicit ambiguity clarification |
+| VoiceEvent | session_id, turn_id, sequence, selection_epoch, kind and typed segment/transcript/answer or machine-readable reason |
+| SpeechPreferences / SpeechOutput | Explicit derivation preference, speech-ready text and optional audio bytes or fallback reason |
+| VoiceReasoningPort | prepare_focus and cancel_turn in addition to checked ask_detailed; cancellation receives the frozen focus |
+
+Events include speech_started, partial_transcript, endpoint, final_transcript, answer, cancelled, failed and no_speech. Event sequences increase per turn; they may skip when transient partials are coalesced or superseded. A terminal batch is replayable for up to five minutes, bounded to 32 completed turns. Use the same event sequence to deduplicate across polling and finish retries. Audio remains binary transport. SpeechOutput.audio is bytes and requires a separate binary transport from record_dict JSON event serialization.
