@@ -2,10 +2,12 @@
 
 import json
 import math
+import re
 from dataclasses import asdict, dataclass, is_dataclass
 from typing import Literal
 
 from .errors import AccessDeniedError, InputValidationError
+from .config import LIVE_SCHEMA_VERSION
 
 
 def require_text(value: str, name: str) -> None:
@@ -299,3 +301,219 @@ class TurnMemory:
         require_number(self.expires_at, "expires_at")
         if self.expires_at <= 0:
             raise InputValidationError("Memory expiry must be positive Unix seconds.")
+
+
+@dataclass(frozen=True, slots=True)
+class QuadraticCoefficients:
+    """Numeric visual parameters in vertex form, retained for renderer compatibility."""
+
+    a: float
+    h: float
+    k: float
+
+    def __post_init__(self) -> None:
+        """Ensure the parameters can be serialized and represent a quadratic."""
+        for name in ("a", "h", "k"):
+            require_number(getattr(self, name), name)
+        if self.a == 0:
+            raise InputValidationError("A quadratic coefficient a cannot be zero.")
+
+
+@dataclass(frozen=True, slots=True)
+class Visual:
+    """A navigable visual with references to the graph's source evidence."""
+
+    id: str
+    kind: str
+    review_status: Literal["verified", "unclear"]
+    evidence_ids: tuple[str, ...]
+    expression: str | None = None
+    coefficients: QuadraticCoefficients | None = None
+    x_range: tuple[float, float] | None = None
+    step: float | None = None
+
+    def __post_init__(self) -> None:
+        """Validate visual identifiers, evidence links and optional graph parameters."""
+        require_text(self.id, "visual ID")
+        require_text(self.kind, "visual kind")
+        require_text_tuple(self.evidence_ids, "visual evidence_ids")
+        if self.review_status not in ("verified", "unclear"):
+            raise InputValidationError("Invalid visual review status.")
+        if self.review_status == "verified" and not self.evidence_ids:
+            raise InputValidationError("Verified visuals require evidence references.")
+        if self.expression is not None:
+            require_text(self.expression, "expression")
+        if self.coefficients is not None and not isinstance(self.coefficients, QuadraticCoefficients):
+            raise InputValidationError("Expected typed quadratic coefficients.")
+        if self.x_range is not None:
+            if type(self.x_range) is not tuple or len(self.x_range) != 2:
+                raise InputValidationError("x_range must contain two coordinates.")
+            for x in self.x_range:
+                require_number(x, "x_range")
+            if self.x_range[0] >= self.x_range[1]:
+                raise InputValidationError("x_range must be ordered and non-empty.")
+        if self.step is not None:
+            require_number(self.step, "step")
+            if self.step <= 0:
+                raise InputValidationError("step must be positive.")
+
+
+@dataclass(frozen=True, slots=True)
+class PdfBlock:
+    """A navigable PDF block, retaining text and graph evidence references."""
+
+    id: str
+    kind: str
+    evidence_ids: tuple[str, ...] = ()
+    text: str | None = None
+    description: str | None = None
+    visual_id: str | None = None
+
+    def __post_init__(self) -> None:
+        """Require readable content or a visible fallback for unavailable regions."""
+        require_text(self.id, "block ID")
+        require_text(self.kind, "block kind")
+        require_text_tuple(self.evidence_ids, "block evidence_ids")
+        if self.text is None and self.description is None:
+            raise InputValidationError("PDF blocks require text or a description.")
+        for name in ("text", "description", "visual_id"):
+            value = getattr(self, name)
+            if value is not None:
+                require_text(value, name)
+
+
+@dataclass(frozen=True, slots=True)
+class PdfPage:
+    """Physical page and its ordered navigation blocks."""
+
+    page: int
+    blocks: tuple[PdfBlock, ...]
+
+    def __post_init__(self) -> None:
+        """Ensure page numbers are one-based and blocks are typed and non-empty."""
+        require_integer(self.page, "page", 1)
+        if type(self.blocks) is not tuple or not self.blocks or any(not isinstance(block, PdfBlock) for block in self.blocks):
+            raise InputValidationError("A page requires at least one typed block.")
+
+
+@dataclass(frozen=True, slots=True)
+class VideoMoment:
+    """An evidence-linked pause or on-demand narration at an observed time."""
+
+    id: str
+    observed_ms: int
+    timing_basis: str
+    description: str
+    evidence_ids: tuple[str, ...]
+    visual_id: str | None = None
+    end_ms: int | None = None
+
+    def __post_init__(self) -> None:
+        """Require an ordered observation, evidence and explicit timing provenance."""
+        require_text(self.id, "moment ID")
+        VideoLocation(self.observed_ms, self.end_ms)
+        require_text(self.timing_basis, "timing_basis")
+        require_text(self.description, "description")
+        require_text_tuple(self.evidence_ids, "moment evidence_ids")
+        if not self.evidence_ids:
+            raise InputValidationError("Video moments require evidence references.")
+        if self.visual_id is not None:
+            require_text(self.visual_id, "visual_id")
+
+
+@dataclass(frozen=True, slots=True)
+class SkippedObservation:
+    """A source observation for which narration was intentionally withheld."""
+
+    id: str
+    reason: str
+
+    def __post_init__(self) -> None:
+        """Require a stable ID and an explanatory reason."""
+        require_text(self.id, "skipped observation ID")
+        require_text(self.reason, "skipped observation reason")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Lesson:
+    """Validated schema 2.1 manifest returned by an injected live source adapter."""
+
+    lesson_id: str
+    owner_scope: str
+    revision: str
+    graph_revision: str
+    analysis_version: str
+    language: str
+    source_type: Literal["pdf", "youtube"]
+    visuals: tuple[Visual, ...]
+    capabilities: tuple[str, ...]
+    warnings: tuple[str, ...]
+    coverage: float
+    pages: tuple[PdfPage, ...] | None = None
+    video_id: str | None = None
+    duration_ms: int | None = None
+    moments: tuple[VideoMoment, ...] | None = None
+    skipped: tuple[SkippedObservation, ...] = ()
+    notice: str = ""
+
+    def __post_init__(self) -> None:
+        """Validate source-specific payloads, ordered locations and unique references."""
+        for name in ("lesson_id", "owner_scope", "revision", "graph_revision", "analysis_version", "language"):
+            require_text(getattr(self, name), name)
+        require_text_tuple(self.capabilities, "capabilities")
+        require_text_tuple(self.warnings, "warnings", unique=False)
+        require_number(self.coverage, "coverage")
+        if not 0 <= self.coverage <= 1:
+            raise InputValidationError("coverage must be between 0 and 1.")
+        if not isinstance(self.notice, str):
+            raise InputValidationError("notice must be a string.")
+        if type(self.visuals) is not tuple or any(not isinstance(visual, Visual) for visual in self.visuals):
+            raise InputValidationError("visuals must contain typed visuals.")
+        if type(self.skipped) is not tuple or any(not isinstance(item, SkippedObservation) for item in self.skipped):
+            raise InputValidationError("skipped must contain typed skipped observations.")
+        if self.source_type == "pdf":
+            if self.video_id is not None or self.duration_ms is not None or self.moments is not None or self.skipped:
+                raise InputValidationError("PDF lessons cannot contain a video timeline.")
+            if type(self.pages) is not tuple or not self.pages or any(not isinstance(page, PdfPage) for page in self.pages):
+                raise InputValidationError("PDF lessons require typed pages.")
+            if [page.page for page in self.pages] != list(range(1, len(self.pages) + 1)):
+                raise InputValidationError("PDF pages must be consecutive and one-based.")
+            records = [block for page in self.pages for block in page.blocks]
+        elif self.source_type == "youtube":
+            if self.pages is not None or type(self.moments) is not tuple or any(not isinstance(moment, VideoMoment) for moment in self.moments):
+                raise InputValidationError("Video lessons require a typed timeline and no PDF pages.")
+            if not isinstance(self.video_id, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{11}", self.video_id):
+                raise InputValidationError("Video lessons require a canonical YouTube ID.")
+            require_integer(self.duration_ms, "duration_ms", 1)
+            times = [moment.observed_ms for moment in self.moments]
+            if times != sorted(times) or any(moment.observed_ms >= self.duration_ms or (moment.end_ms is not None and moment.end_ms > self.duration_ms) for moment in self.moments):
+                raise InputValidationError("Video moments must be ordered and within duration.")
+            records = self.moments
+        else:
+            raise InputValidationError("Unsupported lesson source type.")
+        item_ids = [record.id for record in records] + [item.id for item in self.skipped]
+        require_text_tuple(tuple(item_ids), "lesson item IDs")
+        visual_ids = tuple(visual.id for visual in self.visuals)
+        require_text_tuple(visual_ids, "visual IDs")
+        if any(record.visual_id is not None and record.visual_id not in visual_ids for record in records):
+            raise InputValidationError("A lesson item references an unknown visual.")
+
+    def to_dict(self) -> dict:
+        """Serialize the typed manifest using a source-specific, compatible lesson shape."""
+        result = record_dict(self)
+        result["schema_version"] = LIVE_SCHEMA_VERSION
+        result["mode"] = "live"
+        if self.source_type == "pdf":
+            result["page_count"] = len(self.pages)
+            for name in ("video_id", "duration_ms", "moments", "skipped"):
+                result.pop(name)
+        else:
+            result.pop("pages")
+            for moment in result["moments"]:
+                moment.update(
+                    observation_id=moment["id"], decision="on_demand",
+                    category="graph" if moment["visual_id"] is not None else "text",
+                    schedule={"start_ms": moment["observed_ms"], "policy": "pause_video",
+                              "gap_end_ms": None, "estimated_speech_ms": None},
+                )
+        return result
