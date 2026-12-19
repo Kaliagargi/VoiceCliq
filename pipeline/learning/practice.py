@@ -92,7 +92,11 @@ def _table_practice(concept: ConceptSelection, snapshot: GraphSnapshot,
                if edge.predicate in ("HAS_ROW_HEADER", "HAS_COLUMN_HEADER") and edge.subject_id == concept.node_id}
     if len(headers) != 2 or any(normalize_label(label) == normalize_label(str(value.literal)) for label in headers.values()):
         raise InsufficientEvidenceError("Choose a data cell with distinct reviewed row and column labels.")
-    prompt = f"What value is in row {headers['HAS_ROW_HEADER']}, column {headers['HAS_COLUMN_HEADER']}?"
+    # Name the row by its key ("Time 0 s"), as answers do; "Row 2" means nothing to a learner.
+    from ..reasoning.grounding import _bare_header, _row_label
+    ids = {edge.predicate: edge.object_id for edge in selected
+           if edge.predicate in ("HAS_ROW_HEADER", "HAS_COLUMN_HEADER") and edge.subject_id == concept.node_id}
+    prompt = f"What is the {_bare_header(headers['HAS_COLUMN_HEADER'])} for {_row_label(support, nodes, ids['HAS_ROW_HEADER'])}?"
     if type(value.literal) in (int, float):
         units = {nodes[edge.object_id].name for edge in selected if edge.predicate == "HAS_UNIT"}
         unit = next(iter(units)) if len(units) == 1 else "unitless"

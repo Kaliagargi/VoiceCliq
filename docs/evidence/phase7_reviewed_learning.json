@@ -1,0 +1,308 @@
+{
+  "test_curve_practice_keys_and_grading": [
+    {
+      "focus": "p(x)",
+      "prompt": "What is the value of solid curve p(x) at x = -5? Give the numerical value in units.",
+      "truth": "1/2",
+      "graded": [
+        "correct",
+        "correct",
+        "incorrect"
+      ],
+      "feedback": "Try reviewing the source and calculation. solid curve p(x) has a calculated value of 0.5 units at x = -5."
+    },
+    {
+      "focus": "p(x)",
+      "prompt": "What is the value of solid curve p(x) at x = -4? Give the numerical value in units.",
+      "truth": "-2",
+      "graded": [
+        "correct",
+        "correct",
+        "incorrect"
+      ],
+      "feedback": "Try reviewing the source and calculation. solid curve p(x) has a calculated value of -2 units at x = -4."
+    },
+    {
+      "focus": "p(x)",
+      "prompt": "What is the value of solid curve p(x) at x = -3? Give the numerical value in units.",
+      "truth": "-7/2",
+      "graded": [
+        "correct",
+        "correct",
+        "incorrect"
+      ],
+      "feedback": "Try reviewing the source and calculation. solid curve p(x) has a calculated value of -3.5 units at x = -3."
+    },
+    {
+      "focus": "p(x)",
+      "prompt": "What is the value of solid curve p(x) at x = -2? Give the numerical value in units.",
+      "truth": "-4",
+      "graded": [
+        "correct",
+        "correct",
+        "incorrect"
+      ],
+      "feedback": "Try reviewing the source and calculation. solid curve p(x) has a calculated value of -4 units at x = -2."
+    },
+    {
+      "focus": "q(x)",
+      "prompt": "What is the value of dashed curve q(x) at x = -3? Give the numerical value in units.",
+      "truth": "-7",
+      "graded": [
+        "correct",
+        "correct",
+        "incorrect"
+      ],
+      "feedback": "Try reviewing the source and calculation. dashed curve q(x) has a calculated value of -7 units at x = -3."
+    },
+    {
+      "focus": "q(x)",
+      "prompt": "What is the value of dashed curve q(x) at x = -2? Give the numerical value in units.",
+      "truth": "0",
+      "graded": [
+        "correct",
+        "correct",
+        "incorrect"
+      ],
+      "feedback": "Try reviewing the source and calculation. dashed curve q(x) has a calculated value of 0 units at x = -2."
+    },
+    {
+      "focus": "q(x)",
+      "prompt": "What is the value of dashed curve q(x) at x = -1? Give the numerical value in units.",
+      "truth": "5",
+      "graded": [
+        "correct",
+        "correct",
+        "incorrect"
+      ],
+      "feedback": "Try reviewing the source and calculation. dashed curve q(x) has a calculated value of 5 units at x = -1."
+    },
+    {
+      "focus": "q(x)",
+      "prompt": "What is the value of dashed curve q(x) at x = 1? Give the numerical value in units.",
+      "truth": "9",
+      "graded": [
+        "correct",
+        "correct",
+        "incorrect"
+      ],
+      "feedback": "Try reviewing the source and calculation. dashed curve q(x) has a calculated value of 9 units at x = 1."
+    }
+  ],
+  "test_spoken_answer_and_private_key": [
+    {
+      "focus": "spoken",
+      "prompt": "What is the value of solid curve p(x) at x = -4? Give the numerical value in units.",
+      "said": "negative two",
+      "graded": [
+        "correct"
+      ]
+    }
+  ],
+  "test_table_practice_keys": [
+    {
+      "focus": "table:Time",
+      "cell": "0/Horizontal",
+      "prompt": "What is the Horizontal distance for Time 0 s? Give the numerical value in m.",
+      "truth": "0",
+      "graded": [
+        "correct",
+        "incorrect"
+      ]
+    },
+    {
+      "focus": "table:Time",
+      "cell": "1/Height",
+      "prompt": "What is the Height for Time 1 s? Give the numerical value in m.",
+      "truth": "9",
+      "graded": [
+        "correct",
+        "incorrect"
+      ]
+    },
+    {
+      "focus": "table:Time",
+      "cell": "4/Height",
+      "truth": null,
+      "no_practice": "InsufficientEvidenceError: A table practice cell requires unambiguous, unconditional reviewed values."
+    },
+    {
+      "focus": "table:Time",
+      "cell": "4/Horizontal",
+      "prompt": "What is the Horizontal distance for Time 4 s? Give the numerical value in m.",
+      "truth": "8",
+      "graded": [
+        "correct",
+        "incorrect"
+      ]
+    },
+    {
+      "focus": "table:Time",
+      "cell": "2/Height",
+      "prompt": "What is the Height for Time 2 s? Give the numerical value in m.",
+      "truth": "8",
+      "graded": [
+        "correct",
+        "incorrect"
+      ]
+    },
+    {
+      "focus": "table:Time",
+      "cell": "3/Height",
+      "prompt": "What is the Height for Time 3 s? Give the numerical value in m.",
+      "truth": "5",
+      "graded": [
+        "correct",
+        "incorrect"
+      ]
+    },
+    {
+      "focus": "table:Time",
+      "cell": "2/Horizontal",
+      "prompt": "What is the Horizontal distance for Time 2 s? Give the numerical value in m.",
+      "truth": "4",
+      "graded": [
+        "correct",
+        "incorrect"
+      ]
+    },
+    {
+      "focus": "table:Time",
+      "cell": "0/Height",
+      "prompt": "What is the Height for Time 0 s? Give the numerical value in m.",
+      "truth": "8",
+      "graded": [
+        "correct",
+        "incorrect"
+      ]
+    },
+    {
+      "focus": "table:Time",
+      "cell": "3/Horizontal",
+      "truth": null,
+      "no_practice": "InsufficientEvidenceError: That table cell is blank in the source; no value is recorded there."
+    },
+    {
+      "focus": "table:Time",
+      "cell": "1/Horizontal",
+      "prompt": "What is the Horizontal distance for Time 1 s? Give the numerical value in m.",
+      "truth": "2",
+      "graded": [
+        "correct",
+        "incorrect"
+      ]
+    },
+    {
+      "focus": "table:Bright",
+      "cell": "25/Bright",
+      "prompt": "What is the Bright for Temperature 25 °C? Give the numerical value in bubbles/min.",
+      "truth": "22",
+      "graded": [
+        "correct",
+        "incorrect"
+      ]
+    },
+    {
+      "focus": "table:Bright",
+      "cell": "10/Bright",
+      "prompt": "What is the Bright for Temperature 10 °C? Give the numerical value in bubbles/min.",
+      "truth": "3",
+      "graded": [
+        "correct",
+        "incorrect"
+      ]
+    },
+    {
+      "focus": "table:Bright",
+      "cell": "15/Bright",
+      "prompt": "What is the Bright for Temperature 15 °C? Give the numerical value in bubbles/min.",
+      "truth": "7",
+      "graded": [
+        "correct",
+        "incorrect"
+      ]
+    },
+    {
+      "focus": "table:Bright",
+      "cell": "35/Bright",
+      "truth": null,
+      "no_practice": "InsufficientEvidenceError: A table practice cell requires unambiguous, unconditional reviewed values."
+    },
+    {
+      "focus": "table:Bright",
+      "cell": "25/Dim",
+      "truth": null,
+      "no_practice": "InsufficientEvidenceError: That table cell is blank in the source; no value is recorded there."
+    },
+    {
+      "focus": "table:Bright",
+      "cell": "35/Dim",
+      "prompt": "What is the Dim for Temperature 35 °C? Give the numerical value in bubbles/min.",
+      "truth": "8",
+      "graded": [
+        "correct",
+        "incorrect"
+      ]
+    },
+    {
+      "focus": "table:Bright",
+      "cell": "20/Dim",
+      "prompt": "What is the Dim for Temperature 20 °C? Give the numerical value in bubbles/min.",
+      "truth": "6",
+      "graded": [
+        "correct",
+        "incorrect"
+      ]
+    },
+    {
+      "focus": "table:Bright",
+      "cell": "15/Dim",
+      "prompt": "What is the Dim for Temperature 15 °C? Give the numerical value in bubbles/min.",
+      "truth": "3",
+      "graded": [
+        "correct",
+        "incorrect"
+      ]
+    },
+    {
+      "focus": "table:Bright",
+      "cell": "30/Bright",
+      "prompt": "What is the Bright for Temperature 30 °C? Give the numerical value in bubbles/min.",
+      "truth": "26",
+      "graded": [
+        "correct",
+        "incorrect"
+      ]
+    },
+    {
+      "focus": "table:Bright",
+      "cell": "10/Dim",
+      "prompt": "What is the Dim for Temperature 10 °C? Give the numerical value in bubbles/min.",
+      "truth": "1",
+      "graded": [
+        "correct",
+        "incorrect"
+      ]
+    },
+    {
+      "focus": "table:Bright",
+      "cell": "30/Dim",
+      "prompt": "What is the Dim for Temperature 30 °C? Give the numerical value in bubbles/min.",
+      "truth": "10",
+      "graded": [
+        "correct",
+        "incorrect"
+      ]
+    },
+    {
+      "focus": "table:Bright",
+      "cell": "20/Bright",
+      "prompt": "What is the Bright for Temperature 20 °C? Give the numerical value in bubbles/min.",
+      "truth": "14",
+      "graded": [
+        "correct",
+        "incorrect"
+      ]
+    }
+  ]
+}

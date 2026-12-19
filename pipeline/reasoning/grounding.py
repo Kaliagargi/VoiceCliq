@@ -44,6 +44,15 @@ def fetch_support(bound: BoundIntent, snapshot: GraphSnapshot,
     validate_focus(snapshot, bound.focus)
     anchors = anchor_candidates(snapshot, bound.focus, "this one")
     seeds = tuple(dict.fromkeys((*bound.entities, *(candidate.node_id for candidate in anchors.candidates))))
+    if bound.operation == "TABLE_LOOKUP" and len(bound.entities) == 1 and bound.entities[0] is not None:
+        # A single chosen cell (e.g. practice on a learner-selected cell): seed the cell, its headers and its table,
+        # for the same budget reason as below.
+        cell = bound.entities[0]
+        headers = tuple(edge.object_id for edge in snapshot.edges if edge.subject_id == cell and edge.object_id is not None
+                        and edge.predicate in ("HAS_ROW_HEADER", "HAS_COLUMN_HEADER") and edge.status == "accepted" and edge.polarity)
+        nodes_by_id = {node.id: node for node in snapshot.nodes}
+        table = next((nodes_by_id[h].parent_id for h in headers if h in nodes_by_id), None)
+        seeds = tuple(dict.fromkeys((cell, *headers, *((table,) if table else ()))))
     if bound.operation == "TABLE_LOOKUP" and len(bound.entities) == 3 and None not in bound.entities:
         # Seed the exact cell first so the bounded traversal can never truncate the fact being asked about
         # (a large table otherwise exhausts the node budget before its last rows).
