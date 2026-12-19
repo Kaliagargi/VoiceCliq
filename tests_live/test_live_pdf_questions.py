@@ -107,17 +107,21 @@ class LivePdfQuestionTests(unittest.TestCase):
             if expected == "answered":
                 ok = answer.status == "answered" and all(n in text for n in needles)
             elif expected == "not_numeric":  # a blank cell must never be reported as a number such as 0
-                ok = answer.status != "answered" or any(w in text.casefold() for w in ("blank", "missing", "no value", "not recorded"))
+                # A blank cell must be reported as blank or as missing evidence - never as a number, never as a crash.
+                ok = answer.status in ("insufficient", "clarify") or (
+                    answer.status == "answered" and any(w in text.casefold() for w in ("blank", "missing", "no value", "not recorded")))
             else:
-                ok = answer.status != "answered"
+                ok = answer.status in ("insufficient", "clarify")
             records.append({"pdf": pdf.name, "focus": selector, "cursor_x": cursor, "question": question,
                             "expected": expected, "required": list(needles), "status": answer.status, "answer": answer.answer,
                             "clarification": answer.clarification, "citations": [c.evidence_id for c in answer.citations],
                             "model_candidates": list(intent.last_candidates) if len(intent.calls) > calls_before else None,
+                            "intent_error": getattr(intent, "last_error", None),
                             "turn_ms": int((time.monotonic() - started) * 1000), "pass": ok})
             if not ok:
                 failures.append(question)
-        out = ROOT / "docs" / "evidence" / "phase5_live_questions.json"
+        # Local smoke runs set DRISHTIAI_EVIDENCE_OUT so they never overwrite real live evidence.
+        out = Path(_ENV.get("DRISHTIAI_EVIDENCE_OUT") or ROOT / "docs" / "evidence" / "phase5_live_questions.json")
         out.write_text(json.dumps({"intent_model": intent.model, "vision_model": vision.model,
                                    "vision_calls": len(vision.calls), "vision_cache_hits": vision.cache_hits,
                                    "passed": len(CASES) - len(failures), "total": len(CASES), "cases": records},

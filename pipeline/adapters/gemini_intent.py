@@ -39,7 +39,9 @@ Operations:
 - VALUE_AT: value of one function/curve at some x ("what is g at 2", "how high is this one here").
 - COMPARE_AT: compare two functions/curves at an x ("how much higher is A than B", "difference between f and g at 1").
 - EXTREMUM: minimum, maximum or vertex of a curve. Set "extremum" to minimum, maximum or vertex.
-- TABLE_LOOKUP: a value in a table cell, row or column.
+- TABLE_LOOKUP: a value in a table cell. mentions = [row phrase, column phrase], e.g. in "what is the height at
+  2 seconds" the row phrase is "2 seconds" and the column phrase is "the height". Add a table phrase first only if
+  the question names a table.
 - FOLLOW_EDGE: what comes next/previous or what replaced something. Set "predicate" to FLOWS_TO or SUPERSEDES
   and "direction" to outgoing (next, replaced by) or incoming (previous).
 - READ: read the selected text aloud. DESCRIBE: describe the selected item.
@@ -154,6 +156,7 @@ class GeminiIntentProvider:
         self.calls: list[CallRecord] = []
         self.last_candidates: tuple[dict, ...] = ()  # in-memory only, for evaluation evidence
         self.last_rejections: list[str] = []  # phrases sent back for re-quoting in the last call
+        self.last_error: str | None = None  # type and message of the last failure (no question text)
         if client is None:
             key = api_key or require_secret("GEMINI_API_KEY")
             try:
@@ -176,7 +179,7 @@ class GeminiIntentProvider:
             "response_mime_type": "application/json",
             "response_json_schema": RESPONSE_SCHEMA,
             "temperature": 0,
-            "max_output_tokens": 1024,
+            "max_output_tokens": 4096,  # thinking tokens share this budget; 1024 truncated JSON
         }
         return self._client.models.generate_content(model=self.model, contents=request, config=config)
 
@@ -219,6 +222,15 @@ class GeminiIntentProvider:
             raise ProviderError("Intent adapter call budget for this process is exhausted.")
         request = build_request(text, glossary, memory)
         self.last_rejections = []
+        self.last_error = None
+        self.last_candidates = ()
+        try:
+            return self._parse(text, request)
+        except Exception as exc:
+            self.last_error = f"{type(exc).__name__}: {str(getattr(exc, 'message', '') or exc)[:300]}"
+            raise
+
+    def _parse(self, text: str, request: str) -> tuple[dict, ...]:
         result: tuple[dict, ...] = ()
         for round_index in range(2):
             started = time.monotonic()
