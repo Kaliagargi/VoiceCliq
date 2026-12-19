@@ -159,6 +159,8 @@ class LiveVoiceTests(unittest.IsolatedAsyncioTestCase):
                 "expected": expected, "required": list(needles), "status": status,
                 "answer": answer.answer if answer else None, "clarification": answer.clarification if answer else None,
                 "pass": ok, "finish_to_result_ms": finish_ms,
+                "model_candidates": list(intent.last_candidates) if len(intent.calls) > calls_before else None,
+                "requoted_phrases": list(intent.last_rejections) if len(intent.calls) > calls_before else None,
                 "asr_final_decode_ms": next((d.decode_ms for d in asr.decodes[decodes_before:] if d.final), None),
                 "intent_ms": intent.calls[-1].latency_ms if len(intent.calls) > calls_before else None,
                 "audio_ms": len(pcm) // 32,
