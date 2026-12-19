@@ -29,6 +29,7 @@ class IntentTests(unittest.TestCase):
         self.assertEqual(extract_x("What is g at x equals negative one?").values, (D(-1),))
         self.assertEqual(extract_x("at x=0").values, (D(0),))
         self.assertEqual(extract_x("g(2.5)").values, (D("2.5"),))
+        self.assertEqual(extract_x("what is g at negative 1.25?").values, (D("-1.25"),))
         self.assertFalse(extract_x("How much higher is this one?").explicit)
         self.assertTrue(extract_x("at one or minus one?").ambiguous)
         self.assertTrue(extract_x("at x=1+2").ambiguous)
@@ -40,6 +41,8 @@ class IntentTests(unittest.TestCase):
         self.assertEqual(self.parse("And at one?").operation, "FOLLOW_UP")
         self.assertEqual(self.parse("And at one?").x, D(1))
         self.assertEqual(self.parse("What is the maximum of g?").extremum, "maximum")
+        self.assertEqual(self.parse("What is g at zero in kg?").unit, "kg")
+        self.assertEqual(self.parse("How much higher than the solid curve?").missing_slots, ("lhs",))
         self.assertEqual(self.parse("What is the weather?").operation, "UNKNOWN")
 
     def test_provider_cannot_inject_answer_or_unmentioned_entity(self):

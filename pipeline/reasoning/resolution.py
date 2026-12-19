@@ -187,8 +187,12 @@ def resolve_entities(intent: IntentCandidate, focus: Focus, snapshot: GraphSnaps
             bindings.extend(claims)
 
     if operation == "COMPARE_AT":
-        bind(mentions[0] if mentions else None, "lhs", _MATH_KINDS)
-        bind(mentions[1] if len(mentions) > 1 else None, "rhs", _MATH_KINDS, entities[0])
+        if len(mentions) == 1 and "lhs" in intent.missing_slots:
+            bind(None, "lhs", _MATH_KINDS)
+            bind(mentions[0], "rhs", _MATH_KINDS, entities[0])
+        else:
+            bind(mentions[0] if mentions else None, "lhs", _MATH_KINDS)
+            bind(mentions[1] if len(mentions) > 1 else None, "rhs", _MATH_KINDS, entities[0])
         if len(mentions) > 2:
             issues.append(ResolutionIssue("intent"))
         if entities[0] is not None and entities[0] == entities[1]:

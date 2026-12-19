@@ -61,3 +61,7 @@ class ResolutionTests(unittest.TestCase):
         complete = resolve_followup(IntentCandidate("FOLLOW_UP", ("f",)), self.focus, self.snapshot, incomplete)
         self.assertTrue(complete.ready)
         self.assertEqual(complete.entities, (self.g, self.f))
+        incomplete_left = resolve_entities(IntentCandidate("COMPARE_AT", ("f",), missing_slots=("lhs",)), self.focus, self.snapshot)
+        self.assertEqual(incomplete_left.entities, (None, self.f))
+        completed_left = resolve_followup(IntentCandidate("FOLLOW_UP", ("g",)), self.focus, self.snapshot, incomplete_left)
+        self.assertEqual(completed_left.entities, (self.g, self.f))

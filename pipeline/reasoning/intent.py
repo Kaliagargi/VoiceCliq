@@ -21,7 +21,7 @@ _SMALL = {word: i for i, word in enumerate(("zero", "one", "two", "three", "four
 _TENS = {word: 10 * i for i, word in enumerate(("twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"), 2)}
 _NUMBER_WORDS = (*_SMALL, *_TENS, "hundred", "thousand", "and", "point", "minus", "negative", "positive", "plus")
 _WORD_PATTERN = "|".join(_NUMBER_WORDS)
-_NUMBER_PHRASE = rf"(?:[+-]?(?:\d+(?:\.\d+)?|\.\d+)|(?:{_WORD_PATTERN})(?:[ -]+(?:{_WORD_PATTERN}|\d+))*)"
+_NUMBER_PHRASE = rf"(?:[+-]?(?:\d+(?:\.\d+)?|\.\d+)|(?:{_WORD_PATTERN})(?:[ -]+(?:{_WORD_PATTERN}|\d+(?:\.\d+)?|\.\d+))*)"
 
 
 def _whole_number(words: list[str]) -> int:
@@ -282,8 +282,12 @@ class RuleIntentProvider:
                 left, right = _find_mentions(split[0], glossary), _find_mentions(split[1], glossary)
                 if left and right:
                     mentions = (left[-1], right[0])
-                elif left or right:
-                    mentions = (left or right)[:1]
+                elif left:
+                    mentions = left[-1:]
+                    payload["missing_slots"] = ["rhs"]
+                elif right:
+                    mentions = right[:1]
+                    payload["missing_slots"] = ["lhs"]
         elif re.search(r"\b(?:vertex|minimum|maximum|lowest|highest)\b", normalized):
             operation = "EXTREMUM"
             payload["extremum"] = "vertex" if "vertex" in normalized else "minimum" if re.search(r"\b(?:minimum|lowest)\b", normalized) else "maximum"
@@ -308,4 +312,11 @@ class RuleIntentProvider:
             except PlanValidationError:
                 if mentions and (memory is not None or normalized.strip(" ?.!,") == mentions[0].casefold()):
                     operation = "FOLLOW_UP"
+        if operation in ("VALUE_AT", "COMPARE_AT", "EXTREMUM", "TABLE_LOOKUP"):
+            # Only explicit unit requests; do not confuse "in this table" with a unit.
+            match = re.search(r"\bin\s+(?:(?:units?\s+of)\s+([a-zA-Z]+)|"
+                              r"(kg|g|mg|km|m|cm|mm|seconds?|minutes?|hours?|metres?|meters?|litres?|liters?|grams?|kilograms?|pounds?|units?))\b",
+                              text, flags=re.IGNORECASE)
+            if match:
+                payload["unit"] = match.group(1) or match.group(2)
         return ({"operation": operation, "mentions": list(mentions[:3]), "spans": list(mentions[:3]), **payload},)
