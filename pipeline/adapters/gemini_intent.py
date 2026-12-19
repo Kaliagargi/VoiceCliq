@@ -52,7 +52,8 @@ Operations:
 Field rules:
 - "mentions": the phrases the question uses to refer to items, copied EXACTLY as written in the question
   (same words, same order), at most 3. Include deictic phrases such as "this one", "this curve", "the other one".
-  For COMPARE_AT give them in order [first operand, second operand]: in "how much higher is A than B" A is first.
+  For COMPARE_AT give them in order [first operand, second operand]: the item being described comes first.
+  In "how much higher is A than B" and in "how far above B is A", A is first.
   If the student says "this" or "it" for the first operand, use that exact phrase.
   Do not invent names; visible_labels only help you recognise which words are labels.
   Questions may come from speech recognition and contain stray, repeated or misheard words. Never correct
@@ -60,7 +61,8 @@ Field rules:
   (skip a stray leading word rather than rewriting the phrase).
 - "spans": the same exact phrases as mentions, plus any other key phrases you relied on, copied verbatim.
 - "x": only if the question itself states the x value. Write it as a plain decimal string ("3", "-1.5", "0").
-  "negative two" becomes "-2". Never infer x from context, the cursor or previous turns.
+  "negative two" becomes "-2". A spoken "point" is a decimal point: "point 5" is "0.5", "two point seven five"
+  is "2.75". Never infer x from context, the cursor or previous turns.
 - "unit": only if the question explicitly asks for a unit, copied exactly as written.
 - "missing_slots": slots the question leaves undetermined that the material cannot fill from the student's
   selection. Allowed: entity, lhs, rhs, x, table, row, column, relation, intent.
