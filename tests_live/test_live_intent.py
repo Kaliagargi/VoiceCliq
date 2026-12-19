@@ -19,6 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 
+from pipeline.adapters.credentials import read_env_file  # noqa: E402
 from pipeline.adapters.gemini_intent import GeminiIntentProvider  # noqa: E402
 from pipeline.config import PipelineConfig  # noqa: E402
 from pipeline.contracts import Focus, PdfLocation, RequestContext  # noqa: E402
@@ -26,7 +27,8 @@ from pipeline.graph.store import SQLiteGraphStore  # noqa: E402
 from pipeline.reasoning.engine import ReasoningEngine  # noqa: E402
 from test_reasoning_engine import build_unseen_graph  # noqa: E402
 
-LIVE = os.environ.get("DRISHTIAI_LIVE") == "1"
+_ENV = {**read_env_file(), **os.environ}
+LIVE = _ENV.get("DRISHTIAI_LIVE") == "1"
 
 # (session, question, expected status, substrings that must appear in the answer)
 CASES = (
@@ -46,7 +48,7 @@ CASES = (
 @unittest.skipUnless(LIVE, "Set DRISHTIAI_LIVE=1 to run billable real-model tests.")
 class LiveIntentTests(unittest.TestCase):
     def test_unseen_questions_through_checked_reasoning(self):
-        config = PipelineConfig(mode="live", intent_model=os.environ.get("DRISHTIAI_INTENT_MODEL"))
+        config = PipelineConfig(mode="live", intent_model=_ENV.get("DRISHTIAI_INTENT_MODEL") or None)
         intent = GeminiIntentProvider.from_config(config, max_calls=len(CASES) + 5)
         store = SQLiteGraphStore()
         self.addCleanup(store.close)
