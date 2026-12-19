@@ -1,0 +1,77 @@
+{
+  "url": "https://www.youtube.com/watch?v=Da-2h2B4faU",
+  "video_id": "Da-2h2B4faU",
+  "lesson_id": "yt_Da_2h2B4faU",
+  "model": "gemini-3.8-flash",
+  "provider_version": "gemini-video-22ff70d18f:gemini-3.8-flash",
+  "review_version": "human-file:f27f809e2eb6fb91",
+  "error": null,
+  "elapsed_ms": 84504,
+  "windows": [
+    {
+      "start_ms": 0,
+      "end_ms": 120000,
+      "latency_ms": 20031,
+      "observations": 12,
+      "dropped": 0,
+      "cached": false,
+      "input_tokens": 11310,
+      "output_tokens": 2010
+    },
+    {
+      "start_ms": 115000,
+      "end_ms": 235000,
+      "latency_ms": 15304,
+      "observations": 13,
+      "dropped": 0,
+      "cached": false,
+      "input_tokens": 11310,
+      "output_tokens": 1742
+    },
+    {
+      "start_ms": 230000,
+      "end_ms": 350000,
+      "latency_ms": 12318,
+      "observations": 10,
+      "dropped": 0,
+      "cached": false,
+      "input_tokens": 11310,
+      "output_tokens": 1529
+    },
+    {
+      "start_ms": 345000,
+      "end_ms": 465000,
+      "latency_ms": 14565,
+      "observations": 10,
+      "dropped": 0,
+      "cached": false,
+      "input_tokens": 11310,
+      "output_tokens": 1913
+    },
+    {
+      "start_ms": 460000,
+      "end_ms": 480000,
+      "latency_ms": 4953,
+      "observations": 3,
+      "dropped": 0,
+      "cached": false,
+      "input_tokens": 2209,
+      "output_tokens": 455
+    }
+  ],
+  "errors": [],
+  "review": {
+    "stale_cleared": 0,
+    "pending": 156
+  },
+  "revision": "e8901a8f3a4e4352a8b326cc2e889110",
+  "duration_ms": 480000,
+  "coverage": 0.0,
+  "warnings": [
+    "A visual observation was withheld pending independent review.",
+    "No independently reviewed navigation evidence is available.",
+    "An observation reaching the video end may be unavailable as a question anchor."
+  ],
+  "moments": [],
+  "skipped": 48
+}

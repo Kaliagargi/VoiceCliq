@@ -1,0 +1,87 @@
+{
+  "url": "https://www.youtube.com/watch?v=4NlrfOl0l8U",
+  "video_id": "4NlrfOl0l8U",
+  "lesson_id": "yt_4NlrfOl0l8U",
+  "model": "gemini-3.8-flash",
+  "provider_version": "gemini-video-22ff70d18f:gemini-3.8-flash",
+  "review_version": "human-file:f27f809e2eb6fb91",
+  "error": null,
+  "elapsed_ms": 97564,
+  "windows": [
+    {
+      "start_ms": 0,
+      "end_ms": 120000,
+      "latency_ms": 11824,
+      "observations": 8,
+      "dropped": 0,
+      "cached": false,
+      "input_tokens": 11310,
+      "output_tokens": 1679
+    },
+    {
+      "start_ms": 115000,
+      "end_ms": 235000,
+      "latency_ms": 13609,
+      "observations": 14,
+      "dropped": 0,
+      "cached": false,
+      "input_tokens": 11310,
+      "output_tokens": 2167
+    },
+    {
+      "start_ms": 230000,
+      "end_ms": 350000,
+      "latency_ms": 11083,
+      "observations": 12,
+      "dropped": 0,
+      "cached": false,
+      "input_tokens": 11310,
+      "output_tokens": 1652
+    },
+    {
+      "start_ms": 345000,
+      "end_ms": 465000,
+      "latency_ms": 15761,
+      "observations": 15,
+      "dropped": 0,
+      "cached": false,
+      "input_tokens": 11310,
+      "output_tokens": 2254
+    },
+    {
+      "start_ms": 460000,
+      "end_ms": 580000,
+      "latency_ms": 7785,
+      "observations": 7,
+      "dropped": 0,
+      "cached": false,
+      "input_tokens": 11310,
+      "output_tokens": 1186
+    },
+    {
+      "start_ms": 575000,
+      "end_ms": 695000,
+      "latency_ms": 13248,
+      "observations": 6,
+      "dropped": 0,
+      "cached": false,
+      "input_tokens": 11310,
+      "output_tokens": 1212
+    }
+  ],
+  "errors": [],
+  "review": {
+    "stale_cleared": 0,
+    "pending": 266
+  },
+  "revision": "d5ad084647094ab3bfd0692934e592bd",
+  "duration_ms": 811000,
+  "coverage": 0.0,
+  "warnings": [
+    "A visual observation was withheld pending independent review.",
+    "Only a budgeted portion of this video was analysed.",
+    "No independently reviewed navigation evidence is available."
+  ],
+  "moments": [],
+  "skipped": 62
+}

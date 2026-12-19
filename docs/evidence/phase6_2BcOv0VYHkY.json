@@ -1,0 +1,87 @@
+{
+  "url": "https://www.youtube.com/watch?v=2BcOv0VYHkY",
+  "video_id": "2BcOv0VYHkY",
+  "lesson_id": "yt_2BcOv0VYHkY",
+  "model": "gemini-3.8-flash",
+  "provider_version": "gemini-video-22ff70d18f:gemini-3.8-flash",
+  "review_version": "human-file:f27f809e2eb6fb91",
+  "error": null,
+  "elapsed_ms": 101810,
+  "windows": [
+    {
+      "start_ms": 0,
+      "end_ms": 120000,
+      "latency_ms": 15969,
+      "observations": 12,
+      "dropped": 0,
+      "cached": false,
+      "input_tokens": 11310,
+      "output_tokens": 1805
+    },
+    {
+      "start_ms": 115000,
+      "end_ms": 235000,
+      "latency_ms": 11676,
+      "observations": 14,
+      "dropped": 0,
+      "cached": false,
+      "input_tokens": 11310,
+      "output_tokens": 1813
+    },
+    {
+      "start_ms": 230000,
+      "end_ms": 350000,
+      "latency_ms": 14894,
+      "observations": 12,
+      "dropped": 0,
+      "cached": false,
+      "input_tokens": 11310,
+      "output_tokens": 1857
+    },
+    {
+      "start_ms": 345000,
+      "end_ms": 465000,
+      "latency_ms": 16661,
+      "observations": 9,
+      "dropped": 0,
+      "cached": false,
+      "input_tokens": 11310,
+      "output_tokens": 2050
+    },
+    {
+      "start_ms": 460000,
+      "end_ms": 580000,
+      "latency_ms": 13185,
+      "observations": 14,
+      "dropped": 0,
+      "cached": false,
+      "input_tokens": 11310,
+      "output_tokens": 2833
+    },
+    {
+      "start_ms": 575000,
+      "end_ms": 600000,
+      "latency_ms": 6988,
+      "observations": 4,
+      "dropped": 0,
+      "cached": false,
+      "input_tokens": 2657,
+      "output_tokens": 911
+    }
+  ],
+  "errors": [],
+  "review": {
+    "stale_cleared": 0,
+    "pending": 262
+  },
+  "revision": "36a15e577ebd434e88a5e880972befdf",
+  "duration_ms": 600000,
+  "coverage": 0.0,
+  "warnings": [
+    "A visual observation was withheld pending independent review.",
+    "No independently reviewed navigation evidence is available.",
+    "An observation reaching the video end may be unavailable as a question anchor."
+  ],
+  "moments": [],
+  "skipped": 65
+}
