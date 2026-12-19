@@ -1,0 +1,805 @@
+{
+  "intent_model": "gemini-3.8-flash",
+  "passed": 23,
+  "total": 26,
+  "cases": [
+    {
+      "video": "2BcOv0VYHkY",
+      "moment_ms": 3000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "Hello gets a flyers Gaurav again here.\nGAURAV",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        },
+        {
+          "operation": "VALUE_AT",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 6583,
+      "pass": true
+    },
+    {
+      "video": "2BcOv0VYHkY",
+      "moment_ms": 10000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "The speaker introduces everyday actions as physics: walking, playing, throwing, sitting, and asks what physics is.\nWHAT IS PHYSICS ?\nParabolic\nGravity\nBounce\nMotion",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        },
+        {
+          "operation": "VALUE_AT",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [
+            "entity"
+          ],
+          "spans": [
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 5572,
+      "pass": true
+    },
+    {
+      "video": "2BcOv0VYHkY",
+      "moment_ms": 36000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "George Meegan began walking in 1977 from South America, completing a 30,608 km journey to North America.\nTHE LONGEST WALK!!\n1000 DAYS AFTER\nAFTER 2000 DAYS\n500 DAYS AFTER\nSOUTH AMERICA\nNORTH AMERICA\n30,608 km!!!",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [
+        "50"
+      ],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        },
+        {
+          "operation": "VALUE_AT",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 3843,
+      "pass": false
+    },
+    {
+      "video": "2BcOv0VYHkY",
+      "moment_ms": 46000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "The speaker explains that the total walk represents distance, which equals length, taking 2,425 days, which represents time.\nDISTANCE = LENGTH\n2,425 DAYS",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        },
+        {
+          "operation": "VALUE_AT",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 5760,
+      "pass": true
+    },
+    {
+      "video": "2BcOv0VYHkY",
+      "moment_ms": 63000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "The speaker contrasts the zigzag walking path between points A, B, and C with the direct straight-line flight of an airplane, defining the shortcut as displacement.\nDISPLACEMENT\nDISTANCE",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        },
+        {
+          "operation": "VALUE_AT",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 3204,
+      "pass": true
+    },
+    {
+      "video": "2BcOv0VYHkY",
+      "moment_ms": 69000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "The airplane's weight is discussed in terms of mass, defined as the amount of matter present.\nAMOUNT OF MATTER PRESENT\n85,000 kg\nMASS",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        },
+        {
+          "operation": "VALUE_AT",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [
+            "entity"
+          ],
+          "spans": [
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 5590,
+      "pass": true
+    },
+    {
+      "video": "2BcOv0VYHkY",
+      "moment_ms": 80000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "The speaker introduces velocity, explaining that more velocity means less time, and notes that both speed and velocity are rates of change in position.\nBOTH ARE RATES OF CHANGE IN POSITION\nMORE VELOCITY = LESS TIME\nMORE TIME = LESS VELOCITY\nConstant speed 1000Kmph\nConstant speed 80Kmph\nVELOCITY = SPEED\nVELOCITY!!",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [
+        "VELOCITY",
+        "VELOCITY"
+      ],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        },
+        {
+          "operation": "VALUE_AT",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 4163,
+      "pass": false
+    },
+    {
+      "video": "2BcOv0VYHkY",
+      "moment_ms": 87000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "The speaker distinguishes speed and velocity: speed is distance over time, whereas velocity includes direction.\nVELOCITY = DISTANCE / TIME + DIRECTION\nSPEED = DISTANCE / TIME",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [
+        "VELOCITY",
+        "VELOCITY"
+      ],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        },
+        {
+          "operation": "VALUE_AT",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 7721,
+      "pass": false
+    },
+    {
+      "video": "4NlrfOl0l8U",
+      "moment_ms": 1000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "This is the 2nd of 5 guest videos this summer while I'm on leave\nThis is a guest video from\nAleph 0",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        },
+        {
+          "operation": "VALUE_AT",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 5468,
+      "pass": true
+    },
+    {
+      "video": "4NlrfOl0l8U",
+      "moment_ms": 27000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "In January 2024, Google DeepMind released AlphaGeometry, an AI model that could solve geometry problems from the International Mathematical Olympiad (IMO).\nThe IMO is the top high school math competition, where over 100 countries send teams of six teenagers chosen through national contests.\nInternational Math Olympiad! (IMO)\n6 students / country\nNational Olympiad\nSchool Contests\nIMO Team\nBR\nCN\nIN\nUS",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        },
+        {
+          "operation": "VALUE_AT",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 5656,
+      "pass": true
+    },
+    {
+      "video": "4NlrfOl0l8U",
+      "moment_ms": 36000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "When tested on 30 IMO geometry problems, AlphaGeometry solved 25, outperforming a silver medallist.\nVertical axis: Number of solved problems (0 to 30)\nPrevious state of the art (Wu's method): 10.0\nHorizontal line: Average IMO contestant 15.4\nNumber of solved problems in IMO-AG-30\nHonorable mentions: 14.3\nSilver medallist: 22.9\nBronze medallist: 19.3\nGold medallist: 25.9\nAlphaGeometry: 25.0",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        },
+        {
+          "operation": "VALUE_AT",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 7349,
+      "pass": true
+    },
+    {
+      "video": "4NlrfOl0l8U",
+      "moment_ms": 40000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "Reddit r/singularity: DeepMind's AlphaGeometry: An Olympiad-level AI system for geometry\nWired headline: Google DeepMind's Game-Playing AI Tackles a Chatbot Blind Spot\nThis generated considerable media attention.",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        },
+        {
+          "operation": "VALUE_AT",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 3321,
+      "pass": true
+    },
+    {
+      "video": "4NlrfOl0l8U",
+      "moment_ms": 95000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "The surprising aspect is that a 25-year-old symbolic method without AI could already solve 18 of the problems on its own, near bronze medal level.\nWhen that logical model hit a wall, DeepMind integrated it with an AI model to achieve 25 solved problems.\nBefore discussing the AI, the video explores how the non-AI method works.\nPresenter speaking at desk",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "What is shown",
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 4164,
+      "pass": true
+    },
+    {
+      "video": "4NlrfOl0l8U",
+      "moment_ms": 114000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "The initial goal is to build a bot to solve IMO geometry problems without any AI.\nA few key geometry rules and facts form the basis of the method.\nA few key facts can get you far\nuse a well kept secret\nBut with NO AI\nWrite a bot",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        },
+        {
+          "operation": "VALUE_AT",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 5797,
+      "pass": true
+    },
+    {
+      "video": "4NlrfOl0l8U",
+      "moment_ms": 116000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "The presenter introduces two fundamental facts from geometry.\nPresenter speaking at desk",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 6725,
+      "pass": true
+    },
+    {
+      "video": "4NlrfOl0l8U",
+      "moment_ms": 117000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "The speaker introduces two important facts from geometry.",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 5274,
+      "pass": true
+    },
+    {
+      "video": "Da-2h2B4faU",
+      "moment_ms": 3000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "What is the true nature of the universe?\nA cardboard box labelled UNIVERSE STUFF",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 6298,
+      "pass": true
+    },
+    {
+      "video": "Da-2h2B4faU",
+      "moment_ms": 13000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "To answer this question, humans come up with stories to describe the world. We test our stories and learn what to keep and what to throw away.\nA celestial backdrop, a world on the back of a turtle, and an orrery model of the solar system",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 5266,
+      "pass": true
+    },
+    {
+      "video": "Da-2h2B4faU",
+      "moment_ms": 24000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "Some of them so much so that it's really hard to know what they're actually about.\nBut the more we learn, the more complicated and weird our stories become.\nA green chalkboard with notes and equations\nβμν = Rμν = 0\nζ(-1) = -1/12",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 5778,
+      "pass": true
+    },
+    {
+      "video": "Da-2h2B4faU",
+      "moment_ms": 34000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "Like string theory: a famous, controversial, and often misunderstood story about the nature of everything.\nWhy did we come up with it, and is it correct, or just an idea we should chuck out?\nText reading STRING THEORY written in rounded glowing pink line art",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 2706,
+      "pass": true
+    },
+    {
+      "video": "Da-2h2B4faU",
+      "moment_ms": 46000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "KURZGESAGT - IN A NUTSHELL -",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 3573,
+      "pass": true
+    },
+    {
+      "video": "Da-2h2B4faU",
+      "moment_ms": 65000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "All of them made from structures of molecules, made up of countless even smaller things: atoms.\nMicroscopic creatures, single-cell organisms, molecular models, and rotating atomic models\nTo understand the true nature of reality, we looked at things up close and were amazed.\nWondrous landscapes in the dust, zoos of bizarre creatures, complex protein robots.",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 4442,
+      "pass": true
+    },
+    {
+      "video": "Da-2h2B4faU",
+      "moment_ms": 65000,
+      "question": "What changed here?",
+      "status": "answered",
+      "answer": "The selected state replaces A celestial backdrop, a world on the back of a turtle, and an orrery model of the solar system.",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [],
+      "model_candidates": [
+        {
+          "operation": "FOLLOW_EDGE",
+          "mentions": [
+            "here"
+          ],
+          "predicate": "SUPERSEDES",
+          "direction": "outgoing",
+          "missing_slots": [],
+          "spans": [
+            "What changed here?"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 2270,
+      "pass": true
+    },
+    {
+      "video": "Da-2h2B4faU",
+      "moment_ms": 70000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "We thought they were the final layer of reality, until we smashed them together really hard and discovered things that can't be divided anymore.\nTwo atom-like spheres collide and burst into light",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 4426,
+      "pass": true
+    },
+    {
+      "video": "Da-2h2B4faU",
+      "moment_ms": 70000,
+      "question": "What changed here?",
+      "status": "answered",
+      "answer": "The selected state replaces Microscopic creatures, single-cell organisms, molecular models, and rotating atomic models.",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [],
+      "model_candidates": [
+        {
+          "operation": "FOLLOW_EDGE",
+          "mentions": [
+            "here"
+          ],
+          "predicate": "SUPERSEDES",
+          "direction": "outgoing",
+          "missing_slots": [],
+          "spans": [
+            "changed",
+            "here"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 4795,
+      "pass": true
+    },
+    {
+      "video": "Da-2h2B4faU",
+      "moment_ms": 76000,
+      "question": "What is shown at this point?",
+      "status": "answered",
+      "answer": "Three geometric objects: a golden sphere, a pink teardrop, and a blue cube\nA purple label below reads ELEMENTARY PARTICLES\nElementary particles.",
+      "clarification": null,
+      "late_citations": [],
+      "leaked_future_facts": [],
+      "model_candidates": [
+        {
+          "operation": "DESCRIBE",
+          "mentions": [
+            "this point"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this point"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 2882,
+      "pass": true
+    }
+  ]
+}

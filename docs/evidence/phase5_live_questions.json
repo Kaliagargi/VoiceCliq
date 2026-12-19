@@ -2,7 +2,7 @@
   "intent_model": "gemini-3.8-flash",
   "vision_model": "gemini-3.8-flash",
   "vision_calls": 0,
-  "vision_cache_hits": 0,
+  "vision_cache_hits": 5,
   "passed": 13,
   "total": 13,
   "cases": [
@@ -43,7 +43,7 @@
         }
       ],
       "intent_error": null,
-      "turn_ms": 3144,
+      "turn_ms": 2656,
       "pass": true
     },
     {
@@ -78,7 +78,7 @@
         }
       ],
       "intent_error": null,
-      "turn_ms": 3660,
+      "turn_ms": 3115,
       "pass": true
     },
     {
@@ -114,7 +114,7 @@
         }
       ],
       "intent_error": null,
-      "turn_ms": 2720,
+      "turn_ms": 3009,
       "pass": true
     },
     {
@@ -150,7 +150,7 @@
         }
       ],
       "intent_error": null,
-      "turn_ms": 2220,
+      "turn_ms": 2722,
       "pass": true
     },
     {
@@ -185,7 +185,7 @@
         }
       ],
       "intent_error": null,
-      "turn_ms": 2567,
+      "turn_ms": 1975,
       "pass": true
     },
     {
@@ -217,13 +217,14 @@
           ],
           "missing_slots": [],
           "spans": [
+            "Compare",
             "it",
             "the other one"
           ]
         }
       ],
       "intent_error": null,
-      "turn_ms": 2843,
+      "turn_ms": 3625,
       "pass": true
     },
     {
@@ -256,7 +257,7 @@
         }
       ],
       "intent_error": null,
-      "turn_ms": 2290,
+      "turn_ms": 2764,
       "pass": true
     },
     {
@@ -287,22 +288,10 @@
             "2 seconds",
             "the height"
           ]
-        },
-        {
-          "operation": "VALUE_AT",
-          "mentions": [
-            "the height"
-          ],
-          "x": "2",
-          "missing_slots": [],
-          "spans": [
-            "the height",
-            "2 seconds"
-          ]
         }
       ],
       "intent_error": null,
-      "turn_ms": 9927,
+      "turn_ms": 9719,
       "pass": true
     },
     {
@@ -325,13 +314,25 @@
           ],
           "missing_slots": [],
           "spans": [
-            "3 seconds",
+            "the horizontal distance",
+            "3 seconds"
+          ]
+        },
+        {
+          "operation": "VALUE_AT",
+          "mentions": [
             "the horizontal distance"
+          ],
+          "x": "3",
+          "missing_slots": [],
+          "spans": [
+            "the horizontal distance",
+            "3 seconds"
           ]
         }
       ],
       "intent_error": null,
-      "turn_ms": 7224,
+      "turn_ms": 10790,
       "pass": true
     },
     {
@@ -365,7 +366,7 @@
         }
       ],
       "intent_error": null,
-      "turn_ms": 5339,
+      "turn_ms": 5960,
       "pass": true
     },
     {
@@ -388,13 +389,13 @@
           ],
           "missing_slots": [],
           "spans": [
-            "the dim rate",
-            "25 degrees"
+            "25 degrees",
+            "the dim rate"
           ]
         }
       ],
       "intent_error": null,
-      "turn_ms": 6594,
+      "turn_ms": 3159,
       "pass": true
     },
     {
@@ -408,7 +409,7 @@
         "Glucose"
       ],
       "status": "answered",
-      "answer": "Chloroplasts leads to Oxygen and Glucose.",
+      "answer": "Chloroplasts leads to Glucose and Oxygen.",
       "clarification": null,
       "citations": [
         "p1_b10_figure"
@@ -429,7 +430,7 @@
         }
       ],
       "intent_error": null,
-      "turn_ms": 3662,
+      "turn_ms": 2975,
       "pass": true
     },
     {
@@ -446,9 +447,7 @@
       "model_candidates": [
         {
           "operation": "UNKNOWN",
-          "mentions": [
-            "this worksheet"
-          ],
+          "mentions": [],
           "missing_slots": [
             "intent"
           ],
@@ -458,7 +457,7 @@
         }
       ],
       "intent_error": null,
-      "turn_ms": 5005,
+      "turn_ms": 3101,
       "pass": true
     }
   ]

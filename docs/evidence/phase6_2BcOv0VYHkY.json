@@ -4,84 +4,468 @@
   "lesson_id": "yt_2BcOv0VYHkY",
   "model": "gemini-3.8-flash",
   "provider_version": "gemini-video-22ff70d18f:gemini-3.8-flash",
-  "review_version": "human-file:f27f809e2eb6fb91",
+  "review_version": "human-file:d2a91a80d3002525",
   "error": null,
-  "elapsed_ms": 101810,
+  "elapsed_ms": 33660,
   "windows": [
     {
       "start_ms": 0,
       "end_ms": 120000,
-      "latency_ms": 15969,
+      "latency_ms": 13,
       "observations": 12,
       "dropped": 0,
-      "cached": false,
-      "input_tokens": 11310,
-      "output_tokens": 1805
+      "cached": true,
+      "input_tokens": null,
+      "output_tokens": null
     },
     {
       "start_ms": 115000,
       "end_ms": 235000,
-      "latency_ms": 11676,
+      "latency_ms": 11,
       "observations": 14,
       "dropped": 0,
-      "cached": false,
-      "input_tokens": 11310,
-      "output_tokens": 1813
+      "cached": true,
+      "input_tokens": null,
+      "output_tokens": null
     },
     {
       "start_ms": 230000,
       "end_ms": 350000,
-      "latency_ms": 14894,
+      "latency_ms": 11,
       "observations": 12,
       "dropped": 0,
-      "cached": false,
-      "input_tokens": 11310,
-      "output_tokens": 1857
+      "cached": true,
+      "input_tokens": null,
+      "output_tokens": null
     },
     {
       "start_ms": 345000,
       "end_ms": 465000,
-      "latency_ms": 16661,
+      "latency_ms": 8,
       "observations": 9,
       "dropped": 0,
-      "cached": false,
-      "input_tokens": 11310,
-      "output_tokens": 2050
+      "cached": true,
+      "input_tokens": null,
+      "output_tokens": null
     },
     {
       "start_ms": 460000,
       "end_ms": 580000,
-      "latency_ms": 13185,
+      "latency_ms": 11,
       "observations": 14,
       "dropped": 0,
-      "cached": false,
-      "input_tokens": 11310,
-      "output_tokens": 2833
+      "cached": true,
+      "input_tokens": null,
+      "output_tokens": null
     },
     {
       "start_ms": 575000,
       "end_ms": 600000,
-      "latency_ms": 6988,
+      "latency_ms": 8,
       "observations": 4,
       "dropped": 0,
-      "cached": false,
-      "input_tokens": 2657,
-      "output_tokens": 911
+      "cached": true,
+      "input_tokens": null,
+      "output_tokens": null
     }
   ],
   "errors": [],
   "review": {
     "stale_cleared": 0,
-    "pending": 262
+    "pending": 0
   },
-  "revision": "36a15e577ebd434e88a5e880972befdf",
+  "revision": "781d6df5bf3747bb9104f189da5f7384",
   "duration_ms": 600000,
-  "coverage": 0.0,
+  "coverage": 1.0,
   "warnings": [
     "A visual observation was withheld pending independent review.",
-    "No independently reviewed navigation evidence is available.",
     "An observation reaching the video end may be unavailable as a question anchor."
   ],
-  "moments": [],
-  "skipped": 65
+  "moments": [
+    {
+      "id": "829c59fb2c135adee1e8bab3bcf0afba818cf26e1bc506b2e6fb6878ecdd5ca0",
+      "observed_ms": 3000,
+      "description": "GAURAV. Hello gets a flyers Gaurav again here.",
+      "schedule_policy": null
+    },
+    {
+      "id": "7c59b72021abcbe4868eee70bdf335196a67d4a3e3c51d0fb5efb5d7b4c11d23",
+      "observed_ms": 10000,
+      "description": "Motion. Bounce. Parabolic. Gravity. PHYSICS. WHAT IS PHYSICS ?.",
+      "schedule_policy": null
+    },
+    {
+      "id": "4060f7ad76d206c7394843c98357e23fc3dc1244065e76fa7ac6064c05280c9e",
+      "observed_ms": 36000,
+      "description": "George Meegan. 1977. SOUTH AMERICA. 500 DAYS AFTER. 1000 DAYS AFTER. AFTER 2000 DAYS. NORTH AMERICA. 30,608 km!!!. THE LONGEST WALK!!.",
+      "schedule_policy": null
+    },
+    {
+      "id": "8ebbbe4ce79df328d9115c491063018dde5402d4e4a3a8f93b31407db4c51c53",
+      "observed_ms": 46000,
+      "description": "DISTANCE = LENGTH. 2,425 DAYS.",
+      "schedule_policy": null
+    },
+    {
+      "id": "c51cb71c30154d3c4908c54d19f38ac010a1e957760ab873390dcd438ca85217",
+      "observed_ms": 63000,
+      "description": "DISTANCE. DISPLACEMENT.",
+      "schedule_policy": null
+    },
+    {
+      "id": "1985b85ef6a48b92eaafe964a9801556821ad975b58e1197466f9d37b592cae3",
+      "observed_ms": 69000,
+      "description": "MASS. 85,000 kg. AMOUNT OF MATTER PRESENT.",
+      "schedule_policy": null
+    },
+    {
+      "id": "803f1b6e31d8fd8e128d3f22a909d7b2788032cd4da18ebf0b5296cb22a3feec",
+      "observed_ms": 80000,
+      "description": "VELOCITY!!. Constant speed 80Kmph. Constant speed 1000Kmph. MORE VELOCITY = LESS TIME. MORE TIME = LESS VELOCITY. VELOCITY = SPEED. BOTH ARE RATES OF CHANGE IN POSITION.",
+      "schedule_policy": null
+    },
+    {
+      "id": "d4b9e7a58486aea0ddd1d7ddce4e9976d804b1c0be916e9e5d971af71aa4a334",
+      "observed_ms": 87000,
+      "description": "SPEED = DISTANCE / TIME. VELOCITY = DISTANCE / TIME + DIRECTION.",
+      "schedule_policy": null
+    },
+    {
+      "id": "c3b0f9aa8283d7b484e0bbbede9ca8bd286573d71542401b8761395d18676b88",
+      "observed_ms": 94000,
+      "description": "50. VELOCITY.",
+      "schedule_policy": null
+    },
+    {
+      "id": "b5c8d41955cb38bf0daa89c7309e7d4c90fc3cc563a8578a22ddf2db1319ce8c",
+      "observed_ms": 107000,
+      "description": "DISTANCE. MAP. ACCELERATION.",
+      "schedule_policy": null
+    },
+    {
+      "id": "d629a2f1e501e80865bfa62ab9a930a1200a3d6df849e7d11e0bbf02da4007bb",
+      "observed_ms": 115000,
+      "description": "ACCELERATION. 1ms2. -10ms2. VELOCITY. 2ms. 3ms. 0ms.",
+      "schedule_policy": null
+    },
+    {
+      "id": "5fbe87865435ee59494115f0a5d05ee6efe3fa5ac91cdb59243b600052312c2a",
+      "observed_ms": 120000,
+      "description": "acceleration = velocity / time = v / t.",
+      "schedule_policy": null
+    },
+    {
+      "id": "7d909801249c7d92875a635d892ee41009ebb737dc68037cd47ce451b752024f",
+      "observed_ms": 120000,
+      "description": "acceleration = velocity / time = v / t.",
+      "schedule_policy": null
+    },
+    {
+      "id": "5ebcce4fc1fc42f023adafa8987e2b5ecd1e5c055921870ac865c592832499d1",
+      "observed_ms": 124000,
+      "description": "F = MA. Force = mass x acceleration.",
+      "schedule_policy": null
+    },
+    {
+      "id": "03481eb60769b0b5c6dc2814e7daed3bfd2465b0b364738cc2349df19ec7897e",
+      "observed_ms": 128000,
+      "description": "ISAAC NEWTON. Cartoon illustration of Isaac Newton.",
+      "schedule_policy": null
+    },
+    {
+      "id": "1cc4be8fffdc217b0e16bab740da42da1e2d78699345acd0d59f5e8e7c278f57",
+      "observed_ms": 133000,
+      "description": "FAMOUS SCIENTIST. ACTION REACTION LAW. EVERY ACTION HAS AN EQUAL AND OPPOSITE REACTION.",
+      "schedule_policy": null
+    },
+    {
+      "id": "78ea356f6739bd247e848a8e0a24db4fea29e45c6c9da5eb64048f023e963a1e",
+      "observed_ms": 139000,
+      "description": "Seesaw with Einstein and Newton sitting on each side. Speech bubble: 'BYE BYE NEWTON!!'.",
+      "schedule_policy": null
+    },
+    {
+      "id": "be5fdbc263bd0704d99005edc32c34726c347cd9a43951118811dd0a09d9f731",
+      "observed_ms": 144000,
+      "description": "Newton falling from the sky. Thought bubble: 'OUCH GRAVITY!!'. WHAT IS GRAVITY?.",
+      "schedule_policy": null
+    },
+    {
+      "id": "52e827764bb1790befd7d8a3ce555b788b4b6bd29f628babdb16589293272bd9",
+      "observed_ms": 148000,
+      "description": "Purple spheres with arrows pointing towards each other. GRAVITY written in the center.",
+      "schedule_policy": null
+    },
+    {
+      "id": "39c0a1ad48cf8cfcca4555fc46c25a9e205466cce24cde2a1c0f61dc18e39ddb",
+      "observed_ms": 155000,
+      "description": "Two cartoon characters attracting each other. EQUILIBRIUM with double-headed horizontal arrows. Silhouettes playing tug of war.",
+      "schedule_policy": null
+    },
+    {
+      "id": "288a16e4dfeda24f42fe2b415d4df5820ea935b728136e711687ef1aa27a3355",
+      "observed_ms": 162000,
+      "description": "WHAT IF ATTRACTION GOES WRONG?. Two purple spheres with directional arrow showing curvilinear motion.",
+      "schedule_policy": null
+    },
+    {
+      "id": "1ef0c58eb92dc03b12038b658ac5606a1b82f1a2cc7f0c484620d94ce602e3a9",
+      "observed_ms": 205000,
+      "description": "Promotional screens for Kuku FM. Promotional endorsement for audiobooks app.",
+      "schedule_policy": null
+    },
+    {
+      "id": "f3fe585eaff01f4eb3d2fdb2999d78450231bec9529f5781cd1a9d505abca244",
+      "observed_ms": 215000,
+      "description": "CENTRIPETAL FORCE. Sun at center with Earth revolving around it on an elliptical orbit line.",
+      "schedule_policy": null
+    },
+    {
+      "id": "81a36bd5b5960d51135d6e59c6c17282bbf7dd730ec4f5f7e9ae3c5edc471849",
+      "observed_ms": 223000,
+      "description": "Kepler 1st Law. Law of Orbit. Solar system animation with multiple planetary orbits.",
+      "schedule_policy": null
+    },
+    {
+      "id": "311e2259760fc64688e17c33cb03f2371214cabfa9035d45b855fb01eb96468b",
+      "observed_ms": 230000,
+      "description": "Force arrow curved around the rotating Earth. Tornado Time. Torque.",
+      "schedule_policy": null
+    },
+    {
+      "id": "b83591ea888f18ed8c87f013845cf0893e1e1e70e7e2628ae11ef161993add2a",
+      "observed_ms": 234000,
+      "description": "Torque. Rotation = Rotational Energy.",
+      "schedule_policy": null
+    },
+    {
+      "id": "440ee01c99fe6bbf43764db7e0cdbe494f6e8d5bc1342003edd8f41a429c3160",
+      "observed_ms": 235000,
+      "description": "Torque. Rotation. Rotation = Rotational Energy. Spinning car wheel.",
+      "schedule_policy": null
+    },
+    {
+      "id": "eabc1811d19d7d4f11b97db2bb6aa108446238952da5ba518ace36d87c125f47",
+      "observed_ms": 241000,
+      "description": "Gravitational Energy. POTENTIAL ENERGY. KINETIC ENERGY.",
+      "schedule_policy": null
+    },
+    {
+      "id": "6b9dd48a7cbdcaf14129aec966ca7ea53f16f0db9297afe4e613de5622979289",
+      "observed_ms": 248000,
+      "description": "ENERGY. LAW OF CONSERVATION OF ENERGY. 1ST LAW OF THERMODYNAMICS.",
+      "schedule_policy": null
+    },
+    {
+      "id": "db6de9a9c4b32d87f3e962731efebd2ac1ec60d22a5a22dbf0f255f48bb54098",
+      "observed_ms": 270000,
+      "description": "RESISTIVITY. OHM. Greek letter omega symbol.",
+      "schedule_policy": null
+    },
+    {
+      "id": "5286a0b5ed409e6f5d8f0c710bf3c573c097a4a5e92d8e3cc6ad26a705abe3ed",
+      "observed_ms": 276000,
+      "description": "George Ohm. Ohm's Law. Circuit diagram with voltage V, current I, and resistor R.",
+      "schedule_policy": null
+    },
+    {
+      "id": "8f5b726d2f0877646d2ac12d71532f4f62598b01d253d9428d0a9966db84a56d",
+      "observed_ms": 281000,
+      "description": "V = IR. V is proportional to IR. Voltage. Current & Resistance.",
+      "schedule_policy": null
+    },
+    {
+      "id": "6d78c05b5f027c1407b7db06f30470520513ace9231f1feab1d511d5713611fc",
+      "observed_ms": 287000,
+      "description": "Current. Hans Christian.",
+      "schedule_policy": null
+    },
+    {
+      "id": "498b39d6f3dea5d39640741ba5c44626af8b95b8fac3730054443b0d4f233da0",
+      "observed_ms": 296000,
+      "description": "Magnetic Field.",
+      "schedule_policy": null
+    },
+    {
+      "id": "845dc7895bcff32dbf6368b65adefeecdc610dfddc6d034e1890eb31aee57657",
+      "observed_ms": 312000,
+      "description": "Right Hand Thumb Rule. DIRECTION OF CURRENT. DIRECTION OF MAGNETIC FIELD.",
+      "schedule_policy": null
+    },
+    {
+      "id": "c48ddda317f6d565229f9f2a4ea653e4c3a3586b588e9ed72a8293894e10bf3c",
+      "observed_ms": 331000,
+      "description": "THE LEFT HAND THUMB RULE. MOTION / THRUST. 90 degrees angle between thumb and forefinger. MAGNETIC FIELD. DIRECTION OF CURRENT. FLEMING'S LEFT HAND RULE.",
+      "schedule_policy": null
+    },
+    {
+      "id": "9755f77e139b6b06efb601d805b1a7fc25bad89dc26f649a9146fbd8811d2cc4",
+      "observed_ms": 343000,
+      "description": "REPULSIVE FORCE. ATTRACTIVE FORCE. ELECTROSTATIC FORCE. COULOMB'S LAW.",
+      "schedule_policy": null
+    },
+    {
+      "id": "2cb01d7414ec48c984524607426383565a3dae3d1ab118adb29aefd60f2dfc94",
+      "observed_ms": 350000,
+      "description": "Static electricity occurs when an object obtains a net amount of positive or negative electric charge. Minus and minus charges repelling. Minus and plus charges attracting.",
+      "schedule_policy": null
+    },
+    {
+      "id": "1573f31ad0aee62917862c47611f14de3481e0e9f0ccc8ef7878b2edbcfa2bfe",
+      "observed_ms": 358000,
+      "description": "Top row: Q1 negative red sphere and Q2 positive green sphere with arrows pointing toward each other, labelled Attraction. Bottom row: Q1 positive green sphere and Q2 positive green sphere with arrows pointing away from each other, labelled Repulsion.",
+      "schedule_policy": null
+    },
+    {
+      "id": "2a037b8f08d54db7e524d4fe880f3df9d7a40d3317dc9e9c90704a05d6f4b135",
+      "observed_ms": 364000,
+      "description": "F proportional to Q1 Q2. Red double arrow below labelled Distance (d^2). F proportional to 1 / d^2.",
+      "schedule_policy": null
+    },
+    {
+      "id": "639776321f4623134a36372d3e478998e9ae9d41bdef4271ab2a12fa87a71140",
+      "observed_ms": 399000,
+      "description": "Electric iron diagram with heating element labelled Electric flow. Red label HEAT below the base. Text Temperature. Text THERMODYNAMICS.",
+      "schedule_policy": null
+    },
+    {
+      "id": "f2dff404feacd9e442393d0ce41483c9ed487b23de8268b2b346eb9b9d097bc7",
+      "observed_ms": 410000,
+      "description": "Hot cup of liquid and glass with ice cubes. Text ENTROPY. Thermometer graphic next to hot mug.",
+      "schedule_policy": null
+    },
+    {
+      "id": "bf727dc50d8ebe0af65b9698cb1a7db63c2da664ffda035bdb4b5fac76979558",
+      "observed_ms": 419000,
+      "description": "Three mugs labelled SOLID, LIQUID, GAS showing increasing particle dispersion and disorder.",
+      "schedule_policy": null
+    },
+    {
+      "id": "039942f0f681dba7afa3542d97b9d08abcc69043ac4c29f2fed922195fd44669",
+      "observed_ms": 447000,
+      "description": "Text Fluid Dynamics across a pipe with moving fluid particles. Portrait of Daniel Bernoulli. Text DANIEL BERNOULLI PRINCIPLE. Text BERNOULLI'S PRINCIPLE.",
+      "schedule_policy": null
+    },
+    {
+      "id": "f5d858e678be42638eb9febb6edee91f5a0cdaa17740ddc31c5fe34b4e430481",
+      "observed_ms": 453000,
+      "description": "Horizontal pipe narrowing from wider cross-section A1 to narrower section A2. Label FLUID'S SPEED with an upward arrow pointing to the narrow section. Label FLUID'S POTENTIAL ENERGY OR PRESSURE with a downward arrow.",
+      "schedule_policy": null
+    },
+    {
+      "id": "cb3098dee0e9f7f43fc9432e27a8234b19b14716e3bb60ebaf0cf66ca9b877d3",
+      "observed_ms": 457000,
+      "description": "v = sqrt((gamma * P) / rho). Arrow pointing to v labelled velocity. Arrow pointing to P labelled pressure.",
+      "schedule_policy": null
+    },
+    {
+      "id": "e513c92e0df0626c562b887b15a9018b22784c2c5163951d7bb69931a9695dd0",
+      "observed_ms": 463000,
+      "description": "LIQUID FLUID. GASEOUS FLUID. A soda bottle containing liquid and particles. A jar containing gas particles.",
+      "schedule_policy": null
+    },
+    {
+      "id": "6d7ac64b1f01e229729f15b1f8583181c701fd270385d68665a160e2ff409aa6",
+      "observed_ms": 465000,
+      "description": "Bottle under heading LIQUID FLUID. Jar of gas particles under heading GASEOUS FLUID.",
+      "schedule_policy": null
+    },
+    {
+      "id": "607cf3477cb75ad9a4cce79e63c6fa18c2cb329a66da1f32ecf9e370ec47c982",
+      "observed_ms": 474000,
+      "description": "Pink background with black particles. White curved wave lines. Text: SOUND WAVES. Text: FREQUENCY.",
+      "schedule_policy": null
+    },
+    {
+      "id": "2888109acdb752501296b8cc367e36b0a4f5ba4b05f156df3bbfb73c5d875eec",
+      "observed_ms": 482000,
+      "description": "DOPPLER. White dotted baseline and wave animation.",
+      "schedule_policy": null
+    },
+    {
+      "id": "49a3855a4428589aa38ed95adc889175812a900bb0e005b67b0cd64efa8bd5e0",
+      "observed_ms": 496000,
+      "description": "Leeds train station platform. Presenter standing on the platform. Approaching train blowing horn.",
+      "schedule_policy": null
+    },
+    {
+      "id": "3e76bf70f1d6887c0fe22c41172dd8d9a71d1ae014b1c505ee7ec71addd53097",
+      "observed_ms": 504000,
+      "description": "Concentric wave rings shifted to one side around a moving light source. RED SHIFT on the left with wider spacing. BLUE SHIFT on the right with compressed spacing.",
+      "schedule_policy": null
+    },
+    {
+      "id": "db9520b678f23df36d0da4470405c411460b7b97fd96916debd3684347b6b269",
+      "observed_ms": 518000,
+      "description": "FREQUENCY with an up arrow and high-frequency blue sine wave. FREQUENCY with a down arrow and stretched low-frequency red sine wave.",
+      "schedule_policy": null
+    },
+    {
+      "id": "02592e97c574be69798dcebfb84c39c7826d6fa74d81893ee4ecd2be2d1b5cc7",
+      "observed_ms": 522000,
+      "description": "DOPPLER EFFECT IN LIGHT.",
+      "schedule_policy": null
+    },
+    {
+      "id": "1c7b513ca04e03fb8bd4856244d00f240f60f1436a817ce60b09433624c4aa29",
+      "observed_ms": 529000,
+      "description": "Two split panels with flashlights shining beams at a surface block. REFLECTION on the left showing beam bouncing off. REFRACTION on the right showing beam bending through the block.",
+      "schedule_policy": null
+    },
+    {
+      "id": "d796a9aea67436addff2dae4eef9b7234a2811c52c61cb1dbf7231b3d8eef70c",
+      "observed_ms": 538000,
+      "description": "Laser emitting red beam bouncing off a boundary marked BOUNCE under REFLECTION. Laser emitting red beam passing into a medium and bending marked BEND under REFRACTION.",
+      "schedule_policy": null
+    },
+    {
+      "id": "55c9e6ba7f4ede03b9b9940905f48e53cacc6b667fd4bd8c966c974ac5ec6402",
+      "observed_ms": 546000,
+      "description": "VISIBLE LIGHT = ELECTROMAGNETIC RADIATION. Lightbulb emitting 3D electromagnetic waves. Human eye below receiving the waves.",
+      "schedule_policy": null
+    },
+    {
+      "id": "0fb34caa827ce224282c73b82ccb590675cd461c912c3143ba45a38463b56335",
+      "observed_ms": 552000,
+      "description": "ELECTROMAGNETIC SPECTRUM. Radiation Type. Wavelength wave stretching from short to long. GAMMA RAYS, X-RAYS, UV RADIATION, ULTRAVIOLET LIGHT(UV), INFRARED LIGHT, MICRO WAVES, RADIO WAVES.",
+      "schedule_policy": null
+    },
+    {
+      "id": "2e9e0d35ee63a253436d132673715b15137baae0316dd9f8ff1964b3cab705c5",
+      "observed_ms": 557000,
+      "description": "CMBR. COSMIC MICROWAVE BACKGROUND RADIATION. Elliptical cosmic map from WMAP and PLANCK. Dish antenna, sun, galaxy, and distance axis.",
+      "schedule_policy": null
+    },
+    {
+      "id": "b4ae55b7efa6fe2bf8da08e556a7097f3147041ab348a7b7ed4b0733f12ecb65",
+      "observed_ms": 562000,
+      "description": "Human eyes looking down at spectrum. Categories: RADIO, MICROWAVE, INFRARED, LIGHT, UV, X-RAY, GAMMA RAY. Wavelength wave line. Frequency Hz values: 10^4, 10^8, 10^12, 10^15, 10^16, 10^18, 10^20. Measurement instruments displayed above.",
+      "schedule_policy": null
+    },
+    {
+      "id": "c4ebe2e20cfe702aeb2e79d9af4e6cc92bba6c63d45d845d33d7d0d02143ae9b",
+      "observed_ms": 580000,
+      "description": "Curved spacetime grid around a black sphere. Glowing blue star nearby. Text: BLACK HOLE. Objects (ladder, binoculars, astronaut) pulled into the black hole.",
+      "schedule_policy": null
+    },
+    {
+      "id": "08462f8e565f1d5a6d88e9a68a5e0ec59d73d259fc8a2b9ba882dafe5787914f",
+      "observed_ms": 581000,
+      "description": "black hole at center with distorted spacetime grid lines. glowing white/blue star nearby. objects like binoculars, wooden easel, and an astronaut falling into the black hole along curved trajectories.",
+      "schedule_policy": null
+    },
+    {
+      "id": "7cf4da744b5d8561368f2ccd1b41aebee33be58cd02c6460770a0cb2cc482c9e",
+      "observed_ms": 587000,
+      "description": "planets entering the black hole. the video host appearing on screen, stretching and spiraling into the vortex of the black hole.",
+      "schedule_policy": null
+    },
+    {
+      "id": "8ef6bcaf5f52c7e102682ccf831935716a06886f83d021ecd4b478be9e3ff27b",
+      "observed_ms": 593000,
+      "description": "KUKU FM logo. 73RD REPUBLIC DAY SALE 50% OFF. USE CODE INDIA. AAPKI GROWTH, DESH KI GROWTH. covers of various audiobooks. The speaker promotes downloading the Kuku FM app using a discount coupon code.",
+      "schedule_policy": null
+    }
+  ],
+  "skipped": 4
 }

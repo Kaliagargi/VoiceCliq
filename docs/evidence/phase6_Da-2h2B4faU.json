@@ -4,74 +4,356 @@
   "lesson_id": "yt_Da_2h2B4faU",
   "model": "gemini-3.8-flash",
   "provider_version": "gemini-video-22ff70d18f:gemini-3.8-flash",
-  "review_version": "human-file:f27f809e2eb6fb91",
+  "review_version": "human-file:d2a91a80d3002525",
   "error": null,
-  "elapsed_ms": 84504,
+  "elapsed_ms": 21242,
   "windows": [
     {
       "start_ms": 0,
       "end_ms": 120000,
-      "latency_ms": 20031,
+      "latency_ms": 17,
       "observations": 12,
       "dropped": 0,
-      "cached": false,
-      "input_tokens": 11310,
-      "output_tokens": 2010
+      "cached": true,
+      "input_tokens": null,
+      "output_tokens": null
     },
     {
       "start_ms": 115000,
       "end_ms": 235000,
-      "latency_ms": 15304,
+      "latency_ms": 13,
       "observations": 13,
       "dropped": 0,
-      "cached": false,
-      "input_tokens": 11310,
-      "output_tokens": 1742
+      "cached": true,
+      "input_tokens": null,
+      "output_tokens": null
     },
     {
       "start_ms": 230000,
       "end_ms": 350000,
-      "latency_ms": 12318,
+      "latency_ms": 8,
       "observations": 10,
       "dropped": 0,
-      "cached": false,
-      "input_tokens": 11310,
-      "output_tokens": 1529
+      "cached": true,
+      "input_tokens": null,
+      "output_tokens": null
     },
     {
       "start_ms": 345000,
       "end_ms": 465000,
-      "latency_ms": 14565,
+      "latency_ms": 8,
       "observations": 10,
       "dropped": 0,
-      "cached": false,
-      "input_tokens": 11310,
-      "output_tokens": 1913
+      "cached": true,
+      "input_tokens": null,
+      "output_tokens": null
     },
     {
       "start_ms": 460000,
       "end_ms": 480000,
-      "latency_ms": 4953,
+      "latency_ms": 9,
       "observations": 3,
       "dropped": 0,
-      "cached": false,
-      "input_tokens": 2209,
-      "output_tokens": 455
+      "cached": true,
+      "input_tokens": null,
+      "output_tokens": null
     }
   ],
   "errors": [],
   "review": {
     "stale_cleared": 0,
-    "pending": 156
+    "pending": 0
   },
-  "revision": "e8901a8f3a4e4352a8b326cc2e889110",
+  "revision": "4b6b1cf919a046d287802e7e0ec5146e",
   "duration_ms": 480000,
-  "coverage": 0.0,
+  "coverage": 1.0,
   "warnings": [
     "A visual observation was withheld pending independent review.",
-    "No independently reviewed navigation evidence is available.",
     "An observation reaching the video end may be unavailable as a question anchor."
   ],
-  "moments": [],
-  "skipped": 48
+  "moments": [
+    {
+      "id": "0fb833d87cb6ecbcb770af956de827b5581b4b98113d0634dc5e5ab0fe39ca00",
+      "observed_ms": 3000,
+      "description": "A cardboard box labelled UNIVERSE STUFF.",
+      "schedule_policy": null
+    },
+    {
+      "id": "69809e1879afff51bd2b796dbe4b12615aa6c36c9abe650e9e5e20691be16df9",
+      "observed_ms": 13000,
+      "description": "A celestial backdrop, a world on the back of a turtle, and an orrery model of the solar system.",
+      "schedule_policy": null
+    },
+    {
+      "id": "b413b28cb149bae677fd2439db8ee99f29b799135f9f6bc060f00b497c347287",
+      "observed_ms": 24000,
+      "description": "A green chalkboard with notes and equations. βμν = Rμν = 0. ζ(-1) = -1/12.",
+      "schedule_policy": null
+    },
+    {
+      "id": "822817b1b609bbe478ab7a1352589ff4da7b8caaa813449382dc8f6fda44ca1b",
+      "observed_ms": 34000,
+      "description": "Text reading STRING THEORY written in rounded glowing pink line art.",
+      "schedule_policy": null
+    },
+    {
+      "id": "15c1198b8c28934437c227edbe0b4f75a7ff4f0623ad109470ff2fb015c6e6e7",
+      "observed_ms": 46000,
+      "description": "KURZGESAGT - IN A NUTSHELL -.",
+      "schedule_policy": null
+    },
+    {
+      "id": "766b2ead9148d218943c94c5c56f8bdf9ae2b33c310cd755430ceece7f67f979",
+      "observed_ms": 65000,
+      "description": "Microscopic creatures, single-cell organisms, molecular models, and rotating atomic models.",
+      "schedule_policy": null
+    },
+    {
+      "id": "652ff5be3ef5849693018bca98091773d7917b208161caa5cf9a6f600824b716",
+      "observed_ms": 70000,
+      "description": "Two atom-like spheres collide and burst into light.",
+      "schedule_policy": null
+    },
+    {
+      "id": "9000ce8d87604ce08ff21b077b3c2436eb93db8bdc943f16a490a986abc7bce2",
+      "observed_ms": 76000,
+      "description": "Three geometric objects: a golden sphere, a pink teardrop, and a blue cube. A purple label below reads ELEMENTARY PARTICLES.",
+      "schedule_policy": null
+    },
+    {
+      "id": "97643de43652b7f1fc33fa184ddf07d3b23a36a6ea5e2368c490f22145936b6a",
+      "observed_ms": 83000,
+      "description": "A cartoon scientist looking through a microscope.",
+      "schedule_policy": null
+    },
+    {
+      "id": "95c358d9b7c0883263e43c3ba88484c4b075ef052840848deb451e2d2db14523",
+      "observed_ms": 97000,
+      "description": "A lamp emits an electromagnetic wave depicted as a pink wavy arrow. The wave reflects off a blue bird and enters a human eye, travelling to the brain.",
+      "schedule_policy": null
+    },
+    {
+      "id": "1794f7535e9305b2c48f361ce176bef8164328f7f00fca097bb97fdda8303970",
+      "observed_ms": 106000,
+      "description": "Eye shown interacting with the bird, then the scientist physically poking the bird.",
+      "schedule_policy": null
+    },
+    {
+      "id": "d09b620757c9c9dddd197454efbdddab825af7dfe14888e599dbbc382199d7c3",
+      "observed_ms": 120000,
+      "description": "Small geometric shapes representing elementary particles. A pink wavy light arrow passes around and over the tiny shapes without touching them.",
+      "schedule_policy": null
+    },
+    {
+      "id": "77116853cd3549bacd233fc37a8c376e18e3834d96c6c3fe90f4240538dcb913",
+      "observed_ms": 143000,
+      "description": "Speech bubble: We try our best!.",
+      "schedule_policy": null
+    },
+    {
+      "id": "cd258dcd4966c0e6e20f676f42d0b3d455a816931bcb6dbc35862a336c229cf7",
+      "observed_ms": 149000,
+      "description": "HEISENBERG UNCERTAINTY PRINCIPLE.",
+      "schedule_policy": null
+    },
+    {
+      "id": "2b8041528da75b991dd125d0da9ade307d377e37159e63326a6831a4da403ee6",
+      "observed_ms": 154000,
+      "description": "Speech bubble: Exactly like that.",
+      "schedule_policy": null
+    },
+    {
+      "id": "2533c7f25f9b766df47867f10a0603640d0103c0789b15199147044ba944a4d0",
+      "observed_ms": 167000,
+      "description": "Box labelled: UNIVERSE STUFF. Speech bubble: Anyone in there?. Speech bubble: Nooo!. We just know they exist.",
+      "schedule_policy": null
+    },
+    {
+      "id": "416511a73a122be0855cbb6c86a4f48831e06f39898c0adf592d23b48ceda4eb",
+      "observed_ms": 179000,
+      "description": "Green blackboard with drawings. Text: POINT PARTICLE.",
+      "schedule_policy": null
+    },
+    {
+      "id": "45c64798dea825c7fd2b1e9a719b5fa17fe6570cc896b4f395ce5cb3986e7c1e",
+      "observed_ms": 183000,
+      "description": "3D axes labelled x, y, z. Point marked with an X. Coordinates labelled: (x,y,z).",
+      "schedule_policy": null
+    },
+    {
+      "id": "3b445c185a9296a6f70eeb3bb440103912a12a914868bff8ef7556538dfa6c59",
+      "observed_ms": 189000,
+      "description": "Heading: Electron. charge > 0. mass > 0. Footnote: *All electrons are completely identical!.",
+      "schedule_policy": null
+    },
+    {
+      "id": "48762dea1443281d4068e094bbd315b5fddbb622c22a1e3a1b9f9d59aaaa2b9f",
+      "observed_ms": 204000,
+      "description": "Three columns titled: Quarks, Leptons, Bosons. Six geometric shapes shown under each category.",
+      "schedule_policy": null
+    },
+    {
+      "id": "f61399c17b6eda45cca97dc9621712d8b9c93f4d945bb6f242d9df951a05751f",
+      "observed_ms": 208000,
+      "description": "Label top left: Electron. Callout: mass = m. Callout: charge = e. Callout: magnetic moment.",
+      "schedule_policy": null
+    },
+    {
+      "id": "1ab968208043418ead0eace22752d5a8a2fba20b1cb8cf321e46b7ec59f0a845",
+      "observed_ms": 216000,
+      "description": "accurate up to. 0.0000000000002%.",
+      "schedule_policy": null
+    },
+    {
+      "id": "98c7bc3f9c56197379185be430187ee23767cf2e54c039ee08a5dfe3a7a8f9d2",
+      "observed_ms": 220000,
+      "description": "Box labelled: UNIVERSE STUFF. Speech bubble: We are not that shallow!. So, while particles are not really points, by treating them as if they were,.",
+      "schedule_policy": null
+    },
+    {
+      "id": "5c67d9898f9173d576cacfb436551514f471b1e49e97a1e4419b3810270b8dee",
+      "observed_ms": 231000,
+      "description": "Three columns titled: Quantum Solvents, Hadron Therapy, Maglev Trains.",
+      "schedule_policy": null
+    },
+    {
+      "id": "8b68b05178ac53e2bdb2380843776e8040f42720ce097c97b41ee85b89f543d1",
+      "observed_ms": 231000,
+      "description": "Quantum Solvents. Hadron Therapy. Maglev Trains.",
+      "schedule_policy": null
+    },
+    {
+      "id": "00c59f89d50dccfe5620c59ac91ae2181ac50c09e3435457cf198149921ab1fd",
+      "observed_ms": 235000,
+      "description": "Three columns titled: Weak Force, Electromagnetic Force, Strong Force.",
+      "schedule_policy": null
+    },
+    {
+      "id": "478d6cddd943d94c2dd61786f697c3411340811babf047b530f59ee5a7aa70af",
+      "observed_ms": 239000,
+      "description": "Weak Force. Electromagnetic Force. Strong Force. W-Boson & Z-Boson. Photon. Gluon.",
+      "schedule_policy": null
+    },
+    {
+      "id": "6803f0f95a27556b118c978ce061e36015a1a908b9880915b2943cad010fc559",
+      "observed_ms": 245000,
+      "description": "Gravity. grid curving downward into a funnel.",
+      "schedule_policy": null
+    },
+    {
+      "id": "2cfb9cdecde14d8011ab878e0d613f9dc5598d3d6e48600d296421bc0a3368aa",
+      "observed_ms": 262000,
+      "description": "concentric grid disk. vertical arrow. line segment labelled AB with a bar above it.",
+      "schedule_policy": null
+    },
+    {
+      "id": "262e460a5445d4cf225e90aa7dbec5755ed9316442d44006ea5674c3027230c1",
+      "observed_ms": 269000,
+      "description": "wavy, distorted grid. line segment AB broken into two disconnected pieces.",
+      "schedule_policy": null
+    },
+    {
+      "id": "84835bd79fcbb57ed0ea6c5684806fd92e7d3df9efd2a1495121273e29ab8e9f",
+      "observed_ms": 276000,
+      "description": "Graviton. geometric green polyhedron.",
+      "schedule_policy": null
+    },
+    {
+      "id": "665dc9dcabdfa4bb5b39968a0453337a6ca5eb3c4b4197be86b9b9015f83ed50",
+      "observed_ms": 284000,
+      "description": "GRAVITY + STANDARD MODEL. AWESOME!.",
+      "schedule_policy": null
+    },
+    {
+      "id": "bc1212ff0a71848020ff2c48b932861d7d070dea4ab52e802232e623e73ef022",
+      "observed_ms": 304000,
+      "description": "STRING THEORY inside a glowing vibrating ring. three closed loops vibrating in different colors and shapes.",
+      "schedule_policy": null
+    },
+    {
+      "id": "1c451cdd27c7dd733a6072fcb71ee3834023545b830a658b0c6b87d6e3d8415e",
+      "observed_ms": 326000,
+      "description": "THEORY OF EVERYTHING.",
+      "schedule_policy": null
+    },
+    {
+      "id": "add23223031463ebe1189607db529e4fc1bdb7b6ea74d97f2b7bf7a3d4b55339",
+      "observed_ms": 344000,
+      "description": "DIMENSIONS: 1. DIMENSIONS: 2. DIMENSIONS: 3. DIMENSIONS: 4. DIMENSIONS: 10.",
+      "schedule_policy": null
+    },
+    {
+      "id": "cd4f788cbb5726173587cfc0aff81b86ae6f26b1291acb8051be06b4d25fb03e",
+      "observed_ms": 348000,
+      "description": "three framed panels showing different wireframe geometric shapes in higher dimensions.",
+      "schedule_policy": null
+    },
+    {
+      "id": "6796a05d785632fbaf62303cb41f398eada89051c2532d4661baf6943368ec23",
+      "observed_ms": 367000,
+      "description": "a scientist working at a desk surrounded by crumpled paper and books.",
+      "schedule_policy": null
+    },
+    {
+      "id": "fa93a5530a7a9fab2f78631936b9784ceead4b8574d808f28ac67293f0e31242",
+      "observed_ms": 378000,
+      "description": "a bird conducting a laboratory experiment with beakers, then a bird sitting on a swing.",
+      "schedule_policy": null
+    },
+    {
+      "id": "8561d0f5932abad84b706260a174c0629918bec622b9ae48377fbdbe0db1c994",
+      "observed_ms": 382000,
+      "description": "green blackboard. 2+2=4 written in chalk.",
+      "schedule_policy": null
+    },
+    {
+      "id": "13d657d2ac6ab6606bd8dd16e6a48e302f5938a1366edb8ca697854efa618be2",
+      "observed_ms": 391000,
+      "description": "2+2=4. speech bubble saying 'Fake!'. formula: A(s,t) = Γ[-α(s)]Γ[-α(t)] / Γ[-α(s)-α(t)]. ζ(-1) = -1/12. various physics and math sketches including an atom.",
+      "schedule_policy": null
+    },
+    {
+      "id": "1665fa7857c9840e4b065fadb3bccc0d44a91a04990f20c087bc9a93320551b2",
+      "observed_ms": 413000,
+      "description": "a cruise ship. a blueprint for a small rowing boat.",
+      "schedule_policy": null
+    },
+    {
+      "id": "9a97ec49200c3193649097d939721726b3e53dd8c08f1e7c46aa15dbaf8fed7a",
+      "observed_ms": 422000,
+      "description": "a bird entering a portal door and descending into a wireframe funnel representing a black hole.",
+      "schedule_policy": null
+    },
+    {
+      "id": "430251baf7bec22543da3bc2a164d8e96c003725804d7b47f8a05f9882039cea",
+      "observed_ms": 429000,
+      "description": "text: IT'S DANGEROUS TO THEORIZE ALONE! TAKE THIS. a treasure chest between two flames. character receives a vibrating string loop.",
+      "schedule_policy": null
+    },
+    {
+      "id": "813a04ccc5bf13ed1824bb518e4aee263d4deb66fae98522394cff38e2f000a7",
+      "observed_ms": 457000,
+      "description": "character in a room of math symbols. player gets 'GAME OVER'. a coordinate system comparing a point particle path to a closed string loop.",
+      "schedule_policy": null
+    },
+    {
+      "id": "c02c16f5570555a685077436a5dea4aba9cad9c9b29e37a3315fdc87afbf3eb3",
+      "observed_ms": 465000,
+      "description": "This video was funded by:. FNSNF Swiss National Science Foundation. SwissMAP. ETH zürich. This video was supported by the Swiss National Science Foundation and realized with the scientific advice of Alessandro Sfondrini.",
+      "schedule_policy": null
+    },
+    {
+      "id": "cd091ca5c26a647652641632cf6fbd9467f315003bf55ef688551140017c7bb1",
+      "observed_ms": 465000,
+      "description": "This video was funded by:. FNSNF Swiss National Science Foundation. SwissMAP The Mathematics of Physics National Centre of Competence in Research. ETH zürich. Swiss National Science Foundation and realized with the scientific advice of Alessandro Sfondrini.",
+      "schedule_policy": null
+    },
+    {
+      "id": "3822f203ec97426fe7b3bdf22caa4b4f71c5d195d0b88ea893ee3449c595f9c7",
+      "observed_ms": 470000,
+      "description": "We also thank Alessandra Gnecchi, Pieralberto Marchetti and David Tong for their advice, as well as the students of the MNG Rämibühl in Zürich.",
+      "schedule_policy": null
+    }
+  ],
+  "skipped": 7
 }

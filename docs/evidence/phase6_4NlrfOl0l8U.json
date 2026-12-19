@@ -4,84 +4,456 @@
   "lesson_id": "yt_4NlrfOl0l8U",
   "model": "gemini-3.8-flash",
   "provider_version": "gemini-video-22ff70d18f:gemini-3.8-flash",
-  "review_version": "human-file:f27f809e2eb6fb91",
+  "review_version": "human-file:d2a91a80d3002525",
   "error": null,
-  "elapsed_ms": 97564,
+  "elapsed_ms": 35771,
   "windows": [
     {
       "start_ms": 0,
       "end_ms": 120000,
-      "latency_ms": 11824,
+      "latency_ms": 19,
       "observations": 8,
       "dropped": 0,
-      "cached": false,
-      "input_tokens": 11310,
-      "output_tokens": 1679
+      "cached": true,
+      "input_tokens": null,
+      "output_tokens": null
     },
     {
       "start_ms": 115000,
       "end_ms": 235000,
-      "latency_ms": 13609,
+      "latency_ms": 19,
       "observations": 14,
       "dropped": 0,
-      "cached": false,
-      "input_tokens": 11310,
-      "output_tokens": 2167
+      "cached": true,
+      "input_tokens": null,
+      "output_tokens": null
     },
     {
       "start_ms": 230000,
       "end_ms": 350000,
-      "latency_ms": 11083,
+      "latency_ms": 15,
       "observations": 12,
       "dropped": 0,
-      "cached": false,
-      "input_tokens": 11310,
-      "output_tokens": 1652
+      "cached": true,
+      "input_tokens": null,
+      "output_tokens": null
     },
     {
       "start_ms": 345000,
       "end_ms": 465000,
-      "latency_ms": 15761,
+      "latency_ms": 11,
       "observations": 15,
       "dropped": 0,
-      "cached": false,
-      "input_tokens": 11310,
-      "output_tokens": 2254
+      "cached": true,
+      "input_tokens": null,
+      "output_tokens": null
     },
     {
       "start_ms": 460000,
       "end_ms": 580000,
-      "latency_ms": 7785,
+      "latency_ms": 19,
       "observations": 7,
       "dropped": 0,
-      "cached": false,
-      "input_tokens": 11310,
-      "output_tokens": 1186
+      "cached": true,
+      "input_tokens": null,
+      "output_tokens": null
     },
     {
       "start_ms": 575000,
       "end_ms": 695000,
-      "latency_ms": 13248,
+      "latency_ms": 11,
       "observations": 6,
       "dropped": 0,
-      "cached": false,
-      "input_tokens": 11310,
-      "output_tokens": 1212
+      "cached": true,
+      "input_tokens": null,
+      "output_tokens": null
     }
   ],
   "errors": [],
   "review": {
     "stale_cleared": 0,
-    "pending": 266
+    "pending": 0
   },
-  "revision": "d5ad084647094ab3bfd0692934e592bd",
+  "revision": "399ca4284f8549d497ccae8bc7b2153a",
   "duration_ms": 811000,
-  "coverage": 0.0,
+  "coverage": 0.8569667077681874,
   "warnings": [
     "A visual observation was withheld pending independent review.",
-    "Only a budgeted portion of this video was analysed.",
-    "No independently reviewed navigation evidence is available."
+    "Only a budgeted portion of this video was analysed."
   ],
-  "moments": [],
-  "skipped": 62
+  "moments": [
+    {
+      "id": "0dc8ab8399384c1fe95b0503bd3cab948f3d750f8551e0a381f14693d8765e97",
+      "observed_ms": 1000,
+      "description": "This is a guest video from. Aleph 0. This is the 2nd of 5 guest videos this summer while I'm on leave.",
+      "schedule_policy": null
+    },
+    {
+      "id": "dd4015120c3cddec28dca6429893d9adcde9b1999383bb5a75304675380b399e",
+      "observed_ms": 27000,
+      "description": "DeepMind. AlphaGeometry. International Math Olympiad! (IMO). IMO. US. IN. BR. CN. 6 students / country. IMO Team. National Olympiad. School Contests.",
+      "schedule_policy": null
+    },
+    {
+      "id": "ae2335aee53686448108f8c0ae40e302b48970224e6929d31056bd8800f144ac",
+      "observed_ms": 36000,
+      "description": "Number of solved problems in IMO-AG-30. Vertical axis: Number of solved problems (0 to 30). Previous state of the art (Wu's method): 10.0. Honorable mentions: 14.3. Bronze medallist: 19.3. Silver medallist: 22.9. AlphaGeometry: 25.0. Gold medallist: 25.9. Horizontal line: Average IMO contestant 15.4.",
+      "schedule_policy": null
+    },
+    {
+      "id": "795bb20a55565f2fef4731227d63712e241d6c1e23928fe78fd46aff7df823df",
+      "observed_ms": 40000,
+      "description": "Wired headline: Google DeepMind's Game-Playing AI Tackles a Chatbot Blind Spot. Reddit r/singularity: DeepMind's AlphaGeometry: An Olympiad-level AI system for geometry.",
+      "schedule_policy": null
+    },
+    {
+      "id": "d95516297b8570282f01763ca4820e15477f59fcf9c36c4ed616ced469a6fff9",
+      "observed_ms": 95000,
+      "description": "Presenter speaking at desk.",
+      "schedule_policy": null
+    },
+    {
+      "id": "7e8d9fdd833367c33ac5394fcee5ef61527d47427da1bd368e3310e047df0a14",
+      "observed_ms": 114000,
+      "description": "Write a bot. But with NO AI. A few key facts can get you far. use a well kept secret.",
+      "schedule_policy": null
+    },
+    {
+      "id": "e0c30eb7f486b0463d0e560056953550805f5caf73e9a61b6bc873f5ea86c2bf",
+      "observed_ms": 116000,
+      "description": "Presenter speaking at desk.",
+      "schedule_policy": null
+    },
+    {
+      "id": "c8f8d4e8e65555bf375e46e3608c2ce3a880294438033d98695f49b671be4ca9",
+      "observed_ms": 117000,
+      "description": "The speaker introduces two important facts from geometry.",
+      "schedule_policy": null
+    },
+    {
+      "id": "c961db2257e808847f0863a0c789f334090a231912d2a02d1d6e5a4d5bbd7db7",
+      "observed_ms": 120000,
+      "description": "1). Two intersecting straight lines with opposite angles indicated.",
+      "schedule_policy": null
+    },
+    {
+      "id": "e3efb125091109d0af77b3f2b7c0b01d9bf977a7ad3c59b944973ee509fab78e",
+      "observed_ms": 120000,
+      "description": "Label 1). Two intersecting straight lines forming an X shape. Opposite vertical angles labelled with alpha in red.",
+      "schedule_policy": null
+    },
+    {
+      "id": "7a91ff1c3bfaedd07219f8e415e251fc2ab281c99f576bd522e4e7647d80cb47",
+      "observed_ms": 129000,
+      "description": "Label 2). Two horizontal parallel lines with arrows indicating parallelism. A transversal intersecting both lines. A Z-shape highlighted along the parallel lines and transversal in blue. Alternate interior angles labelled with alpha in red.",
+      "schedule_policy": null
+    },
+    {
+      "id": "4c526545794b71f9d42f9e7bcf638407c4ed8a7a5bbb67d783adbdc74b9c528b",
+      "observed_ms": 143000,
+      "description": "Underlined heading: Theorem:. Three horizontal parallel lines intersected by two diagonal crossing lines. Opposite angles alpha labelled at top and bottom. Blue lines tracing a path using alternate interior angles and vertical opposite angles. Red boxes highlighting fact 1 and fact 2 alternately.",
+      "schedule_policy": null
+    },
+    {
+      "id": "50472bfca267fd30ca3a8f27c358324a8c038c63632b15afcba0979330bba816",
+      "observed_ms": 155000,
+      "description": "The speaker considers how much more can be proven if starting with 10, 50, or 100 facts.",
+      "schedule_policy": null
+    },
+    {
+      "id": "8d916ec70b3e0ae045f8ca2c9f573c0003f59555528a8d563081797046114585",
+      "observed_ms": 167000,
+      "description": "October 2000:. Shang-Ching Chou, Xiao-Shan Gao, Jing-Zhong Zhang. A Deductive Database Approach to Automated Geometry Theorem Proving and Discovering. List of logical geometry rules D5 through D60.",
+      "schedule_policy": null
+    },
+    {
+      "id": "f6e98cff29faa8b489c25011e88d88271e4c2c745b953477e48edb0386e8c505",
+      "observed_ms": 172000,
+      "description": "Applying these facts in various combinations allowed solving hard geometry problems.",
+      "schedule_policy": null
+    },
+    {
+      "id": "225487d9c061401a0a3f3c99657614a5d4c51b59bba2d2cd1e625e3a7fb436ab",
+      "observed_ms": 182000,
+      "description": "Parallel segments AB, CD, PQ and rule: AB || CD and CD || PQ => AB || PQ. Four points A, B, C, D on a line: ABC collinear, ABD collinear => BCD collinear. Circle with chord AB and points P, Q on the circumference: angle APB = angle AQB.",
+      "schedule_policy": null
+    },
+    {
+      "id": "94ff5c1825ec25423501cfe24089e8ce4368a97eabf699705d23a536c24b66da",
+      "observed_ms": 185000,
+      "description": "The speaker asks how these diagrams can be fed into a computer.",
+      "schedule_policy": null
+    },
+    {
+      "id": "7b2598c79b74b08a13bb495480a6424a293eb5635d6fcc2657c03689c85a8b7e",
+      "observed_ms": 192000,
+      "description": "Desmos calculator interface. Equations entered on left: x^2 + y^2 = 1, y = 1, linear equations. Graph showing unit circle and intersecting lines.",
+      "schedule_policy": null
+    },
+    {
+      "id": "f5a336215656467fd8f3e5e77be49b133fbe798fafa87021d6ace6d1a317f768",
+      "observed_ms": 198000,
+      "description": "Another alternative is using a theorem-proving language, predominantly Lean.",
+      "schedule_policy": null
+    },
+    {
+      "id": "ce1574eb7ed0f89190b6a06901fea8e1755c52b246490ada87f1816be3c7f883",
+      "observed_ms": 206000,
+      "description": "lean-lang.org homepage with sample code. leanprover-community.github.io: A mathlib overview listing General algebra, Linear algebra, Topology, Analysis, Probability theory, Geometry.",
+      "schedule_policy": null
+    },
+    {
+      "id": "6c97db40768a3c5974ca0186d3024485c84b2360fbd532c40bb045619a350490",
+      "observed_ms": 218000,
+      "description": "The authors used a niche language specifically designed for geometry theorem proving.",
+      "schedule_policy": null
+    },
+    {
+      "id": "603c228030326fbc846b2827edf9c8b5b6083c6491a3021509455930d4aa6a5f",
+      "observed_ms": 235000,
+      "description": "Triangle ABC with tick marks on AB and AC, angles B and C highlighted in blue. Human Language: Let triangle ABC be a triangle with AB = AC. Prove: angle ABC = angle BCA. Machine Language: ABC : Points.",
+      "schedule_policy": null
+    },
+    {
+      "id": "3a57b8fea2cd2149e1358ba586da4f4a5c11afe15e1b463ac120c1f0ee6d8dee",
+      "observed_ms": 248000,
+      "description": "A drawn triangle ABC with marks indicating AB = AC. Human Language: Let triangle ABC be a triangle with AB = AC. Prove: angle ABC = angle BCA. Machine Language:. ABC : Points. AB = AC. Goal. angle (ABC) = angle (BCA). A red box around: angle ABC = angle BCA.",
+      "schedule_policy": null
+    },
+    {
+      "id": "e97665ae8f83ff69d5c9091f925c4fdde985197fc7d32cbfe78b748c49ca636d",
+      "observed_ms": 252000,
+      "description": "Deductive Database.",
+      "schedule_policy": null
+    },
+    {
+      "id": "9e85c88cfc6ecf8dbcdbe332f701ed780178ff6d1104ba0371178282dbe307b8",
+      "observed_ms": 296000,
+      "description": "Deductive Database (DD).",
+      "schedule_policy": null
+    },
+    {
+      "id": "ad358222d5a88c3bf5c16b3eefd1a129257fd1567d517186fe8f5fd539bdf171",
+      "observed_ms": 298000,
+      "description": "DD struggles to solve equations.",
+      "schedule_policy": null
+    },
+    {
+      "id": "29b1b14951ea52cc05e6c93938fe1db5d47dd7837d3f16c336b3d3d65fd364c6",
+      "observed_ms": 304000,
+      "description": "Drawing of a circle with a horizontal diameter and an inscribed triangle. Text written at top: Thales' Theorem with an underline.",
+      "schedule_policy": null
+    },
+    {
+      "id": "522633028138e1cf8c2582e2892530197f607e83dfe760bec4996e0d3a79f55e",
+      "observed_ms": 310000,
+      "description": "Thales' Theorem. Circle with diameter AC and center point O. Vertex B on the circle, connected to A and C to form triangle ABC. Right-angle symbol drawn at angle B.",
+      "schedule_policy": null
+    },
+    {
+      "id": "72d625ffb9b133d9e71dbf2ddb1de0977a1fdaa99df6c19703c193a8b520f8de",
+      "observed_ms": 319000,
+      "description": "Line drawn from O to B. Tick marks on segments OA, OB, and OC indicating equal lengths.",
+      "schedule_policy": null
+    },
+    {
+      "id": "8a41cb778f323c45be27c78488d053858d5094bc6b6b6049f084349d05f7f776",
+      "observed_ms": 323000,
+      "description": "Red outline temporarily highlighting triangle AOB and then triangle BOC.",
+      "schedule_policy": null
+    },
+    {
+      "id": "e64d9b0ebb8778c1388045e1ae5350a06226ea8085dc306ba6abfdd5f3faa434",
+      "observed_ms": 329000,
+      "description": "Angles OAB and OBA labeled alpha in red. Angles OBC and OCB labeled beta in blue.",
+      "schedule_policy": null
+    },
+    {
+      "id": "b0a97bf6a20f212698d594f4472f0e598ad898a2733af3b8b998562f84e4c8e0",
+      "observed_ms": 333000,
+      "description": "Equation written at bottom left: 2 alpha + 2 beta = 180 degrees.",
+      "schedule_policy": null
+    },
+    {
+      "id": "3fffa9242eba4f73c77f4dae7385037974a7a463aa61580045fb0cdd0e2a3350",
+      "observed_ms": 342000,
+      "description": "=> alpha + beta = 90 degrees. A box drawn around alpha + beta = 90 degrees. Red circle drawn around angle B (alpha + beta).",
+      "schedule_policy": null
+    },
+    {
+      "id": "22494266e905bead768a32d6cf19baa37d46d45ce0d14e76f54d8c5d9d871f18",
+      "observed_ms": 350000,
+      "description": "Presenter speaking to camera at a desk.",
+      "schedule_policy": null
+    },
+    {
+      "id": "741ad63b1b1459f6636a5885db63bc81be03ae4f131181d6d9179155f0fb6677",
+      "observed_ms": 350000,
+      "description": "Computers can do very well just using linear algebra. DeepMind researchers implemented this in their model and called it Algebraic Reasoning, or AR for short.",
+      "schedule_policy": null
+    },
+    {
+      "id": "34f4cfb526d40b5693b098f41e37dd13627cecb24898a94c1610ff0cf59eade0",
+      "observed_ms": 354000,
+      "description": "Algebraic Reasoning (AR).",
+      "schedule_policy": null
+    },
+    {
+      "id": "b4487e9676b6e8afac452342228ddecca054ca6874414405291cf2e262258449",
+      "observed_ms": 361000,
+      "description": "Deductive Database (DD). hard coded list of geometric rules.",
+      "schedule_policy": null
+    },
+    {
+      "id": "cfe9204f2775bf145ee4f215d3b8dc5ee72b1e0ce01a3f31af50c6fafb07a52d",
+      "observed_ms": 366000,
+      "description": "Deductive Database (DD). hard coded list of geometric rules. Algebraic Reasoning (AR). solve systems of equations.",
+      "schedule_policy": null
+    },
+    {
+      "id": "f309b0bbef3c32ba2600e1a31e52281ea395cabe36edf5d048a374891c14a9da",
+      "observed_ms": 381000,
+      "description": "The DeepMind team used these two models alternatingly. They first ran DD until it stopped, then ran AR until that stopped, then DD, then AR, until solved or time ran out.",
+      "schedule_policy": null
+    },
+    {
+      "id": "30ff020351bf8f262a4763bac381817959b7dfa78bcbe9d3f25d9cc1b49f3dd4",
+      "observed_ms": 385000,
+      "description": "DD + AR.",
+      "schedule_policy": null
+    },
+    {
+      "id": "baea7d2f64f82ce6a9e0e9da35bbbac41f70654cf0eda42acea9cdd3f0e8c54f",
+      "observed_ms": 390000,
+      "description": "Problem. Triangle ABC has an incircle touching sides AB, BC, CA at E, F, G. Similarly, excenter with respect to angle A (i.e. the bigger circle) touches the same three sides at J, L, M. Prove that CJ = FB.",
+      "schedule_policy": null
+    },
+    {
+      "id": "097c662b573dee6f6f89b64d8c01007f064e99a443a10d78a143eeadb94a3fe6",
+      "observed_ms": 399000,
+      "description": "DD. Since H is the excenter:. CJ = MC, BJ = BL, AM = AL. Since I is the incenter:. CF = CG, FB = BE, GA = EA. AR. AB + BC + CA = AB + CJ + JB + CA = (AB + BL) + (JC + AM) = AL + AM = 2AM. CJ = (AB + BC - CA) / 2. Also, BF = (AB + BC - CA) / 2 = CJ.",
+      "schedule_policy": null
+    },
+    {
+      "id": "52b977b49ed8a28d9a16eb744849fdfd053dda2db73eb281b3114f0edda425c5",
+      "observed_ms": 405000,
+      "description": "Results:. DD. 7/30 Problems.",
+      "schedule_policy": null
+    },
+    {
+      "id": "0cb4c9b347643e37e4300556117c31c37c7df5f6818cedb321276554797b7fa1",
+      "observed_ms": 409000,
+      "description": "Results:. DD: 7/30 Problems. DD + AR. 14/30 Problems.",
+      "schedule_policy": null
+    },
+    {
+      "id": "8814344f6d99bc3c746a90f03dbc7fb425baafe18d417bd238a02256248ecf46",
+      "observed_ms": 418000,
+      "description": "Results:. DD: 7/30 Problems. DD + AR: 14/30 Problems. DD + AR + Human coded Heuristics. 18/30 Problems. nearly a bronze medal!.",
+      "schedule_policy": null
+    },
+    {
+      "id": "b5d41309c32cb51d36b2910f75f0d69c8ce927f4ff5f1d9816afe4a4fa3a5dbb",
+      "observed_ms": 441000,
+      "description": "It is surprising that DD plus AR does so well on hard IMO geometry problems using brute force. Without any AI, why bother adding AI? Because our model has a fundamental weakness.",
+      "schedule_policy": null
+    },
+    {
+      "id": "047196377132dc7d2e04d190d14c218e6118291966027e04755c971a92755396",
+      "observed_ms": 445000,
+      "description": "auxiliary constructions.",
+      "schedule_policy": null
+    },
+    {
+      "id": "534a8a1ca9de6b64fe8ea8bb83f306cbe74801e5e80512b60680c1c448b09272",
+      "observed_ms": 457000,
+      "description": "sum of angles = 180°. a triangle with three vertices drawn on notepad.",
+      "schedule_policy": null
+    },
+    {
+      "id": "801e4d133271e1f626c3656ec73bdfbb686dea34337d09184834fcfc98ab48ff",
+      "observed_ms": 465000,
+      "description": "sum of angles = 180°. triangle with two parallel lines drawn, one through top vertex, one along bottom base. arrow markers on the parallel lines indicating parallelism.",
+      "schedule_policy": null
+    },
+    {
+      "id": "ccad46e8926ce791c2b386906b89619d26aefb16fa1f45a11de79cedc3276e4c",
+      "observed_ms": 475000,
+      "description": "Heading: sum of angles = 180°. Triangle between two parallel lines, marked with parallel arrows. Alternate interior angles labeled alpha and beta. Third vertex angle labeled gamma.",
+      "schedule_policy": null
+    },
+    {
+      "id": "64af9f2c89896c0c3bb6878dff5c933283fabbf9adcf585b9d592246f322997d",
+      "observed_ms": 496000,
+      "description": "solve equations!. alpha + beta + gamma = 180° boxed in black. Text on right: key step! with curved arrows pointing to the two parallel auxiliary lines.",
+      "schedule_policy": null
+    },
+    {
+      "id": "b71a2b249bdc8eb2a02473357343350da826df4852403acef2ccd32bc96668c3",
+      "observed_ms": 516000,
+      "description": "In IMO geometry problems, multiple auxiliary constructions are usually required, creating an infinite search space.",
+      "schedule_policy": null
+    },
+    {
+      "id": "a4f6f16e2fdb231324487766413c839ba3b1e43c82e77daadfc1329c20b0cf0c",
+      "observed_ms": 525000,
+      "description": "Language Model boxed. Arrow pointing to red text: produce aux. constructions!.",
+      "schedule_policy": null
+    },
+    {
+      "id": "9d0fcd611d5a78ccfec2e4d5d9f504ef9c2a45eb8486638477124263f1de362d",
+      "observed_ms": 545000,
+      "description": "INPUT. Triangle ABC with AB = AC. Suppose AB = AC. Prove that angle ABC = angle ACB. OUTPUT. Triangle ABC with midpoint D on BC connected to A. Construct D, the midpoint of BC.",
+      "schedule_policy": null
+    },
+    {
+      "id": "76071649c2ed9c05974fc01a98e244058096752c1b3df09dbe871809d8bc7f7f",
+      "observed_ms": 574000,
+      "description": "Title: How AlphaGeometry works:. Language Model. DD + AR. Arrow from Language Model to DD + AR: Auxiliary Construction. Arrow from DD + AR to Language Model: Next Steps in Proofs. Bottom branch: Continue until Problem Solved or Time Runs Out.",
+      "schedule_policy": null
+    },
+    {
+      "id": "79ac17cbf8f24ad96db4b8b3a75bceadbca7e9a250f24daacc791de0339c5877",
+      "observed_ms": 580000,
+      "description": "Language Model boxed. A lightbulb drawn above the box.",
+      "schedule_policy": null
+    },
+    {
+      "id": "20db2c7aee2ad45346f7fe52365482f6d0d96a1ac0cf463bc1dbf9ad9350e637",
+      "observed_ms": 599000,
+      "description": "Language Model (boxed, under light bulb). DD + AR (boxed, under X + Y => Z). Arrow from Language Model to DD + AR labelled 'idea' and 'another idea'. Arrow from DD + AR to Language Model labelled 'deduces things' and 'deduces more things'. Circular loop arrow between the boxes.",
+      "schedule_policy": null
+    },
+    {
+      "id": "d28dcf9948bc71632745c457224601d9d75c4b2d65de772b92e5bb89ffcd17ec",
+      "observed_ms": 619000,
+      "description": "Speaker sitting at a desk with a microphone and mug.",
+      "schedule_policy": null
+    },
+    {
+      "id": "14262369864b343b933399b3e1316af5d914bd94b7e4cdfe1e8c066a90661e5a",
+      "observed_ms": 656000,
+      "description": "Title: Created Training Data. Drawing of a triangle with an auxiliary parallel line and height. AR deductions: alpha + beta + gamma = 180 deg, Sum of angles in triangle is 180 deg. Auxiliary lines erased from the triangle. PROB: show that sum of angles is 180 deg.",
+      "schedule_policy": null
+    },
+    {
+      "id": "c1d22d13f82f7ba7e4ef08e4cfc331741f16489bdf70c6299f79d8b46154bee7",
+      "observed_ms": 685000,
+      "description": "Speaker sitting at a desk with a microphone and mug.",
+      "schedule_policy": null
+    },
+    {
+      "id": "72894a47397c4d9592d40d1ad7e646f93bfb70ba8c5b2ca0eb537252edc717fa",
+      "observed_ms": 690000,
+      "description": "Array of intricate geometric diagrams with circles, lines, and intersecting shapes.",
+      "schedule_policy": null
+    },
+    {
+      "id": "536a1e02b28ddc33a02a614e569c9cc6ff9055aedf2fd9a5dd18e76eaade6cd9",
+      "observed_ms": 695000,
+      "description": "Complex geometric diagram featuring intersecting circles and lines with points labeled M, K, B, D, N, A, H, G, E, C, O, F. Most complex synthetic theorem. Proof length = 247.",
+      "schedule_policy": null
+    }
+  ],
+  "skipped": 11
 }
