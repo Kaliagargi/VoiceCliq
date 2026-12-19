@@ -8,7 +8,18 @@ python -m pipeline pdf examples/curves.pdf --verbose
 python -m pipeline youtube 'https://youtu.be/OU3XJsNX6HI' --verbose
 ```
 
-Phase 00 ran six existing deterministic tests successfully in 0.185 seconds. Native PDF parsing was exercised, along with prepared outputs, invalid source input, unsupported questions, and a local replacement Provider. No external inference was exercised.
+Phase 1 ran 67 tests successfully, including the original six exact regression tests. Native PDF parsing, configured limits, typed contracts, source/output validation, progress, and mock live dispatch were exercised. No external inference was exercised.
+
+Focused Phase 1 commands:
+
+```powershell
+python -m unittest discover -s tests -p test_config.py -v
+python -m unittest discover -s tests -p test_contracts.py -v
+python -m unittest discover -s tests -p test_lesson_contracts.py -v
+python -m unittest discover -s tests -p test_live_worker.py -v
+python -m unittest discover -s tests -p test_pipeline_live.py -v
+python -m compileall -q pipeline tests
+```
 
 | Planned test category | Coverage |
 |---|---|
@@ -17,4 +28,4 @@ Phase 00 ran six existing deterministic tests successfully in 0.185 seconds. Nat
 | Live provider | Real environment credentials and provider availability; keep separately reported |
 | Evaluation | Frozen unseen documents/video observations, answer/citation correctness, accessibility, latency, peak memory, costs and sample counts |
 
-Existing tests live in `tests/test_pipeline.py`. Future phases add unit, integration, negative, edge, regression and end-to-end cases as applicable. Report exact commands, output, passes/failures/skips and live verification separately. See the [audit test report](implementation/phase_00_audit.md#h-test-report) for baseline outputs.
+Existing tests live in `tests/test_pipeline.py`; Phase 1 adds targeted tests across the configuration, contract, worker and facade modules. See the [Phase 1 test report](implementation/phase_01_core_architecture.md#h-test-report) for per-module counts, commands, results and remaining coverage.

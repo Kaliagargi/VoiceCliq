@@ -1,6 +1,6 @@
 # Architecture
 
-Detailed current and target diagrams are in the [phase 00 audit](implementation/phase_00_audit.md#b-architecture). The code currently implements the public `Pipeline` facade, synchronous source parsers, prepared provider protocol, worker assembly and CLI.
+The [Phase 1 architecture](implementation/phase_01_core_architecture.md#b-architecture) implements the public `Pipeline` facade, separate prepared and live source dispatch, typed records, injectable source ports, source/output validation, progress reporting and diagnostics. The existing prepared provider, native PDF extraction and CLI remain usable with schema 2.0. Explicit `Pipeline.live` produces schema 2.1 only when caller-injected adapters return a matching validated manifest.
 
 Target dependency flow:
 
@@ -19,4 +19,4 @@ flowchart TD
     REASON --> OUT[Verified Answer and speech text]
 ```
 
-Keep provider-specific I/O behind injected interfaces and the prepared path behind the existing Provider contract. Build data once per versioned source; publish graph/index/manifest atomically. Resolve focus within that revision and enforce scope on every graph read. The reasoning layer executes an allowlisted operation plan and only receives verified evidence. Voice sessions bind frozen focus and drop late events after cancellation. Browser input, playback, authentication and deployment belong to the application engineer.
+Provider-specific I/O is behind `LivePorts` and the prepared path remains behind the original `Provider` contract. `SourceRequest` carries the generated lesson ID, authorised caller context and configuration. `run_live` validates requested scope, model-analysis version, source identity and output limits before serialization. `StageReporter` emits stage identifiers only. Phase 2 will build data once per versioned source and publish graph/index/manifest atomically. Later reasoning resolves focus within the revision, executes allowed operations against verified evidence and handles voice turn cancellation. Browser input, playback, authentication and deployment belong to the application engineer.

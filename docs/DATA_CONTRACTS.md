@@ -13,7 +13,7 @@
 | PDF location | `{page: 1-based int, block_id: str}` |
 | Video location | `{time_ms: int}` |
 
-## Proposed live extension 2.1
+## Implemented live extension 2.1
 
 | Record | Contract and validation |
 |---|---|
@@ -27,4 +27,6 @@
 | AudioSpec | pcm_s16le, mono, 16 kHz, 100 ms frames (3,200 bytes) |
 | TurnMemory | session/lesson/revision, resolved entities/operation, last_x, expiration; verified successful semantics only |
 
-These are design-level contracts pending formal models and JSON round-trip validation in Phase 1. The prepared runtime examples remain unchanged. Future evidence and graph fixtures must distinguish actual source coordinates from logical prepared anchors.
+Validated immutable dataclasses are in `pipeline/contracts.py`. `record_dict` returns a JSON-ready dictionary, while `Lesson.to_dict()` emits schema `2.1`, mode `live`, and a source-specific payload. Tests exercise JSON encode/decode and invalid shapes. Use typed nested objects when constructing records; a generic JSON-to-record decoder is not provided yet. `PdfLocation` and `VideoLocation` enforce mutually exclusive source shapes. The manifest includes `owner_scope`, consecutive PDF pages or ordered video moments with duration, and a coverage value from 0 to 1. `Visual` and `Claim` evidence IDs are structurally validated; graph-level existence and independent acceptance checks follow in Phase 2. Live provider verification remains pending. The prepared runtime examples are unchanged.
+
+`PipelineConfig` validates positive limits, mode and model/analysis IDs. `SourceRequest` carries the configuration, caller identity and newly generated lesson ID. The live manifest must match owner, language, lesson ID, source and analysis version. Subsequent authorised reads require the lesson ID in the caller's `allowed_lesson_ids`. See the [function and contract catalogue](implementation/phase_01_core_architecture.md#e-inputoutput-contracts) for examples and current restrictions.

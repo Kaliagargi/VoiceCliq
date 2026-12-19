@@ -1,6 +1,6 @@
 # Drishti AI pipeline
 
-Local branch `demo/ai-only`. Python 3.11+ with a command line and importable functions. No web UI, API server, accounts or cloud credentials. Only PDF processing requires pypdfium2.
+AI development branch `pipeline`. Python 3.11+ with a command line and importable functions. Prepared-mode PDF processing requires pypdfium2. Phase 1 adds an explicit live provider boundary with typed data contracts; real live adapters are scheduled for later phases.
 
 ## Run from the extracted folder
 
@@ -42,3 +42,9 @@ Inject your own Provider with `Pipeline(provider=your_provider)`. See tests/test
 The demo never downloads a video. Other valid YouTube IDs produce an empty timeline. Other PDFs get native text in extraction order. Scanned pages without text are flagged for OCR. Limits are 20 MiB, 20 pages and 50,000 characters per page. Use trusted local PDFs. The sample PDF is included. Regenerating it with examples/build.py separately requires ReportLab.
 
 The worker attaches only verified visuals. Keep human review separate from model output before enabling live inference. The current renderer-independent contract carries graph coefficients, source references and narration hints. It does not play audio.
+
+## Phase 1 live foundation
+
+`Pipeline()` still selects prepared mode. Applications can configure an explicit `Pipeline.live(config, context, LivePorts(pdf_adapter, video_adapter))` instance with a `PipelineConfig(mode="live")`, an authorised `RequestContext`, and concrete live source adapters. Phase 1 tests exercise this interface with local mocks. Missing or invalid ports, malformed source inputs and incompatible output manifests raise typed pipeline errors. Schema 2.1 adds scoped revisions, capabilities, warnings and coverage while retaining the legacy navigable output fields. Real graph, source extraction and voice question implementations are subsequent phases.
+
+Use `.env.example` as a configuration reference and `PipelineConfig.from_env()` to read process environment values explicitly. See the [integration guide](docs/INTEGRATION_GUIDE.md), [data contracts](docs/DATA_CONTRACTS.md) and [Phase 1 report](docs/implementation/phase_01_core_architecture.md) for contract examples, tests and current limits.

@@ -1,17 +1,17 @@
 # Function registry
 
-Baseline audit at `afdf130`. Names in this registry that do not exist in the source are proposed by the design. `IMPLEMENTED` describes existing prepared or local functionality and `NOT_STARTED` describes proposed live work. Replacement-provider coverage uses local deterministic data. The commit column identifies the audited baseline for existing code, and will record actual introducing commits when future functions exist.
+Phase 1 registry updated after local implementation. `IMPLEMENTED` describes working deterministic or local functions, `MOCK_TESTED` identifies interfaces exercised with local test adapters, and `NOT_STARTED` describes future implementation. The commit column identifies the latest relevant local change or the audited baseline. No external AI provider has been verified.
 
 | Function | Module | Phase | Status | Input → output | Dependencies | Tests / planned test | Commit | Live verification |
 |---|---|---|---|---|---|---|---|---|
-| `Pipeline.__init__` | `pipeline` | 1 | IMPLEMENTED | provider, callback → instance | get_provider | test_swap, test_video | afdf130 | pending live |
-| `Pipeline.pdf` | `pipeline` | 1/5 | IMPLEMENTED | path or bytes → lesson | extract_pdf, run | test_pdf, test_invalid | afdf130 | native PDF only |
-| `Pipeline.youtube` | `pipeline` | 1/6 | IMPLEMENTED | URL → lesson | video_id, run | test_video, test_invalid | afdf130 | prepared only |
-| `Pipeline._resolve` | `pipeline` | 1/2 | IMPLEMENTED | lesson, item ID → item and location | items | test_video, test_pdf | afdf130 | prepared only |
-| `Pipeline.ask` | `pipeline` | 3/7 | IMPLEMENTED | lesson, ID, text → answer dict | _resolve, tutor | test_video | afdf130 | prepared only |
-| `Pipeline.practice` | `pipeline` | 7 | IMPLEMENTED | lesson, ID → prompt/key or None | _resolve, practice | test_pdf, test_video | afdf130 | prepared only |
-| `video_id` | `pipeline.sources` | 6 | IMPLEMENTED | HTTPS URL → ID | urllib, regex | test_video, test_invalid | afdf130 | deterministic |
-| `extract_pdf` | `pipeline.sources` | 5 | IMPLEMENTED | PDF bytes → page text dicts | PDFium | test_pdf, test_invalid | afdf130 | local baseline |
+| `Pipeline.__init__` | `pipeline` | 1 | IMPLEMENTED | provider, callback → instance | get_provider | test_swap, test_video, test_construction_is_explicit | d2608a1 | pending live |
+| `Pipeline.pdf` | `pipeline` | 1/5 | MOCK_TESTED | path or bytes → lesson | extract_pdf, run | test_pdf, test_invalid, test_pdf_input, test_pipeline_live | 9295a81 | mock live; deterministic prepared |
+| `Pipeline.youtube` | `pipeline` | 1/6 | MOCK_TESTED | URL → lesson | video_id, run | test_video_id, test_pipeline_live | a159a86 | mock live; deterministic prepared |
+| `Pipeline._resolve` | `pipeline` | 1/2 | IMPLEMENTED | lesson, item ID → item and location | items | test_selection, test_video, test_pdf | 7b81bac | prepared only |
+| `Pipeline.ask` | `pipeline` | 3/7 | IMPLEMENTED | lesson, ID, text → answer dict | _resolve, tutor | test_ask, test_video, test_pipeline_live | 0adf2bb | prepared only |
+| `Pipeline.practice` | `pipeline` | 7 | IMPLEMENTED | lesson, ID → prompt/key or None | _resolve, practice | test_practice, test_pdf, test_video | 42abe76 | prepared only |
+| `video_id` | `pipeline.sources` | 6 | IMPLEMENTED | HTTPS URL → ID | urllib, regex | test_video_id | 295709f | deterministic |
+| `extract_pdf` | `pipeline.sources` | 5 | IMPLEMENTED | PDF bytes → page text dicts | PDFium | test_pdf_input, test_pdf, test_invalid | 9295a81 | local baseline |
 | `fixture` | `pipeline.providers` | 1 | IMPLEMENTED | fixture name → dict | JSON, Path | test_contracts | afdf130 | prepared only |
 | `Prepared.observe` | `pipeline.providers` | 6 | IMPLEMENTED | video ID → observations | DEMO_ID | test_video, test_unknown_sources | afdf130 | prepared only |
 | `Prepared.describe` | `pipeline.providers` | 6 | IMPLEMENTED | observation → decision | fixture | test_contracts | afdf130 | prepared only |
@@ -19,13 +19,13 @@ Baseline audit at `afdf130`. Names in this registry that do not exist in the sou
 | `Prepared.tutor` | `pipeline.providers` | 3 | IMPLEMENTED | lesson, item, question → str or None | fixed templates | test_video | afdf130 | prepared only |
 | `Prepared.practice` | `pipeline.providers` | 7 | IMPLEMENTED | lesson, item → pair or None | fixed template | test_pdf | afdf130 | prepared only |
 | `get_provider` | `pipeline.providers` | 1 | IMPLEMENTED | none → Prepared | Prepared | test_contracts | afdf130 | prepared only |
-| `attach` | `pipeline.worker` | 1/2 | IMPLEMENTED | record/map/location → modified record/map | provider | test_contracts; conflict case needed | afdf130 | deterministic |
-| `timeline` | `pipeline.worker` | 6 | IMPLEMENTED | ID/provider/stage → payload | observe, describe, attach | test_swap, test_contracts | afdf130 | prepared only |
-| `document` | `pipeline.worker` | 5 | IMPLEMENTED | bytes/provider/stage → payload | extract_pdf, attach | test_contracts | afdf130 | native text only |
+| `attach` | `pipeline.worker` | 1/2 | IMPLEMENTED | record/map/location → modified record/map | provider | test_attach, test_contracts | 2a2f0ac | deterministic |
+| `timeline` | `pipeline.worker` | 6 | IMPLEMENTED | ID/provider/stage → payload | observe, describe, attach | test_timeline, test_swap, test_contracts | 150ffb9 | prepared only |
+| `document` | `pipeline.worker` | 5 | IMPLEMENTED | bytes/provider/stage → payload | extract_pdf, attach | test_document, test_pdf_input, test_contracts | 9295a81 | native text only |
 | `items` | `pipeline.worker` | 1 | IMPLEMENTED | lesson → records | source_type | test_contracts | afdf130 | deterministic |
-| `run` | `pipeline.worker` | 1/2 | IMPLEMENTED | ID/source/provider/stage → lesson | document, timeline, items | test_contracts, test_video | afdf130 | prepared only |
+| `run` | `pipeline.worker` | 1/2 | IMPLEMENTED | ID/source/provider/stage → lesson | document, timeline, items | test_output_validation, test_contracts | ec53612 | prepared only |
 | `main` | `pipeline.__main__` | 9 | IMPLEMENTED | CLI args → JSON/exit | argparse, Pipeline | manual smoke; CLI tests needed | afdf130 | prepared only |
-| `Pipeline.live` | `pipeline` | 1 | NOT_STARTED | config/context/ports → Pipeline | typed records and ports | missing required port, mode isolation | — | pending |
+| `Pipeline.live` | `pipeline` | 1 | MOCK_TESTED | config/context/ports → Pipeline | typed records and ports | test_pipeline_live, test_ports | a159a86 | mock live; real pending |
 | `get_evidence` | `pipeline` | 2 | NOT_STARTED | revision and IDs → authorised evidence | GraphStore, RequestContext | cross-owner/revision denial | — | pending |
 | `begin_revision` | `pipeline.graph.store` | 2 | NOT_STARTED | context/digest/config → build | SQLite revision keys | reuse complete builds, failed rebuild | — | pending |
 | `mint_node` | `pipeline.graph.build` | 2 | NOT_STARTED | scope/kind/anchor/attributes → node | node schema | deterministic IDs, scoped aliases | — | pending |
@@ -91,4 +91,51 @@ Baseline audit at `afdf130`. Names in this registry that do not exist in the sou
 | `grade_attempt` | learning module TBD | 7 | NOT_STARTED | item/version/response → result | rubric, math normalisation | equivalent value, uncertain transcript | — | pending |
 | `explain_feedback` | learning module TBD | 7 | NOT_STARTED | result/evidence → correction | validation, evidence | uncertainty vs incorrect response | — | pending |
 
-The phase 1 typed configuration, validators, error taxonomy, progress and serialization helpers will receive concrete function names during implementation, as will phase 8 evaluation tooling. No application-level browser functions are included in the AI implementation registry.
+Additional Phase 1 functions are catalogued below. Phase 8 evaluation tooling will receive concrete names during implementation. No application-level browser functions are included in the AI engineering registry.
+
+| Function | Module | Phase | Status | Input → output | Dependencies | Tests | Commit | Live verification |
+|---|---|---|---|---|---|---|---|---|
+| `PipelineConfig.__post_init__` | config | 1 | IMPLEMENTED | configuration fields → valid config | stdlib/errors | test_config | 49e9706 | deterministic |
+| `PipelineConfig.from_env` | config | 1 | IMPLEMENTED | environment mapping → config | os | test_config | 49e9706 | deterministic |
+| `require_text` | contracts | 1 | IMPLEMENTED | value/name → validation | errors | test_contracts | a1856de | deterministic |
+| `require_integer` | contracts | 1 | IMPLEMENTED | value/name/minimum → validation | errors | test_contracts | a1856de | deterministic |
+| `require_number` | contracts | 1 | IMPLEMENTED | numeric value/name → validation | math | test_contracts | a1856de | deterministic |
+| `require_text_tuple` | contracts | 1 | IMPLEMENTED | tuple/name/uniqueness → validation | require_text | test_contracts | a1856de | deterministic |
+| `record_dict` | contracts | 1 | IMPLEMENTED | typed instance → JSON-ready dict | dataclasses/json | test_contracts | a1856de | deterministic |
+| `PdfLocation.__post_init__` | contracts | 1 | IMPLEMENTED | page/block/bbox → validated location | numeric validation | test_contracts | a1856de | deterministic |
+| `VideoLocation.__post_init__` | contracts | 1 | IMPLEMENTED | time/end → validated location | numeric validation | test_contracts | a1856de | deterministic |
+| `RequestContext.__post_init__` | contracts | 1 | IMPLEMENTED | owner/session/allowed IDs/language/request → context | text validation | test_contracts | a1856de | deterministic |
+| `RequestContext.require_lesson` | contracts | 1 | IMPLEMENTED | lesson ID/owner → access check | context allowlist | test_contracts | a1856de | deterministic |
+| `Focus.__post_init__` | contracts | 1 | IMPLEMENTED | lesson/revision/item/location/epoch/x → focus | Location | test_contracts | a1856de | deterministic |
+| `Evidence.__post_init__` | contracts | 1 | IMPLEMENTED | source region/method/version/state/content → evidence | Location | test_contracts | a1856de | shape tested |
+| `Claim.__post_init__` | contracts | 1 | IMPLEMENTED | typed relation/evidence/state → claim | primitive validators | test_contracts | a1856de | shape tested |
+| `EvidenceLink.__post_init__` | contracts | 1 | IMPLEMENTED | evidence ID/location/revision → link | Location | test_contracts | a1856de | shape tested |
+| `Answer.__post_init__` | contracts | 1 | IMPLEMENTED | status/text/citations/trace → answer shape | EvidenceLink | test_contracts | a1856de | shape tested |
+| `AudioSpec.__post_init__` | contracts | 1 | IMPLEMENTED | encoding/rate/channels/frame → spec | integer validation | test_contracts | a1856de | deterministic |
+| `AudioSpec.frame_bytes` | contracts | 1 | IMPLEMENTED | valid spec → byte count | PCM config | test_contracts | a1856de | deterministic |
+| `TurnMemory.__post_init__` | contracts | 1 | IMPLEMENTED | scoped semantics/expiry → memory shape | primitive validators | test_contracts | a1856de | shape tested |
+| `QuadraticCoefficients.__post_init__` | contracts | 1 | IMPLEMENTED | a,h,k → valid parameters | require_number | test_lesson_contracts | 5e5828a | deterministic |
+| `Visual.__post_init__` | contracts | 1 | IMPLEMENTED | ID/kind/state/evidence/curve params → visual | validators, coefficients | test_lesson_contracts | 5e5828a | shape tested |
+| `PdfBlock.__post_init__` | contracts | 1 | IMPLEMENTED | text/description/ID/links → block | validators | test_lesson_contracts | 5e5828a | shape tested |
+| `PdfPage.__post_init__` | contracts | 1 | IMPLEMENTED | physical page and blocks → page | PdfBlock | test_lesson_contracts | 5e5828a | shape tested |
+| `VideoMoment.__post_init__` | contracts | 1 | IMPLEMENTED | observation time/description/evidence → moment | VideoLocation | test_lesson_contracts | 5e5828a | shape tested |
+| `SkippedObservation.__post_init__` | contracts | 1 | IMPLEMENTED | ID and reason → skipped item | require_text | test_lesson_contracts | 5e5828a | shape tested |
+| `Lesson.__post_init__` | contracts | 1 | IMPLEMENTED | scoped metadata and pages/timeline → validated manifest | source records | test_lesson_contracts | c830d1e | shape tested |
+| `Lesson.to_dict` | contracts | 1 | IMPLEMENTED | manifest → schema 2.1 dictionary | record_dict | test_lesson_contracts | c830d1e | deterministic |
+| `SourceRequest.__post_init__` | ports | 1 | IMPLEMENTED | ID/context/config → checked request | RequestContext/Config | test_ports | c70a5bf | deterministic |
+| `LivePorts.__post_init__` | ports | 1 | MOCK_TESTED | required/optional adapters → registry | callable interfaces | test_ports | c70a5bf | real pending |
+| `PdfAnalysisPort.analyze_pdf` | ports | 5 | MOCK_TESTED | bounded PDF bytes/request/progress → Lesson | injected adapter | test_live_worker, test_pipeline_live | c70a5bf | concrete pending |
+| `VideoAnalysisPort.analyze_video` | ports | 6 | MOCK_TESTED | canonical ID/request/progress → Lesson | injected adapter | test_live_worker, test_pipeline_live | c70a5bf | concrete pending |
+| `VisualAnalysisPort.inspect_visual` | ports | 5 | NOT_STARTED | crop/context/config → evidence | injected vision port | interface declared, actual provider pending | c70a5bf | pending |
+| `RetrievalPort.retrieve` | ports | 2 | NOT_STARTED | focus/query/context → evidence | injected retrieval port | test_ports wiring only | c70a5bf | pending |
+| `IntentPort.parse_intent` | ports | 3 | NOT_STARTED | text/glossary/memory/context/config → candidates | injected intent port | interface declared, actual provider pending | c70a5bf | pending |
+| `SpeechRecognitionPort.transcribe_stream` | ports | 4 | NOT_STARTED | PCM frames/spec/glossary/context/config → events | injected ASR | interface declared, actual provider pending | c70a5bf | pending |
+| `SpeechSynthesisPort.synthesise` | ports | 4 | NOT_STARTED | spoken text/voice/context/config → audio | injected TTS | interface declared, actual provider pending | c70a5bf | pending |
+| `StageReporter.__init__` | progress | 1 | IMPLEMENTED | callback → reporter | callable validation | test_progress | b4b2e17 | deterministic |
+| `StageReporter.__call__` | progress | 1 | IMPLEMENTED | stage → callback and structured log | logging/re | test_progress | b4b2e17 | deterministic |
+| `read_pdf_source` | sources | 1 | IMPLEMENTED | path/bytes/limit → bounded PDF bytes | Path/config | test_pdf_input | d3f9de4 | local input |
+| `validate_prepared_lesson` | validation | 1 | IMPLEMENTED | schema 2.0 dictionary → structure validation | JSON and primitive validators | test_output_validation | 130ab4c | deterministic |
+| `validate_live_lesson` | validation | 1 | MOCK_TESTED | manifest/request/source → scope/limit validation | Lesson/SourceRequest | test_live_validation | cd27c88 | real pending |
+| `run_live` | worker | 1 | MOCK_TESTED | canonical source/request/ports/stage → 2.1 lesson dict | live adapters and validation | test_live_worker | e3721c0 | real pending |
+
+See [Phase 1 function catalogue](implementation/phase_01_core_architecture.md#d-function-implementation-catalogue) for individual processing algorithms, examples, error conditions and performance considerations.
