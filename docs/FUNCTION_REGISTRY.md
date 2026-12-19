@@ -528,3 +528,15 @@ See the [Phase 3 function catalogue](implementation/phase_03_neurosymbolic_reaso
 | plain-number equations | `pipeline.reasoning.grounding` | 5R | LIVE_VERIFIED | equation without unit → unitless | owner decision | PlainNumberEquationTests, live r(4) | df91a26 | none |
 | `ReasoningEngine.ask_detailed` (binding readings) | `pipeline.reasoning.engine` | 5R | LIVE_VERIFIED | several readings → the one that binds, or specific clarification | — | test_pdf_graph_naming, live | ab56178 | none |
 | `scripts/live_pdf.py analyze`, `scripts/probe_vision.py` | scripts | 5R | LIVE_VERIFIED | PDFs → evidence; one probe call | Gemini | owner runs | f3b9b92, 596d683 | gemini-3.8-flash |
+
+## Phase 6R — live YouTube intelligence
+
+| Function | Module | Phase | Status | Input → output | Dependencies | Tests | Commit | Inference |
+|---|---|---|---|---|---|---|---|---|
+| `YouTubeDataMetadata.resolve`, `metadata_from_item`, `iso_duration_ms` | `pipeline.adapters.youtube_metadata` | 6R | LIVE_VERIFIED | video ID → VideoMetadata | YouTube Data API v3, YOUTUBE_API_KEY | test_gemini_video, live runs | 5812c65 | none |
+| `GeminiVideoObserver.observe_window`, `timestamp_ms` | `pipeline.adapters.gemini_video` | 6R | LIVE_VERIFIED (pipeline); accuracy open | clip window → WindowObservation tuple | Gemini, cache | test_gemini_video, 17 live clips | 5812c65 | gemini-3.8-flash |
+| `FileReviewQueue.review_fact` | `pipeline.review.queue` | 6R | LIVE_VERIFIED | video fact → decision or proposed | review_data | test_gemini_video, owner review | 483947e | none |
+| `review_observation` (proposed state) | `pipeline.live.video` | 6R | LIVE_VERIFIED | facts → reviewed facts | VideoReviewPort | test_gemini_video | 483947e | none |
+| `_video_cards`, `build_review_page(only=)` | `pipeline.review.html` | 6R | LIVE_VERIFIED | pending video facts → observation cards | — | owner use | 86c5f88, abf2d65 | none |
+| `scripts/live_video.py analyze` | scripts | 6R | LIVE_VERIFIED | URLs → evidence | Gemini, YouTube API | owner runs | 144f3a7 | gemini-3.8-flash |
+| `GeminiIntentProvider` (FLOWS_TO / SUPERSEDES directions) | `pipeline.adapters.gemini_intent` | 6R | LIVE_VERIFIED | "what changed" → SUPERSEDES outgoing | Gemini | live video 26/26, intent 10/10, PDF 13/13 | dfa1699 | gemini-3.8-flash |
