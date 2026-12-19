@@ -99,7 +99,10 @@ class Pipeline:
         return {"answer": answer, "uncertain": not answer,
                 "citations": [location] if answer else []}
 
-    def practice(self, lesson, item_id):
+    def practice(self, lesson: Mapping, item_id: str) -> dict | None:
+        """Return a prepared prompt and private answer key with a valid citation."""
+        if not isinstance(lesson, Mapping):
+            raise InputValidationError("Expected a lesson mapping.")
         if self.ports is not None:
             self.context.require_lesson(lesson.get("lesson_id"), lesson.get("owner_scope"))
             raise FeatureUnavailableError("Live practice generation is scheduled for Phase 7.")
@@ -107,5 +110,7 @@ class Pipeline:
         pair = self.provider.practice(lesson, item)
         if pair is None:
             return None
+        if not isinstance(pair, (tuple, list)) or len(pair) != 2 or any(not isinstance(value, str) or not value.strip() for value in pair):
+            raise OutputValidationError("Prepared practice must return a prompt and answer key or None.")
         prompt, key = pair
         return {"prompt": prompt, "answer_key": key, "citation": location}
