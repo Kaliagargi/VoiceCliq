@@ -1,5 +1,7 @@
 """Select reviewed graph support and construct source-only symbolic inputs and statements."""
 
+import json
+import re
 from dataclasses import dataclass, replace
 from decimal import Decimal
 
@@ -42,6 +44,19 @@ def fetch_support(bound: BoundIntent, snapshot: GraphSnapshot,
     validate_focus(snapshot, bound.focus)
     anchors = anchor_candidates(snapshot, bound.focus, "this one")
     seeds = tuple(dict.fromkeys((*bound.entities, *(candidate.node_id for candidate in anchors.candidates))))
+    if bound.operation == "TABLE_LOOKUP" and len(bound.entities) == 3 and None not in bound.entities:
+        # Seed the exact cell first so the bounded traversal can never truncate the fact being asked about
+        # (a large table otherwise exhausts the node budget before its last rows).
+        _, row, column = bound.entities
+        in_row = {edge.subject_id for edge in snapshot.edges if edge.predicate == "HAS_ROW_HEADER" and edge.object_id == row
+                  and edge.status == "accepted" and edge.polarity}
+        cells = tuple(sorted(edge.subject_id for edge in snapshot.edges if edge.predicate == "HAS_COLUMN_HEADER"
+                             and edge.object_id == column and edge.subject_id in in_row and edge.status == "accepted" and edge.polarity))
+        table = bound.entities[0]
+        if cells:
+            # Seeds are admitted before any relation, so the whole selected table as extra seeds would fill the node
+            # budget and crowd out the cell's units and footnote conditions. A resolved lookup needs only these.
+            seeds = tuple(dict.fromkeys((*cells, row, column, table)))
     max_time = bound.focus.location.time_ms if isinstance(bound.focus.location, VideoLocation) else None
     if bound.operation in ("VALUE_AT", "COMPARE_AT", "EXTREMUM"):
         math_ids = set(bound.entities)
@@ -236,8 +251,14 @@ def follow_relation(bundle: EvidenceBundle, node_id: str, predicate: str, direct
         prefix = "The selected state replaces " if direction == "outgoing" else "The selected state is replaced by "
         text = prefix + ", ".join(dict.fromkeys(labels)) + "."
     else:
-        prefix = "Outgoing" if direction == "outgoing" else "Incoming"
-        text = f"{prefix} {relation} relationships connect to " + ", ".join(dict.fromkeys(labels)) + "."
+        targets = list(dict.fromkeys(labels))
+        listed = targets[0] if len(targets) == 1 else ", ".join(targets[:-1]) + " and " + targets[-1]
+        anchor = nodes[node_id].name
+        if predicate == "FLOWS_TO":
+            text = (f"{anchor} leads to {listed}." if direction == "outgoing" else f"{listed} lead{'s' if len(targets) == 1 else ''} to {anchor}.")
+        else:
+            prefix = "Outgoing" if direction == "outgoing" else "Incoming"
+            text = f"{prefix} {relation} relationships connect to " + ", ".join(targets) + "."
     return Statement(text, tuple(claim.id for claim in claims), support_ids(bundle, claims))
 
 
@@ -327,6 +348,12 @@ def table_lookup(bundle: EvidenceBundle, entities: tuple[str, ...], requested_un
         selected_headers = [row_links[cell_id], column_links[cell_id]]
     else:
         raise InsufficientEvidenceError("A reviewed cell or table/row/column is required.")
+    try:
+        cell_attributes = json.loads(nodes[cell_id].attributes_json or "{}")
+    except ValueError:
+        cell_attributes = {}
+    if cell_attributes.get("raw_text") == "":
+        raise InsufficientEvidenceError("That table cell is blank in the source; no value is recorded there.")
     value = _single(bundle, cell_id, "VALUE")
     claims = [value, *selected_headers]
     headers = list(selected_headers)
@@ -362,4 +389,37 @@ def table_lookup(bundle: EvidenceBundle, entities: tuple[str, ...], requested_un
         raise InsufficientEvidenceError("Unsupported reviewed table literal.")
     unique = tuple(dict.fromkeys(claims))
     qualifiers = tuple(dict.fromkeys(part for part in (_qualifications(bundle, edge) for edge in unique) if part))
-    return Statement(f"Table cell {nodes[cell_id].name} contains {text}{''.join(qualifiers)}.", tuple(edge.id for edge in unique), support_ids(bundle, unique))
+    if len(selected_headers) == 2:
+        row_id, column_id = selected_headers[0].object_id, selected_headers[1].object_id
+        sentence = f"{_bare_header(nodes[column_id].name)} for {_row_label(bundle, nodes, row_id)} is {text}"
+    else:
+        sentence = f"Table cell {nodes[cell_id].name} contains {text}"
+    return Statement(f"{sentence}{''.join(qualifiers)}.", tuple(edge.id for edge in unique), support_ids(bundle, unique))
+
+
+def _row_label(bundle: EvidenceBundle, nodes: dict, row_id: str) -> str:
+    """Name a row by its header, or by its first-column key with that column's header ("Time (s) 2")."""
+    name = nodes[row_id].name
+    if not re.fullmatch(r"Row \d+", name):
+        return name
+    in_row = {edge.subject_id for edge in bundle.graph.claims if edge.predicate == "HAS_ROW_HEADER" and edge.object_id == row_id}
+    keyed = []
+    for cell_id in in_row:
+        match = re.search(r"_cell_(\d+)_(\d+)$", nodes[cell_id].local_anchor) if cell_id in nodes else None
+        if match:
+            keyed.append((int(match.group(2)), cell_id))
+    if not keyed:
+        return name
+    key_cell = min(keyed)[1]
+    column = next((edge.object_id for edge in bundle.graph.claims if edge.predicate == "HAS_COLUMN_HEADER"
+                   and edge.subject_id == key_cell and edge.object_id in nodes), None)
+    key = nodes[key_cell].name
+    if not column:
+        return key
+    unit = re.search(r"\(([^()]{1,24})\)\s*$", nodes[column].name)
+    return f"{_bare_header(nodes[column].name)} {key}" + (f" {unit.group(1).strip()}" if unit else "")
+
+
+def _bare_header(name: str) -> str:
+    """'Height (m)' -> 'Height': the unit is spoken after the value instead of as a bracket."""
+    return re.sub(r"\s*\([^()]*\)\s*$", "", name).strip() or name

@@ -1,12 +1,14 @@
 """Bind natural-language mentions only to entities in the frozen graph revision."""
 
+import re
 from dataclasses import dataclass, replace
 from decimal import Decimal
 
 from ..contracts import Focus, VideoLocation
 from ..graph.schema import Edge, GraphSnapshot, Node, normalize_label
 from ..graph.search import anchor_candidates, evidence_available, validate_focus, visible_node_ids
-from .intent import IntentCandidate, Operation
+from ..errors import PipelineError
+from .intent import IntentCandidate, Operation, normalize_math_number
 from .rules import parse_decimal
 
 _MATH_KINDS = {"curve", "equation"}
@@ -148,7 +150,54 @@ def resolve_mention(snapshot: GraphSnapshot, focus: Focus, mention: str, kinds: 
     if not filtered:
         return (), ()
     top = filtered[0].score
-    return tuple(candidate.node_id for candidate in filtered if candidate.score == top), ()
+    tied = tuple(candidate.node_id for candidate in filtered if candidate.score == top)
+    # A curve and the equation that defines it are one entity under two names ("p" labels both): keep the curve,
+    # which carries the style and the defining link. Unrelated ties stay ambiguous.
+    defined = {edge.object_id for edge in snapshot.edges if edge.predicate == "DEFINED_BY" and edge.status == "accepted"
+               and edge.subject_id in tied}
+    collapsed = tuple(node_id for node_id in tied if node_id not in defined)
+    return (collapsed if collapsed else tied), ()
+
+
+def _resolvable(snapshot: GraphSnapshot, focus: Focus, mention: str, kind: str) -> bool:
+    ids, _ = resolve_mention(snapshot, focus, mention, {kind})
+    return len(ids) == 1
+
+
+def _row_by_key(snapshot: GraphSnapshot, mention: str, table_id: str | None) -> tuple[str, ...]:
+    """Match a row by the number in the mention against row-key aliases ("2 seconds" -> row keyed "2")."""
+    match = re.search(r"[+-]?\d+(?:\.\d+)?", mention.replace("−", "-"))
+    if match is None:
+        try:
+            wanted = normalize_math_number(mention)
+        except PipelineError:
+            return ()
+    else:
+        wanted = parse_decimal(match.group())
+    rows = {node.id for node in snapshot.nodes if node.kind == "row" and (table_id is None or node.parent_id == table_id)}
+    found = []
+    for alias in snapshot.aliases:
+        if alias.node_id in rows:
+            try:
+                if parse_decimal(alias.text.strip()) == wanted:
+                    found.append(alias.node_id)
+            except PipelineError:
+                continue
+    return tuple(dict.fromkeys(found))
+
+
+def _column_by_words(snapshot: GraphSnapshot, mention: str, table_id: str | None) -> tuple[str, ...]:
+    """Match a column whose bare header words all occur in the mention ("the bright light rate" -> "Bright (...)").
+    Only a unique match in the table is used; otherwise the learner is asked."""
+    words = set(re.findall(r"[a-z0-9]+", mention.casefold()))
+    found = []
+    for node in snapshot.nodes:
+        if node.kind != "column" or (table_id is not None and node.parent_id != table_id):
+            continue
+        header = set(re.findall(r"[a-z0-9]+", re.sub(r"\([^)]*\)", "", node.name).casefold()))
+        if header and header <= words:
+            found.append(node.id)
+    return tuple(found) if len(found) == 1 else ()
 
 
 def _table_parent(snapshot: GraphSnapshot, node_id: str | None) -> str | None:
@@ -224,16 +273,39 @@ def resolve_entities(intent: IntentCandidate, focus: Focus, snapshot: GraphSnaps
                     if entities[0] is None:
                         issues.append(ResolutionIssue("table"))
                 row, column = None, None
-            bind(row, "row", {"row"})
-            bind(column, "column", {"column"})
+            table_id = entities[0] if entities else None
+
+            def is_row(mention: str) -> bool:
+                return _resolvable(snapshot, focus, mention, "row") or len(_row_by_key(snapshot, mention, table_id)) == 1
+
+            if row is not None and column is not None and not is_row(row) \
+                    and _resolvable(snapshot, focus, row, "column") and is_row(column):
+                row, column = column, row  # the learner named the column first ("height at 2 seconds")
+            row_ids = _row_by_key(snapshot, row, entities[0] if entities else None) if row is not None and not _resolvable(snapshot, focus, row, "row") else ()
+            if len(row_ids) == 1:
+                entities.append(row_ids[0])
+            else:
+                bind(row, "row", {"row"})
+            column_ids = _column_by_words(snapshot, column, table_id) if column is not None and not _resolvable(snapshot, focus, column, "column") else ()
+            if len(column_ids) == 1:
+                entities.append(column_ids[0])
+            else:
+                bind(column, "column", {"column"})
             if entities[0] is not None:
                 for index, slot in ((1, "row"), (2, "column")):
                     if entities[index] is not None and _table_parent(snapshot, entities[index]) != entities[0]:
                         entities[index] = None
                         issues.append(ResolutionIssue(slot))
     elif operation in ("FOLLOW_EDGE", "EXPLAIN"):
+        kinds = {node.kind for node in snapshot.nodes}
+        if operation == "FOLLOW_EDGE" and intent.predicate is not None:
+            # "What comes after X" can only mean an X that takes part in that relation (e.g. a diagram box,
+            # not a plain text block with the same words).
+            linked = {nodes[node_id].kind for edge in snapshot.edges if edge.predicate == intent.predicate
+                      and edge.status == "accepted" for node_id in (edge.subject_id, edge.object_id) if node_id in nodes}
+            kinds = linked or kinds
         if operation == "FOLLOW_EDGE" or mentions:
-            bind(mentions[0] if mentions else "this", "entity", {node.kind for node in snapshot.nodes})
+            bind(mentions[0] if mentions else "this", "entity", kinds)
     elif operation in ("FOLLOW_UP", "UNKNOWN"):
         issues.append(ResolutionIssue("intent"))
 
