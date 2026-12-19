@@ -3,7 +3,7 @@
   python -m pipeline.review list [--root review_data]
   python -m pipeline.review approve KEY [KEY ...] --reviewer NAME
   python -m pipeline.review reject  KEY [KEY ...] --reviewer NAME
-  python -m pipeline.review html                        (writes review_data/review.html)
+  python -m pipeline.review html [--only video|pdf]     (writes review_data/review.html)
   python -m pipeline.review import FILE --reviewer NAME (decisions exported from the review page)
 
 Open review_data/pending/KEY.png to see the exact crop the model read before deciding.
@@ -23,6 +23,7 @@ def main(argv=None) -> int:
     parser.add_argument("keys", nargs="*")
     parser.add_argument("--root", default="review_data")
     parser.add_argument("--reviewer", default="")
+    parser.add_argument("--only", choices=("video", "pdf"), default=None)
     args = parser.parse_args(argv)
     queue = FileReviewQueue(args.root)
     if args.action == "list":
@@ -33,7 +34,7 @@ def main(argv=None) -> int:
         print(f"{len(items)} pending")
         return 0
     if args.action == "html":
-        print(build_review_page(queue))
+        print(build_review_page(queue, args.only))
         return 0
     if args.action == "import":
         if len(args.keys) != 1:

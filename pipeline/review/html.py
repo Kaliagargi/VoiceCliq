@@ -97,8 +97,16 @@ def _video_cards(items: list[dict], page_class: str) -> list[str]:
     return cards
 
 
-def build_review_page(queue: FileReviewQueue) -> Path:
-    items = sorted(queue.pending(), key=lambda i: (i.get("lesson_id", ""), i["page"], i["candidate"]["type"] != "visual",
+def build_review_page(queue: FileReviewQueue, only: str | None = None) -> Path:
+    """Write review_data/review.html. only='video' or 'pdf' limits the page to one kind of source."""
+    pending = queue.pending()
+    if only == "video":
+        pending = [i for i in pending if i["candidate"].get("type") == "video_fact"]
+    elif only == "pdf":
+        pending = [i for i in pending if i["candidate"].get("type") != "video_fact"]
+    elif only is not None:
+        raise ValueError("only must be 'video', 'pdf' or None")
+    items = sorted(pending, key=lambda i: (i.get("lesson_id", ""), i["page"], i["candidate"]["type"] != "visual",
                                                    i["candidate"].get("start_ms", 0)))
     out = ["<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><title>DrishtiAI review</title>",
            f"<style>{_STYLE}</style><script>{_SCRIPT}</script></head><body>",
@@ -106,8 +114,14 @@ def build_review_page(queue: FileReviewQueue) -> Path:
            "<p>Approve only what you can confirm in the image. Rejected or skipped items are never used for answers. "
            "When done, download your choices and run <code>python -m pipeline.review import review_decisions.json --reviewer YOUR_NAME</code>.</p>",
            "<div class='bar'><button onclick='exportJson()'>Download decisions</button> <span id='count'></span></div>"]
+    sources = {}
+    for item in items:
+        sources[item.get("lesson_id", "")] = sources.get(item.get("lesson_id", ""), 0) + 1
+    out.append("<p><b>Sources on this page:</b> " + " · ".join(
+        f"<a href='#src-{html.escape(lesson)}'>{html.escape(lesson)}</a> ({count})" for lesson, count in sources.items())
+        + (f" — showing {html.escape(only)} items only" if only else "") + "</p>")
     for lesson, group in groupby(items, key=lambda i: i.get("lesson_id", "")):
-        out.append(f"<h2>{html.escape(lesson)}</h2>")
+        out.append(f"<h2 id='src-{html.escape(lesson)}'>{html.escape(lesson)}</h2>")
         for page, page_items in groupby(group, key=lambda i: i["page"]):
             page_items = list(page_items)
             cls = f"p-{html.escape(lesson)}-{page}"
