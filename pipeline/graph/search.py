@@ -380,8 +380,12 @@ def retrieve(snapshot: GraphSnapshot, query: str, focus: Focus,
     graph = traverse(snapshot, tuple(seeds), constraints=constraints, max_time_ms=max_time)
     # Keep full claims and avoid returning lexical groups whose evidence would be truncated.
     combined = {item.id: item for item in graph.evidence}
+    graph_nodes = {node.id for node in graph.nodes}
     kept_chunks = []
     for chunk in chunks:
+        if not set(chunk.node_ids) <= graph_nodes:
+            chunk_warnings.add("graph node cap withheld a complete chunk")
+            continue
         if len(combined.keys() | set(chunk.evidence_ids)) > constraints.evidence_cap:
             chunk_warnings.add("combined evidence cap withheld a complete lexical chunk")
             continue

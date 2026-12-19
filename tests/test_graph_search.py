@@ -91,6 +91,16 @@ class GraphSearchTests(unittest.TestCase):
         self.assertEqual(fallback.chunks, GraphRetriever(self.store).retrieve(
             self.ctx, self.ref, "unmatched vocabulary", self.focus, constraints).chunks)
         self.assertTrue(any("semantic reranking unavailable" in warning for warning in fallback.graph.warnings))
+        disputed_id = remote.evidence_ids[0]
+        disputed = replace(self.snapshot, evidence=tuple(replace(item, review_state="disputed")
+                           if item.id == disputed_id else item for item in self.snapshot.evidence))
+        raw_scorer = Mock(return_value={})
+        retrieve(disputed, "unmatched vocabulary", self.focus, semantic_scorer=raw_scorer)
+        self.assertTrue(all(disputed_id not in chunk.evidence_ids for chunk in raw_scorer.call_args.args[1]))
+        bounded = retriever.retrieve(self.ctx, self.ref, "solid curve", self.focus,
+                                     RetrievalConstraints(node_cap=1))
+        node_ids = {node.id for node in bounded.graph.nodes}
+        self.assertTrue(all(set(chunk.node_ids) <= node_ids for chunk in bounded.chunks))
         scorer.reset_mock()
         with self.assertRaises(AccessDeniedError):
             retriever.retrieve(context("other"), self.ref, "curve", self.focus)
