@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from ..config import PipelineConfig
 from ..contracts import RequestContext, TurnMemory
 from ..errors import ConfigurationError, OutputValidationError, ProviderError
-from ..reasoning.intent import OPERATIONS
+from ..reasoning.intent import OPERATIONS, _occurs
 from .credentials import require_secret
 
 logger = logging.getLogger("pipeline.adapters.gemini_intent")
@@ -55,6 +55,9 @@ Field rules:
   For COMPARE_AT give them in order [first operand, second operand]: in "how much higher is A than B" A is first.
   If the student says "this" or "it" for the first operand, use that exact phrase.
   Do not invent names; visible_labels only help you recognise which words are labels.
+  Questions may come from speech recognition and contain stray, repeated or misheard words. Never correct
+  the text inside a phrase you copy: choose the shortest exact substring that still identifies the item
+  (skip a stray leading word rather than rewriting the phrase).
 - "spans": the same exact phrases as mentions, plus any other key phrases you relied on, copied verbatim.
 - "x": only if the question itself states the x value. Write it as a plain decimal string ("3", "-1.5", "0").
   "negative two" becomes "-2". Never infer x from context, the cursor or previous turns.
@@ -148,6 +151,7 @@ class GeminiIntentProvider:
         self.max_calls = max_calls
         self.calls: list[CallRecord] = []
         self.last_candidates: tuple[dict, ...] = ()  # in-memory only, for evaluation evidence
+        self.last_rejections: list[str] = []  # phrases sent back for re-quoting in the last call
         if client is None:
             key = api_key or require_secret("GEMINI_API_KEY")
             try:
@@ -174,43 +178,74 @@ class GeminiIntentProvider:
         }
         return self._client.models.generate_content(model=self.model, contents=request, config=config)
 
+    def _call(self, request: str):
+        """One model request with a single retry on transient HTTP failures. Returns (response, attempts)."""
+        attempts = 0
+        while True:
+            attempts += 1
+            try:
+                return self._generate(request), attempts
+            except Exception as exc:  # SDK errors carry an HTTP status in .code
+                status = getattr(exc, "code", None)
+                if attempts == 1 and status in _TRANSIENT:
+                    time.sleep(1.0)
+                    continue
+                if status in (401, 403):
+                    raise ProviderError("Gemini rejected the API key or model access.") from exc
+                if "timeout" in type(exc).__name__.lower():
+                    raise TimeoutError("Gemini intent request timed out.") from exc
+                raise
+
+    @staticmethod
+    def _non_literal(text: str, candidates: tuple[dict, ...]) -> list[str]:
+        """Phrases the reasoning validator will reject because they do not occur verbatim in the question."""
+        bad = []
+        for item in candidates:
+            for phrase in (*item.get("mentions", ()), *((item["unit"],) if isinstance(item.get("unit"), str) else ())):
+                if not _occurs(text, phrase):
+                    bad.append(phrase)
+        return list(dict.fromkeys(bad))
+
     def parse_intent(self, text: str, glossary: tuple[str, ...], memory: TurnMemory | None,
                      context: RequestContext, config: PipelineConfig) -> tuple[dict, ...]:
-        """Call the model once (one retry on transient failure) and return closed-schema candidate dicts."""
+        """Interpret the question; if quoted phrases are not verbatim, ask the model once to re-quote them.
+
+        The literal-occurrence rule itself is unchanged: reasoning.intent.decode_candidate still rejects any
+        mention that is not in the question. Non-literal supporting spans are dropped (they carry no binding).
+        """
         if len(self.calls) >= self.max_calls:
             raise ProviderError("Intent adapter call budget for this process is exhausted.")
         request = build_request(text, glossary, memory)
-        started = time.monotonic()
-        attempts = 0
-        response = None
-        try:
-            while True:
-                attempts += 1
-                try:
-                    response = self._generate(request)
-                    break
-                except Exception as exc:  # SDK errors carry an HTTP status in .code
-                    status = getattr(exc, "code", None)
-                    if attempts == 1 and status in _TRANSIENT:
-                        time.sleep(1.0)
-                        continue
-                    if status in (401, 403):
-                        raise ProviderError("Gemini rejected the API key or model access.") from exc
-                    if "timeout" in type(exc).__name__.lower():
-                        raise TimeoutError("Gemini intent request timed out.") from exc
-                    raise
+        self.last_rejections = []
+        result: tuple[dict, ...] = ()
+        for round_index in range(2):
+            started = time.monotonic()
+            response, attempts = None, 0
             try:
-                payload = json.loads(response.text or "")
-            except (TypeError, ValueError) as exc:
-                raise OutputValidationError("Intent model returned malformed JSON.") from exc
-            result = sanitise_candidates(payload)
-            self.last_candidates = result
-        finally:
-            usage = getattr(response, "usage_metadata", None)
-            self.calls.append(CallRecord(self.model, int((time.monotonic() - started) * 1000),
-                                         getattr(usage, "prompt_token_count", None),
-                                         None if usage is None else (getattr(usage, "candidates_token_count", None) or 0)
-                                         + (getattr(usage, "thoughts_token_count", None) or 0),
-                                         attempts, response is not None))
-            logger.info("intent model=%s attempts=%d ok=%s", self.model, attempts, response is not None)
+                response, attempts = self._call(request)
+                try:
+                    payload = json.loads(response.text or "")
+                except (TypeError, ValueError) as exc:
+                    raise OutputValidationError("Intent model returned malformed JSON.") from exc
+                result = sanitise_candidates(payload)
+            finally:
+                usage = getattr(response, "usage_metadata", None)
+                self.calls.append(CallRecord(self.model, int((time.monotonic() - started) * 1000),
+                                             getattr(usage, "prompt_token_count", None),
+                                             None if usage is None else (getattr(usage, "candidates_token_count", None) or 0)
+                                             + (getattr(usage, "thoughts_token_count", None) or 0),
+                                             max(attempts, 1), response is not None))
+                logger.info("intent model=%s round=%d attempts=%d ok=%s", self.model, round_index, attempts, response is not None)
+            result = tuple({**item, "spans": [span for span in item.get("spans", []) if _occurs(text, span)]}
+                           for item in result)
+            bad = self._non_literal(text, result)
+            if not bad or round_index == 1 or len(self.calls) >= self.max_calls:
+                break
+            self.last_rejections = bad
+            request = json.dumps({**json.loads(request), "correction":
+                                  "These phrases are not exact substrings of the question: " + json.dumps(bad)
+                                  + ". Copy every mention exactly as it appears in the question, including any"
+                                  " transcription errors, or omit it and list the slot in missing_slots."},
+                                 ensure_ascii=False)
+        self.last_candidates = result
         return result

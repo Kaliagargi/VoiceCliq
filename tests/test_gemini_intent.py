@@ -126,5 +126,35 @@ class GeminiIntentEngineWiringTests(unittest.TestCase):
         self.assertIn("4 units higher", answer.answer)
 
 
+class LiteralQuotingTests(unittest.TestCase):
+    """Regression from live voice run 1: the model silently 'corrected' misrecognised words in a mention."""
+
+    def test_non_literal_mention_gets_one_corrective_request(self):
+        text = "How far above the solid curve is in the dashed curve at x equals 1?"
+        corrected = {"candidates": [{"operation": "COMPARE_AT", "mentions": ["is the dashed curve", "the solid curve"],
+                                     "missing_slots": [], "spans": ["is the dashed curve"]}]}
+        literal = {"candidates": [{"operation": "COMPARE_AT", "mentions": ["the dashed curve", "the solid curve"],
+                                   "missing_slots": [], "spans": ["the dashed curve", "not in text"]}]}
+        adapter = provider(corrected, literal)
+        result = adapter.parse_intent(text, (), None, CTX, PipelineConfig())
+        self.assertEqual(result[0]["mentions"], ["the dashed curve", "the solid curve"])
+        self.assertEqual(result[0]["spans"], ["the dashed curve"])
+        self.assertEqual(adapter.last_rejections, ["is the dashed curve"])
+        second_request = json.loads(adapter._client.models.requests[1][1])
+        self.assertIn("is the dashed curve", second_request["correction"])
+        self.assertEqual(len(adapter.calls), 2)
+
+    def test_literal_output_needs_no_second_call_and_persistent_errors_still_reach_the_validator(self):
+        ok = {"candidates": [{"operation": "VALUE_AT", "mentions": ["this one"], "missing_slots": [], "spans": []}]}
+        adapter = provider(ok)
+        adapter.parse_intent("What is this one at 2?", (), None, CTX, PipelineConfig())
+        self.assertEqual(len(adapter.calls), 1)
+        bad = {"candidates": [{"operation": "VALUE_AT", "mentions": ["that one"], "missing_slots": [], "spans": []}]}
+        adapter = provider(bad, bad)
+        result = adapter.parse_intent("What is this one at 2?", (), None, CTX, PipelineConfig())
+        self.assertEqual(result[0]["mentions"], ["that one"])  # unchanged; decode_candidate rejects it
+        self.assertEqual(len(adapter.calls), 2)
+
+
 if __name__ == "__main__":
     unittest.main()
