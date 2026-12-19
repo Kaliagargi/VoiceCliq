@@ -808,7 +808,10 @@ def assemble_document(pages: tuple[tuple[_Block, ...], ...], warnings: tuple[str
                     relation(graph_node,"HAS_SERIES",curve_ids,target=curve,reviewed=True)
                     relation(curve,"HAS_STYLE",(style_evidence,),target=style_node,reviewed=True)
                     chunks.append(SearchChunk(logical_id,style_text,(),(logical_id,),(curve.id,style_node.id),(style_evidence,)))
-                    matching = expressions.get(label,[])
+                    # A legend may print the function name with its argument ("p(x)") while the equation
+                    # defines the symbol "p": match either form, never a different symbol.
+                    symbol_label = re.sub(r"\s*\(\s*[A-Za-z]\s*\)$","",label)
+                    matching = expressions.get(label,[]) or expressions.get(symbol_label,[])
                     if len(matching)==1:
                         equation, eq_ids = matching[0]
                         relation(curve,"DEFINED_BY",curve_ids+eq_ids,target=equation,reviewed=True)
