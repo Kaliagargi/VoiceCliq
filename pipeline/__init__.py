@@ -1,25 +1,59 @@
-"""Public interface for the VoiceClicq AI worker."""
-from pathlib import Path
+"""Public interface for the DrishtiAI worker."""
+from os import PathLike
 from uuid import uuid4
+from .config import PipelineConfig
+from .contracts import RequestContext
+from .errors import ConfigurationError, FeatureUnavailableError, InputValidationError
+from .ports import LivePorts, ProgressCallback, SourceRequest
+from .progress import StageReporter
 from .providers import get_provider, Provider
-from .sources import video_id, LIMIT
-from .worker import run, items
+from .sources import video_id, read_pdf_source
+from .worker import run, run_live, items
 
 
 class Pipeline:
-    def __init__(self, provider: Provider | None = None, progress=None):
-        self.provider = provider if provider is not None else get_provider()
-        self.progress = progress or (lambda name: None)
-
-    def youtube(self, url: str):
-        return run(uuid4().hex, "youtube", video_id(url), self.provider, self.progress)
-
-    def pdf(self, source: str | Path | bytes):
-        if isinstance(source, bytes):
-            data = source
+    def __init__(self, provider: Provider | None = None, progress: ProgressCallback | None = None, *,
+                 config: PipelineConfig | None = None, context: RequestContext | None = None,
+                 ports: LivePorts | None = None) -> None:
+        """Configure prepared execution by default or an explicit injected live pipeline."""
+        self.config = PipelineConfig() if config is None else config
+        if not isinstance(self.config, PipelineConfig):
+            raise ConfigurationError("Expected a PipelineConfig.")
+        self.progress = StageReporter(progress)
+        self.context = context
+        self.ports = ports
+        if self.config.mode == "live":
+            if provider is not None or not isinstance(context, RequestContext) or not isinstance(ports, LivePorts):
+                raise ConfigurationError("Live mode requires a RequestContext and LivePorts instead of a prepared provider.")
+            self.provider = None
         else:
-            with Path(source).open("rb") as stream:
-                data = stream.read(LIMIT + 1)
+            if context is not None or ports is not None:
+                raise ConfigurationError("Live dependencies require explicit live mode.")
+            self.provider = provider if provider is not None else get_provider()
+            if getattr(self.provider, "mode", None) == "live":
+                raise ConfigurationError("Use Pipeline.live with typed live adapters.")
+
+    @classmethod
+    def live(cls, config: PipelineConfig, context: RequestContext, ports: LivePorts,
+             progress: ProgressCallback | None = None) -> "Pipeline":
+        """Construct live execution explicitly, failing on invalid or missing dependencies."""
+        if not isinstance(config, PipelineConfig) or config.mode != "live":
+            raise ConfigurationError("Pipeline.live requires configuration with mode='live'.")
+        return cls(progress=progress, config=config, context=context, ports=ports)
+
+    def youtube(self, url: str) -> dict:
+        """Process an HTTPS YouTube link through the configured execution mode."""
+        key = video_id(url)
+        uid = uuid4().hex
+        if self.ports is not None:
+            return run_live("youtube", key, SourceRequest(uid, self.context, self.config), self.ports, self.progress)
+        return run(uid, "youtube", key, self.provider, self.progress)
+
+    def pdf(self, source: str | PathLike[str] | bytes) -> dict:
+        """Validate a bounded PDF source and dispatch through the selected mode."""
+        data = read_pdf_source(source, self.config.max_pdf_bytes)
+        if self.ports is not None:
+            return run_live("pdf", data, SourceRequest(uuid4().hex, self.context, self.config), self.ports, self.progress)
         return run(uuid4().hex, "pdf", data, self.provider, self.progress)
 
     @staticmethod
@@ -33,12 +67,22 @@ class Pipeline:
         return item, {"page": page, "block_id": item_id}
 
     def ask(self, lesson, item_id, question):
+        if self.ports is not None:
+            self.context.require_lesson(lesson.get("lesson_id"), lesson.get("owner_scope"))
+            raise FeatureUnavailableError("Live question reasoning is scheduled for Phase 3.")
+        if isinstance(lesson, dict) and (lesson.get("mode") == "live" or lesson.get("schema_version") == "2.1"):
+            raise InputValidationError("Use a live pipeline for a live lesson.")
         item, location = self._resolve(lesson, item_id)
         answer = self.provider.tutor(lesson, item, question)
         return {"answer": answer, "uncertain": not answer,
                 "citations": [location] if answer else []}
 
     def practice(self, lesson, item_id):
+        if self.ports is not None:
+            self.context.require_lesson(lesson.get("lesson_id"), lesson.get("owner_scope"))
+            raise FeatureUnavailableError("Live practice generation is scheduled for Phase 7.")
+        if isinstance(lesson, dict) and (lesson.get("mode") == "live" or lesson.get("schema_version") == "2.1"):
+            raise InputValidationError("Use a live pipeline for a live lesson.")
         item, location = self._resolve(lesson, item_id)
         pair = self.provider.practice(lesson, item)
         if pair is None:
