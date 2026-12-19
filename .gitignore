@@ -3,3 +3,5 @@ __pycache__/
 .env
 handoff/
 .pytest_cache/
+test_audio/*
+!test_audio/transcripts.txt

@@ -1,0 +1,17 @@
+# Reference transcripts for Phase 4 live ASR tests. Format: file stem | exact words spoken
+# If you say something slightly different, edit the text after | to match what you actually said.
+# Audio files (any of .wav .m4a .mp3) are git-ignored; only this file is committed.
+01_compare | How much higher is this one than the solid one?
+02_followup | And at negative two point five?
+03_minus | What is the value of this curve at x equals minus three?
+04_minimum | Where is the minimum of the dashed curve?
+05_reversed | Is the solid one higher or lower than this one at zero point seven five?
+06_other | Compare it with the other one at x equals four.
+07_for_four | What is this one for x equals two?
+08_point | What is the dashed curve at point five?
+09_noise | How far above the solid curve is the dashed curve at x equals one?
+10_pause | What is the value of this curve at negative one?
+11_casual | Um, so what's the vertex of this one?
+12_offtopic | Who made this worksheet?
+13_cancel | How much higher is this
+14_silence |
