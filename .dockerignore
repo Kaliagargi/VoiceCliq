@@ -5,3 +5,5 @@ __pycache__
 *.pyc
 docs/evidence
 test_audio
+review_data
+test_pdfs

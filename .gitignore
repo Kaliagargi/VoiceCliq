@@ -5,3 +5,6 @@ handoff/
 .pytest_cache/
 test_audio/*
 !test_audio/transcripts.txt
+review_data/
+test_pdfs/*
+!test_pdfs/README.txt
