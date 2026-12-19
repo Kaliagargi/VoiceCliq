@@ -25,5 +25,9 @@ class ProviderError(PipelineError):
     """A provider failed during an operation."""
 
 
+class ProviderTimeoutError(ProviderError):
+    """A provider reported that its configured deadline was exceeded."""
+
+
 class FeatureUnavailableError(PipelineError):
     """A requested capability has no configured implementation."""

@@ -1,9 +1,16 @@
 """Source-specific pipelines converge on one versioned lesson."""
 from copy import deepcopy
+import logging
+import re
+from time import perf_counter
+from typing import Literal
 from .sources import extract_pdf
 from .config import PREPARED_ANALYSIS_VERSION, PREPARED_SCHEMA_VERSION
-from .errors import OutputValidationError
-from .validation import validate_prepared_lesson
+from .errors import InputValidationError, OutputValidationError, PipelineError, ProviderError, ProviderTimeoutError
+from .ports import LivePorts, ProgressCallback, SourceRequest
+from .validation import validate_live_lesson, validate_prepared_lesson
+
+logger = logging.getLogger("pipeline.worker")
 
 
 def attach(record: dict, visuals: dict[str, dict], source_field: str, source_id: str) -> None:
@@ -124,3 +131,40 @@ def run(uid, kind, source, provider, stage):
                   mode=provider.mode, lesson_id=uid, source_type=kind, **payload)
     validate_prepared_lesson(lesson)
     return lesson
+
+
+def run_live(kind: Literal["pdf", "youtube"], source: bytes | str, request: SourceRequest,
+             ports: LivePorts, stage: ProgressCallback) -> dict:
+    """Dispatch to an explicitly injected source adapter, then validate its manifest."""
+    if kind == "pdf" and isinstance(source, bytes):
+        if len(source) > request.config.max_pdf_bytes or not source.startswith(b"%PDF-"):
+            raise InputValidationError("Live PDF exceeds the configured limit or has an invalid header.")
+        adapter = ports.pdf.analyze_pdf
+        stage_name = "analyze_pdf"
+    elif kind == "youtube" and isinstance(source, str) and re.fullmatch(r"[a-zA-Z0-9_-]{11}", source):
+        adapter = ports.video.analyze_video
+        stage_name = "analyze_video"
+    else:
+        raise InputValidationError("Invalid live source type or source value.")
+
+    started = perf_counter()
+    stage(stage_name)
+    try:
+        try:
+            lesson = adapter(source, request, stage)
+        except PipelineError:
+            raise
+        except TimeoutError as exc:
+            raise ProviderTimeoutError("Live source adapter exceeded its deadline.") from exc
+        except Exception as exc:
+            raise ProviderError("Live source adapter failed.") from exc
+        stage("validate_lesson")
+        validate_live_lesson(lesson, request, kind, source if kind == "youtube" else None)
+        result = lesson.to_dict()
+    except PipelineError as exc:
+        logger.warning("pipeline_failed", extra={"source_type": kind, "reason": type(exc).__name__,
+                                                "elapsed_ms": round((perf_counter() - started) * 1000)})
+        raise
+    logger.info("pipeline_completed", extra={"source_type": kind, "mode": "live",
+                                           "elapsed_ms": round((perf_counter() - started) * 1000)})
+    return result
