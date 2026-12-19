@@ -55,6 +55,9 @@ CASES = (
     (MATHS, "curve:p(x)", 0, "m6", "What is r at 4?", "answered", ("-5.75",)),
     (MATHS, "table:Time", None, "m7", "What is the height at 2 seconds?", "answered", ("8",)),
     (MATHS, "table:Time", None, "m8", "What is the horizontal distance at 3 seconds?", "not_numeric", ()),
+    (MATHS, "text:tangent to q", None, "m9", "Why is the tangent to q not horizontal?", "answered", ("except when x = 1",)),
+    (MATHS, "text:tangent to q", None, "m10", "Read this paragraph aloud", "answered", ("horizontal except when x = 1",)),
+    (MATHS, "table:Time", None, "m11", "What is the height at 2 seconds in metres?", "answered", ("8 m",)),
     (BIOLOGY, "table:Bright", None, "b1", "What is the bright light rate at 20 degrees?", "answered", ("14",)),
     (BIOLOGY, "table:Bright", None, "b2", "What is the dim rate at 25 degrees?", "not_numeric", ()),
     (BIOLOGY, "figure:flowchart", None, "b3", "What comes after the chloroplasts?", "answered", ("Oxygen", "Glucose")),
@@ -70,6 +73,8 @@ def select(lesson: dict, selector: str) -> dict:
             if kind == "curve" and block.get("visual_id") and f"Series {text}:" in description:
                 return {**block, "page": page["page"]}
             if kind in ("table", "figure") and block.get("kind") == kind and text.casefold() in description.casefold():
+                return {**block, "page": page["page"]}
+            if kind == "text" and block.get("kind") == "text" and text in (block.get("text") or ""):
                 return {**block, "page": page["page"]}
     raise AssertionError(f"No published block matches {selector}; was the visual approved in review?")
 

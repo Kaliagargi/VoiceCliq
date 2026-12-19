@@ -40,6 +40,7 @@ from test_reasoning_engine import build_unseen_graph  # noqa: E402
 
 _ENV = {**read_env_file(), **os.environ}
 LIVE = _ENV.get("DRISHTIAI_LIVE") == "1"
+REALTIME = _ENV.get("DRISHTIAI_REALTIME") == "1"  # push 100 ms frames at real-time pace so partials can appear
 AUDIO = ROOT / "test_audio"
 
 # stem -> (session, expectation, required substrings). Clip 02 follows clip 01 in the same session.
@@ -133,9 +134,17 @@ class LiveVoiceTests(unittest.IsolatedAsyncioTestCase):
                 await asyncio.sleep(0.5)
                 events += await ai.poll_turn_events(turn.turn_id)
             else:
+                capture_started = time.monotonic()
+                first_partial_ms = None
                 for seq, frame in enumerate(frames):
                     events += await ai.push_audio(turn.turn_id, seq, frame)
-                    await asyncio.sleep(0)
+                    if REALTIME:
+                        await asyncio.sleep(spec.frame_ms / 1000)
+                        events += await ai.poll_turn_events(turn.turn_id)
+                    else:
+                        await asyncio.sleep(0)
+                    if first_partial_ms is None and any(e.kind == "partial_transcript" for e in events):
+                        first_partial_ms = int((time.monotonic() - capture_started) * 1000)
                 started = time.monotonic()
                 events += await ai.finish_turn(turn.turn_id)
             finish_ms = int((time.monotonic() - started) * 1000)
@@ -164,6 +173,9 @@ class LiveVoiceTests(unittest.IsolatedAsyncioTestCase):
                 "asr_final_decode_ms": next((d.decode_ms for d in asr.decodes[decodes_before:] if d.final), None),
                 "intent_ms": intent.calls[-1].latency_ms if len(intent.calls) > calls_before else None,
                 "audio_ms": len(pcm) // 32,
+                "realtime_pacing": REALTIME,
+                "first_partial_after_ms": None if expected == "cancelled" else first_partial_ms,
+                "partial_texts": [e.segment.text for e in events if e.kind == "partial_transcript"][:6],
             })
             if not ok:
                 failures.append(stem)
@@ -172,10 +184,11 @@ class LiveVoiceTests(unittest.IsolatedAsyncioTestCase):
         scored = [r for r in records if r["reference_words"] and r["clip"] != "13_cancel"]
         total_edits = sum(r["edits"] for r in scored)
         total_words = sum(r["reference_words"] for r in scored)
-        out = ROOT / "docs" / "evidence" / "phase4_live_voice.json"
+        out = Path(_ENV.get("DRISHTIAI_EVIDENCE_OUT") or ROOT / "docs" / "evidence" / "phase4_live_voice.json")
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps({
-            "asr_model": f"faster-whisper {asr.model_name} (cpu, int8)", "intent_model": intent.model,
+            "asr_model": f"faster-whisper {asr.model_name} (cpu, int8, final beam {asr.beam_size})", "intent_model": intent.model,
+            "intent_thinking": intent.thinking_level or "model default", "realtime_pacing": REALTIME,
             "asr_model_load_ms": model_load_ms, "corpus_wer": total_edits / total_words if total_words else None,
             "corpus_wer_basis": f"{total_edits} edits / {total_words} reference words over {len(scored)} clips",
             "x_value_match": f"{sum(1 for r in scored if r['x_match'])}/{len(scored)}",

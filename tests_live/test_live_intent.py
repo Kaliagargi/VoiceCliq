@@ -72,9 +72,9 @@ class LiveIntentTests(unittest.TestCase):
                             "input_tokens": call.input_tokens, "output_tokens": call.output_tokens})
             if not ok:
                 failures.append(question)
-        out = ROOT / "docs" / "evidence" / "phase3_live_intent.json"
+        out = Path(_ENV.get("DRISHTIAI_EVIDENCE_OUT") or ROOT / "docs" / "evidence" / "phase3_live_intent.json")
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps({"model": intent.model, "cases": records,
+        out.write_text(json.dumps({"model": intent.model, "thinking": intent.thinking_level or "model default", "cases": records,
                                    "passed": len(CASES) - len(failures), "total": len(CASES)}, indent=2), encoding="utf-8")
         self.assertEqual(failures, [], f"Live intent failures recorded in {out}")
 
