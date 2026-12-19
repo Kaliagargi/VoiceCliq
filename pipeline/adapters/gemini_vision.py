@@ -58,7 +58,8 @@ Rules:
   unit that is not printed.
 - arrows: directed connections in a diagram as source and target labels; both must appear in labels.
 - cells: for a table, every cell with 0-based row and column, exact text ("" for blank), header flags,
-  spans for merged cells, unit only if printed in that cell or its header, and box_2d.
+  spans for merged cells, and box_2d. unit: only if printed in that cell or its header; when a header prints
+  its unit in brackets, e.g. "Time (s)", keep the full header text and also set that header cell's unit to "s".
 - If something is unreadable, leave it out and say so in the description. Never fill it in from knowledge.
 - box_2d is [ymin, xmin, ymax, xmax] on a 0-1000 grid relative to this crop."""
 
@@ -121,6 +122,7 @@ class GeminiPdfVision:
         self.max_calls = max_calls
         self.calls: list[VisionCallRecord] = []
         self.errors: list[str] = []  # provider error status/messages (no image or document text)
+        self.skipped_lines = 0  # OCR lines dropped because their box or text failed validation
         if client is None:
             key = api_key or require_secret("GEMINI_API_KEY")
             try:
@@ -196,7 +198,11 @@ class GeminiPdfVision:
             text = _clean(line.get("text") if isinstance(line, dict) else None)
             if not text:
                 continue
-            spans.append(Span(text, crop_box(line.get("box_2d")), method="ocr", review="proposed"))
+            try:
+                spans.append(Span(text, crop_box(line.get("box_2d")), method="ocr", review="proposed"))
+            except Exception:  # one malformed line must not discard the rest of the page
+                self.skipped_lines += 1
+                logger.warning("vision ocr skipped a line with an invalid box or text")
         return tuple(spans)
 
     def inspect(self, crop: CropRef, caption: str, nearby_text: tuple[str, ...], request: SourceRequest) -> FigureCandidate:
