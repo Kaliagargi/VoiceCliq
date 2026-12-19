@@ -1,5 +1,7 @@
 """Source-specific pipelines converge on one versioned lesson."""
 from .sources import extract_pdf
+from .config import PREPARED_ANALYSIS_VERSION, PREPARED_SCHEMA_VERSION
+from .validation import validate_prepared_lesson
 
 
 def attach(record, visuals, source_field, source_id):
@@ -77,11 +79,7 @@ def run(uid, kind, source, provider, stage):
     else:
         raise ValueError("Unsupported source.")
     stage("validate_lesson")
-    lesson = dict(schema_version="2.0", analysis_version="pipeline-1", language="en",
+    lesson = dict(schema_version=PREPARED_SCHEMA_VERSION, analysis_version=PREPARED_ANALYSIS_VERSION, language="en",
                   mode=provider.mode, lesson_id=uid, source_type=kind, **payload)
-    records = items(lesson)
-    ids = {r["id"] for r in records}
-    visuals = {v["id"] for v in lesson["visuals"]}
-    if len(ids) != len(records) or any("visual_id" in r and r["visual_id"] not in visuals for r in records):
-        raise ValueError("Inconsistent lesson references.")
+    validate_prepared_lesson(lesson)
     return lesson
