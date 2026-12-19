@@ -71,6 +71,15 @@ class ReasoningPort(Protocol):
                      context: RequestContext) -> Answer: ...
 
 
+class VoiceReasoningPort(ReasoningPort, Protocol):
+    """Reasoner with pre-capture focus authorization and cancellation reservation."""
+
+    def prepare_focus(self, focus: Focus, context: RequestContext) -> tuple[str, ...]: ...
+
+    def cancel_turn(self, context: RequestContext, session_id: str, turn_id: str,
+                    *, focus: Focus | None = None) -> bool: ...
+
+
 class SpeechRecognitionPort(Protocol):
     """Yield partial/final transcript data for the agreed raw PCM stream."""
 

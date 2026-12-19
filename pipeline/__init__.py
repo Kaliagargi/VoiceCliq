@@ -3,13 +3,16 @@ from os import PathLike
 from collections.abc import Mapping
 from uuid import uuid4
 from .config import LIVE_SCHEMA_VERSION, PipelineConfig
-from .contracts import Answer, Evidence, Focus, PdfLocation, RequestContext, VideoLocation, record_dict, require_integer, require_text, require_text_tuple
+from .contracts import Answer, AudioSpec, Evidence, Focus, PdfLocation, RequestContext, VideoLocation, record_dict, require_integer, require_text, require_text_tuple
 from .errors import AccessDeniedError, ConfigurationError, FeatureUnavailableError, InputValidationError, OutputValidationError
 from .ports import LivePorts, ProgressCallback, SourceRequest
 from .progress import StageReporter
 from .providers import get_provider, Provider
 from .sources import video_id, read_pdf_source
 from .worker import run, run_live, items
+from .voice.contracts import SpeechOutput, TurnHandle, VoiceEvent, VoicePolicy
+from .voice.session import VoiceSessionManager
+from .voice.speech import SpeechPreferences, render_spoken, synthesise
 
 
 class Pipeline:
@@ -23,6 +26,7 @@ class Pipeline:
         self.progress = StageReporter(progress)
         self.context = context
         self.ports = ports
+        self._voice: VoiceSessionManager | None = None
         if self.config.mode == "live":
             if provider is not None or not isinstance(context, RequestContext) or not isinstance(ports, LivePorts):
                 raise ConfigurationError("Live mode requires a RequestContext and LivePorts instead of a prepared provider.")
@@ -113,6 +117,56 @@ class Pipeline:
                         or (item.location.end_ms is not None and item.location.end_ms > focus.location.time_ms)):
                     raise OutputValidationError("Reasoning citation belongs to a future video state.")
         return result
+
+    def _voice_manager(self) -> VoiceSessionManager:
+        """Create the session's voice lifecycle on demand with checked live dependencies."""
+        if self._voice is not None:
+            return self._voice
+        if self.ports is None or self.context is None:
+            raise FeatureUnavailableError("Voice requires an explicit live pipeline.")
+        reasoner = self.ports.reasoning
+        if (self.ports.speech is None or self.ports.evidence is None or reasoner is None
+                or not callable(getattr(reasoner, "prepare_focus", None))
+                or not callable(getattr(reasoner, "cancel_turn", None))):
+            raise FeatureUnavailableError("Voice requires streaming speech, evidence and cancellable reasoning adapters.")
+        self._voice = VoiceSessionManager(self.context, self.config, self.ports.speech, reasoner, self.ask_detailed)
+        return self._voice
+
+    async def open_turn(self, focus: Focus, audio_spec: AudioSpec, session_id: str,
+                        policy: VoicePolicy | None = None) -> TurnHandle:
+        """Start an authorised voice turn with a frozen selection."""
+        return await self._voice_manager().open_turn(focus, audio_spec, session_id, policy)
+
+    async def push_audio(self, turn_id: str, sequence: int, pcm: bytes) -> tuple[VoiceEvent, ...]:
+        """Accept one raw PCM frame and return available notifications."""
+        return await self._voice_manager().push_audio(turn_id, sequence, pcm)
+
+    async def poll_turn_events(self, turn_id: str) -> tuple[VoiceEvent, ...]:
+        """Drain notifications produced asynchronously since the last read."""
+        return await self._voice_manager().poll_events(turn_id)
+
+    async def finish_turn(self, turn_id: str) -> tuple[VoiceEvent, ...]:
+        """Finish recording and return the cached transcript and terminal result."""
+        return await self._voice_manager().finish_turn(turn_id)
+
+    async def cancel_turn(self, turn_id: str, reason: str) -> VoiceEvent:
+        """Invalidate a turn and discard late results."""
+        return await self._voice_manager().cancel_turn(turn_id, reason)
+
+    async def close_voice(self) -> None:
+        """Release the voice session when the caller disconnects."""
+        if self._voice is not None:
+            await self._voice.aclose()
+
+    async def synthesise_answer(self, answer: Answer, voice: str,
+                                preferences: SpeechPreferences = SpeechPreferences()) -> SpeechOutput | None:
+        """Render checked speech and optionally ask the configured synthesis provider."""
+        if self.ports is None or self.context is None:
+            raise FeatureUnavailableError("Speech synthesis requires an explicit live pipeline.")
+        text = render_spoken(answer, preferences)
+        if text is None:
+            return None
+        return await synthesise(text, voice, self.context, self.config, self.ports.synthesis)
 
     @staticmethod
     def _live_focus(lesson: Mapping, item_id: str) -> Focus:
