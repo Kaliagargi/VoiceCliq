@@ -13,7 +13,8 @@ from uuid import uuid4
 
 from ..contracts import Evidence, RequestContext, record_dict, require_text
 from ..errors import InputValidationError
-from .schema import (Alias, BuildHandle, GraphConflictError, GraphError, GraphIntegrityError, GraphNotFoundError,
+from .build import claims_conflict, validate_relation
+from .schema import (Alias, BuildHandle, ClaimEvidence, Edge, GraphConflictError, GraphError, GraphIntegrityError, GraphNotFoundError,
                      GraphRef, Node, ReviewState, RevisionScope, RevisionSpec, canonical_json, location_from_dict,
                      normalize_label, validate_location)
 
@@ -131,6 +132,9 @@ class GraphStore(Protocol):
     def add_alias(self, context: RequestContext, build: BuildHandle, alias: Alias) -> Alias: ...
     def add_evidence(self, context: RequestContext, build: BuildHandle, evidence: Evidence) -> Evidence: ...
     def review_evidence(self, context: RequestContext, build: BuildHandle, evidence_id: str, state: ReviewState, reviewer: str) -> Evidence: ...
+    def add_claim(self, context: RequestContext, build: BuildHandle, edge: Edge) -> Edge: ...
+    def attach_evidence(self, context: RequestContext, build: BuildHandle, edge_id: str, links: tuple[ClaimEvidence, ...]) -> Edge: ...
+    def review_claim(self, context: RequestContext, build: BuildHandle, edge_id: str, state: ReviewState, reviewer: str) -> Edge: ...
 
 
 class SQLiteGraphStore:
@@ -359,3 +363,125 @@ class SQLiteGraphStore:
                        (*scope.key, *scope.key, evidence_id, state, state))
             self._touch(db, scope)
             return revised
+
+    @staticmethod
+    def _edge_from_row(db: sqlite3.Connection, scope: RevisionScope, row: sqlite3.Row) -> Edge:
+        """Rehydrate one persisted relation and all its scoped evidence and conditions."""
+        links = db.execute(f"SELECT evidence_id, role FROM claim_evidence WHERE {_SCOPE_WHERE} AND edge_id=? ORDER BY evidence_id",
+                           (*scope.key, row["edge_id"])).fetchall()
+        conditions = db.execute(f"SELECT condition_id FROM edge_conditions WHERE {_SCOPE_WHERE} AND edge_id=? ORDER BY condition_id",
+                                (*scope.key, row["edge_id"])).fetchall()
+        if row["status"] == "accepted" and not row["reviewer"]:
+            raise GraphIntegrityError("Accepted claim lacks trusted review provenance.")
+        return Edge(scope, row["edge_id"], row["subject_id"], row["predicate"], row["object_id"],
+                    json.loads(row["literal_json"]) if row["literal_json"] is not None else None,
+                    bool(row["polarity"]), tuple(json.loads(row["qualifiers_json"])),
+                    tuple(condition["condition_id"] for condition in conditions),
+                    tuple(ClaimEvidence(link["evidence_id"], link["role"]) for link in links),
+                    row["status"], row["extraction_version"])
+
+    def _edge(self, db: sqlite3.Connection, scope: RevisionScope, edge_id: str) -> Edge:
+        """Load a claim and its source links from one scoped graph."""
+        require_text(edge_id, "claim ID")
+        row = db.execute(f"SELECT * FROM edges WHERE {_SCOPE_WHERE} AND edge_id=?", (*scope.key, edge_id)).fetchone()
+        if row is None:
+            raise GraphNotFoundError("Claim is unavailable in the graph revision.")
+        return self._edge_from_row(db, scope, row)
+
+    def _merge_claim_evidence(self, db: sqlite3.Connection, edge: Edge, links: tuple[ClaimEvidence, ...]) -> bool:
+        """Attach all valid new evidence links atomically and report whether content changed."""
+        if type(links) is not tuple or not links or any(not isinstance(link, ClaimEvidence) for link in links):
+            raise InputValidationError("Expected non-empty typed claim evidence links.")
+        scope = edge.scope
+        existing = {link.evidence_id: link.role for link in edge.evidence}
+        changes = []
+        for link in links:
+            evidence = self._evidence(db, scope, link.evidence_id)
+            if link.evidence_id in existing and existing[link.evidence_id] != link.role:
+                raise GraphConflictError("The same evidence cannot both support and contradict a claim.")
+            if link.evidence_id not in existing:
+                changes.append((link, evidence))
+                existing[link.evidence_id] = link.role
+        for link, evidence in changes:
+            db.execute("INSERT INTO claim_evidence VALUES(?,?,?,?,?,?)", (*scope.key, edge.id, link.evidence_id, link.role))
+            if edge.status == "accepted" and link.role == "contradicts" and evidence.review_state != "rejected":
+                db.execute(f"UPDATE edges SET status='disputed', reviewer=NULL WHERE {_SCOPE_WHERE} AND edge_id=?", (*scope.key, edge.id))
+        return bool(changes)
+
+    def add_claim(self, context: RequestContext, build: BuildHandle, edge: Edge) -> Edge:
+        """Persist a proposed typed claim and merge repeated evidence mentions safely."""
+        with self._transaction(write=True) as db:
+            self._require_build(db, context, build)
+            scope = build.scope
+            if not isinstance(edge, Edge) or edge.scope != scope or edge.status != "proposed":
+                raise GraphIntegrityError("New claims must be proposed and scoped to the build.")
+            subject = self._node(db, scope, edge.subject_id)
+            target = self._node(db, scope, edge.object_id) if edge.object_id is not None else None
+            validate_relation(subject.kind, edge.predicate, target.kind if target else None, edge.literal)
+            for condition_id in edge.condition_ids:
+                if self._node(db, scope, condition_id).kind not in ("condition", "footnote"):
+                    raise GraphIntegrityError("Claim conditions must reference condition or footnote nodes.")
+            if not any(link.role == "supports" for link in edge.evidence):
+                raise GraphIntegrityError("A proposed claim needs at least one supporting evidence reference.")
+            row = db.execute(f"SELECT * FROM edges WHERE {_SCOPE_WHERE} AND edge_id=?", (*scope.key, edge.id)).fetchone()
+            if row is not None:
+                existing = self._edge_from_row(db, scope, row)
+                incoming = replace(edge, qualifiers=tuple(sorted(edge.qualifiers)), condition_ids=tuple(sorted(edge.condition_ids)),
+                                   status=existing.status, evidence=existing.evidence)
+                if incoming != existing:
+                    raise GraphConflictError("Conflicting claim definition for a stable claim ID.")
+                if self._merge_claim_evidence(db, existing, edge.evidence):
+                    self._touch(db, scope)
+                return self._edge(db, scope, edge.id)
+            for link in edge.evidence:
+                self._evidence(db, scope, link.evidence_id)
+            db.execute("INSERT INTO edges VALUES(?,?,?,?,?,?,?,?,?,?,?,?,NULL)",
+                       (*scope.key, edge.id, edge.subject_id, edge.predicate, edge.object_id,
+                        canonical_json(edge.literal) if edge.literal is not None else None, int(edge.polarity),
+                        canonical_json(sorted(edge.qualifiers)), edge.status, edge.extraction_version))
+            db.executemany("INSERT INTO claim_evidence VALUES(?,?,?,?,?,?)",
+                           [(*scope.key, edge.id, link.evidence_id, link.role) for link in edge.evidence])
+            db.executemany("INSERT INTO edge_conditions VALUES(?,?,?,?,?)",
+                           [(*scope.key, edge.id, condition_id) for condition_id in edge.condition_ids])
+            self._touch(db, scope)
+            return self._edge(db, scope, edge.id)
+
+    def attach_evidence(self, context: RequestContext, build: BuildHandle, edge_id: str,
+                        links: tuple[ClaimEvidence, ...]) -> Edge:
+        """Add further source mentions without replacing previous claim evidence."""
+        with self._transaction(write=True) as db:
+            self._require_build(db, context, build)
+            edge = self._edge(db, build.scope, edge_id)
+            if self._merge_claim_evidence(db, edge, links):
+                self._touch(db, build.scope)
+            return self._edge(db, build.scope, edge_id)
+
+    def review_claim(self, context: RequestContext, build: BuildHandle, edge_id: str,
+                     state: ReviewState, reviewer: str) -> Edge:
+        """Review a claim separately, quarantining conflicting accepted facts."""
+        require_text(reviewer, "reviewer")
+        if state not in ("accepted", "disputed", "rejected"):
+            raise InputValidationError("Invalid trusted claim review state.")
+        with self._transaction(write=True) as db:
+            self._require_build(db, context, build)
+            scope = build.scope
+            edge = self._edge(db, scope, edge_id)
+            if state == "accepted":
+                sources = [(link, self._evidence(db, scope, link.evidence_id)) for link in edge.evidence]
+                if not any(link.role == "supports" and evidence.review_state == "accepted" for link, evidence in sources):
+                    raise GraphIntegrityError("Accepted claims require independently accepted supporting evidence.")
+                if any(link.role == "contradicts" and evidence.review_state != "rejected" for link, evidence in sources):
+                    raise GraphIntegrityError("Unresolved contradictory evidence prevents claim acceptance.")
+                rows = db.execute(f"SELECT * FROM edges WHERE {_SCOPE_WHERE} AND subject_id=? AND predicate=? AND status IN ('accepted','disputed') AND edge_id!=?",
+                                  (*scope.key, edge.subject_id, edge.predicate, edge.id)).fetchall()
+                conflicts = [self._edge_from_row(db, scope, row) for row in rows]
+                conflicts = [other for other in conflicts if claims_conflict(edge, other)]
+                if conflicts:
+                    state = "disputed"
+                    for other in conflicts:
+                        if other.status == "accepted":
+                            db.execute(f"UPDATE edges SET status='disputed', reviewer=NULL WHERE {_SCOPE_WHERE} AND edge_id=?", (*scope.key, other.id))
+            db.execute(f"UPDATE edges SET status=?, reviewer=? WHERE {_SCOPE_WHERE} AND edge_id=?",
+                       (state, reviewer, *scope.key, edge_id))
+            self._touch(db, scope)
+            return self._edge(db, scope, edge_id)

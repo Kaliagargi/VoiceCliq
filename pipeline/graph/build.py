@@ -93,3 +93,16 @@ def make_edge(scope: RevisionScope, subject: Node, predicate: str, *, object_nod
     edge_id = stable_id(*scope.key, subject.id, predicate, target, literal, polarity, qualifier_tuple, condition_tuple)
     return Edge(scope, edge_id, subject.id, predicate, target, literal, polarity, qualifier_tuple,
                 condition_tuple, evidence, "proposed", extraction_version)
+
+
+def claims_conflict(left: Edge, right: Edge) -> bool:
+    """Identify contradictory polarity or competing single-valued facts in the same scope."""
+    if (left.scope, left.subject_id, left.predicate, tuple(sorted(left.qualifiers)), tuple(sorted(left.condition_ids))) != (
+            right.scope, right.subject_id, right.predicate, tuple(sorted(right.qualifiers)), tuple(sorted(right.condition_ids))):
+        return False
+    same_object = left.object_id == right.object_id and left.literal == right.literal
+    if type(left.literal) is bool or type(right.literal) is bool:
+        same_object = same_object and type(left.literal) is type(right.literal)
+    if same_object:
+        return left.polarity != right.polarity
+    return left.polarity and right.polarity and relation_rule(left.predicate).single_value
