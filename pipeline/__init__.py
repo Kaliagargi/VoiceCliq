@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from uuid import uuid4
 from .config import PipelineConfig
 from .contracts import RequestContext, require_integer, require_text
-from .errors import ConfigurationError, FeatureUnavailableError, InputValidationError
+from .errors import ConfigurationError, FeatureUnavailableError, InputValidationError, OutputValidationError
 from .ports import LivePorts, ProgressCallback, SourceRequest
 from .progress import StageReporter
 from .providers import get_provider, Provider
@@ -83,12 +83,19 @@ class Pipeline:
         except (KeyError, TypeError, StopIteration) as exc:
             raise InputValidationError("Invalid lesson selection structure.") from exc
 
-    def ask(self, lesson, item_id, question):
+    def ask(self, lesson: Mapping, item_id: str, question: str) -> dict:
+        """Return the legacy answer contract after checking inputs and tutor output."""
+        if not isinstance(question, str):
+            raise InputValidationError("Question must be a string.")
+        if not isinstance(lesson, Mapping):
+            raise InputValidationError("Expected a lesson mapping.")
         if self.ports is not None:
             self.context.require_lesson(lesson.get("lesson_id"), lesson.get("owner_scope"))
             raise FeatureUnavailableError("Live question reasoning is scheduled for Phase 3.")
         item, location = self._resolve(lesson, item_id)
         answer = self.provider.tutor(lesson, item, question)
+        if answer is not None and not isinstance(answer, str):
+            raise OutputValidationError("Prepared tutor must return a string or None.")
         return {"answer": answer, "uncertain": not answer,
                 "citations": [location] if answer else []}
 
