@@ -79,6 +79,7 @@ def timeline(key, provider, stage):
 
 
 def document(data, provider, stage):
+    """Assemble native prepared pages from independently owned provider block data."""
     stage("extract_native_text")
     raw = extract_pdf(data)
     stage("inspect_figures_and_scans")
@@ -88,7 +89,13 @@ def document(data, provider, stage):
         blocks = []
         if page["text"]:
             blocks.append({"id":f"p{n}_text","kind":"text","text":page["text"]})
-        for block in provider.inspect_page(data, page):
+        inspected = provider.inspect_page(data, deepcopy(page))
+        if not isinstance(inspected, list):
+            raise OutputValidationError("Provider page inspection must return a block list.")
+        for candidate in inspected:
+            if not isinstance(candidate, dict) or not isinstance(candidate.get("id"), str) or not candidate["id"].strip():
+                raise OutputValidationError("Provider block requires a stable ID.")
+            block = deepcopy(candidate)
             attach(block, visuals, "source_block_id", block["id"])
             blocks.append(block)
         if not blocks:
