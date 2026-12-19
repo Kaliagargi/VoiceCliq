@@ -25,7 +25,7 @@ from ..validation import validate_live_lesson
 
 Box = tuple[float, float, float, float]
 FULL_PAGE: Box = (0., 0., 1., 1.)
-VERSION = "pdf-layout-2"
+VERSION = "pdf-layout-5"
 MAX_OBJECTS = 10_000
 MAX_RENDER_PIXELS = 4_000_000
 MAX_REGION_CANDIDATES = 128
@@ -535,6 +535,11 @@ def describe_block(region: Region, candidate: FigureCandidate | None = None, acc
     return parse_equation(text,tuple(g for s in region.spans for g in s.glyphs)).spoken if region.kind == "equation" else text
 
 
+def _bracket_unit(text: str) -> str | None:
+    match = re.search(r"\(([^()]{1,24})\)\s*$", text or "")
+    return match.group(1).strip() or None if match else None
+
+
 def _cell_grid(candidate: FigureCandidate) -> tuple:
     return tuple(sorted((c.row, c.column, " ".join(c.text.split())) for c in candidate.cells))
 
@@ -736,10 +741,11 @@ def assemble_document(pages: tuple[tuple[_Block, ...], ...], warnings: tuple[str
                                   "pdfium_native" if method=="native" else review_version)
         return eid
 
-    def relation(subject, predicate, ids, *, target=None, literal=None, reviewed=False):
+    def relation(subject, predicate, ids, *, target=None, literal=None, reviewed=False, conditions=(), qualifiers=()):
         if not ids:
             return
         edge = make_edge(scope,subject,predicate,object_node=target,literal=literal,polarity=True,
+                         condition_ids=tuple(conditions),qualifiers=tuple(qualifiers),
                          evidence=tuple(ClaimEvidence(eid) for eid in ids),extraction_version=VERSION)
         store.add_claim(ctx,build,edge)
         if reviewed:
@@ -811,9 +817,18 @@ def assemble_document(pages: tuple[tuple[_Block, ...], ...], warnings: tuple[str
                     symbol = re.match(r"([A-Za-z][A-Za-z0-9_]*)\(x\)\s*=",text)
                     if symbol:
                         expressions.setdefault(symbol.group(1),[]).append((graph_node,tuple(accepted_ids)))
+                        # The equation is referred to by its symbol ("r") or call form ("r(x)"), not its full text.
+                        store.add_alias(ctx,build,Alias(graph_node.id,symbol.group(1)))
+                        store.add_alias(ctx,build,Alias(graph_node.id,symbol.group(1)+"(x)"))
             if accepted_ids:
                 chunks.append(SearchChunk(block.id,text or description,(),(block.id,),(graph_node.id,),
                                           tuple(accepted_ids)))
+        footnotes = {}
+        for i,block in enumerate(page_blocks):
+            note = " ".join(span.text for span in block.region.spans if span.review=="accepted")
+            lead = re.match(r"\s*([*†‡§]+)\s*(.+)", note) if block.region.kind=="footnote" else None
+            if lead and page_ids[i]:
+                footnotes.setdefault(lead.group(1), (lead.group(2).strip(), page_ids[i]))
         for i,block in enumerate(page_blocks):
             candidate = block.figure
             if not candidate or not block.approved:
@@ -857,11 +872,21 @@ def assemble_document(pages: tuple[tuple[_Block, ...], ...], warnings: tuple[str
                             relation(curve,"HAS_UNIT",curve_ids,target=unit,reviewed=True)
                 components = {}
                 for j,label in enumerate(dict.fromkeys(candidate.labels)):
-                    components[label] = node("diagram_component",f"{block.id}_component_{j}",label,graph_node,block.id,visual_id)
+                    # Diagram boxes often carry a title line plus explanation; learners name the title.
+                    title = label.split("\n")[0].strip() or label
+                    components[label] = node("diagram_component",f"{block.id}_component_{j}",title,graph_node,block.id,visual_id)
+                    flat = " ".join(label.split())
+                    if flat != title:
+                        store.add_alias(ctx,build,Alias(components[label].id,flat))
                     relation(graph_node,"CONTAINS",source_ids,target=components[label],reviewed=True)
                 for source,target in candidate.arrows:
                     relation(components[source],"FLOWS_TO",source_ids,target=components[target],reviewed=True)
             elif graph_node.kind=="table":
+                # A header that prints its unit in brackets ("Height (m)") states that unit even if the reader
+                # left the unit field empty; derive it from the reviewed header text, never from knowledge.
+                candidate = replace(candidate, cells=tuple(
+                    replace(cell, unit=_bracket_unit(cell.text)) if cell.column_header and not cell.unit and _bracket_unit(cell.text)
+                    else cell for cell in candidate.cells))
                 rows,columns = {},{}
                 row_headers={row:cell for cell in candidate.cells if cell.row_header
                              for row in range(cell.row,cell.row+cell.row_span)}
@@ -880,10 +905,17 @@ def assemble_document(pages: tuple[tuple[_Block, ...], ...], warnings: tuple[str
                     if cell.row not in rows:
                         header=row_headers.get(cell.row)
                         rows[cell.row] = node("row",f"{block.id}_row_{cell.row}",header.text if header and header.text else f"Row {cell.row+1}",graph_node)
+                        if header is None and not cell.column_header and cell.text.strip():
+                            # Without explicit row headers, the first column is the row key ("Time 2 s" row).
+                            store.add_alias(ctx,build,Alias(rows[cell.row].id,cell.text.strip()))
                         relation(graph_node,"CONTAINS",(eid,),target=rows[cell.row],reviewed=not conflict)
                     if cell.column not in columns:
                         header=column_headers.get(cell.column)
                         columns[cell.column] = node("column",f"{block.id}_column_{cell.column}",header.text if header and header.text else f"Column {cell.column+1}",graph_node)
+                        if header and header.text:
+                            bare_header = re.sub(r"\s*\([^)]*\)\s*$","",header.text).strip()
+                            if bare_header and bare_header != header.text:
+                                store.add_alias(ctx,build,Alias(columns[cell.column].id,bare_header))  # "Height (m)" -> "Height"
                         relation(graph_node,"CONTAINS",(eid,),target=columns[cell.column],reviewed=not conflict)
                         if header and header.unit:
                             header_id=f"{block.id}_cell_{header.row}_{header.column}"
@@ -902,6 +934,18 @@ def assemble_document(pages: tuple[tuple[_Block, ...], ...], warnings: tuple[str
                         relation(cell_node,"HAS_UNIT",(eid,),target=unit,reviewed=not conflict)
                     if cell.text:
                         value=cell.text
+                        value_ids,conditions,notes=(eid,),(),()
+                        marked=re.fullmatch(r"\s*([+\-−]?\d*\.?\d+)\s*([*†‡§]+)\s*",cell.text)
+                        if marked:
+                            # "0*" is the number 0 qualified by the footnote marked "*" (design §6 QUALIFIES).
+                            value=marked.group(1)
+                            note=footnotes.get(marked.group(2))
+                            if note is not None:
+                                note_text,note_ids=note
+                                condition=node("condition",f"{block.id}_note_{cell.row}_{cell.column}",note_text[:200],cell_node,block.id)
+                                conditions,value_ids=(condition.id,),(eid,)+note_ids
+                            else:
+                                notes=(f"marked {marked.group(2)}; matching footnote not found",)
                         if cell.unit or inherited_unit:
                             try:
                                 numeric=parse_decimal(value)
@@ -909,7 +953,8 @@ def assemble_document(pages: tuple[tuple[_Block, ...], ...], warnings: tuple[str
                                     value=int(numeric) if numeric==numeric.to_integral_value() else float(numeric)
                             except PipelineError:
                                 pass
-                        relation(cell_node,"VALUE",(eid,),literal=value,reviewed=not conflict)
+                        relation(cell_node,"VALUE",value_ids,literal=value,reviewed=not conflict,
+                                 conditions=conditions,qualifiers=notes)
                     if not conflict:
                         chunks.append(SearchChunk(eid,cell.text or "[blank cell]",(),(block.id,),(cell_node.id,),(eid,)))
         for i,j in link_mentions(tuple(b.region for b in page_blocks)):
