@@ -112,7 +112,9 @@ class MathParameter:
 def extract_x(text: str) -> MathParameter:
     """Independently identify explicit x parameters, including ambiguous alternatives."""
     require_text(text, "question")
-    normalized = normalize_label(text).replace("−", "-")
+    # Speech recognisers insert pause commas inside spoken numbers ("at, negative, 2.5"); a comma followed by
+    # a space is punctuation, not a digit separator ("1,000" has no space and is left untouched).
+    normalized = re.sub(r",\s+", " ", normalize_label(text).replace("−", "-"))
     patterns = (
         rf"\bx\s*(?:=|equals?(?:\s+to)?|is(?:\s+equal\s+to)?)\s*({_NUMBER_PHRASE})\b",
         rf"\bat\s+(?:x\s*(?:=|equals?(?:\s+to)?|is(?:\s+equal\s+to)?)?\s*)?({_NUMBER_PHRASE})\b",
@@ -143,7 +145,8 @@ def extract_x(text: str) -> MathParameter:
                         values.append(other)
                 except PlanValidationError:
                     invalid = True
-            if re.match(r"\s*[+*/^]|\s*-\s*\d", rest):
+            # Arithmetic or a thousands separator after the number: do not truncate silently ("1,000" is not 1).
+            if re.match(r"\s*[+*/^]|\s*-\s*\d|,\d", rest):
                 invalid = True
     explicit = matched or bool(re.search(r"\bx\s*(?:=|equals?)|\bat\s+x\b", normalized))
     return MathParameter(tuple(values), explicit, invalid or len(values) > 1)

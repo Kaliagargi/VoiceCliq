@@ -32,5 +32,11 @@ class MathSpeechFormTests(unittest.TestCase):
         self.assertTrue(extract_x("at 1 2").ambiguous)
 
 
+    def test_recogniser_commas(self):
+        # Live voice run 2: Whisper wrote "And at, negative, 2.5."
+        self.assertEqual(extract_x("And at, negative, 2.5.").values, (Decimal("-2.5"),))
+        # A thousands separator is never truncated to its first group.
+        self.assertTrue(extract_x("at 1,000").ambiguous)
+
 if __name__ == "__main__":
     unittest.main()
