@@ -11,11 +11,11 @@ from time import time
 from typing import Iterator, Protocol
 from uuid import uuid4
 
-from ..contracts import Evidence, PdfLocation, RequestContext, record_dict, require_text
+from ..contracts import Evidence, PdfLocation, RequestContext, record_dict, require_text, require_text_tuple
 from ..errors import InputValidationError
 from .build import claims_conflict, validate_relation
 from .integrity import validate_graph as check_graph
-from .schema import (Alias, BuildHandle, ClaimEvidence, Edge, GraphConflictError, GraphError, GraphIntegrityError, GraphManifest, GraphNotFoundError,
+from .schema import (Alias, BuildHandle, ClaimEvidence, DeletionReceipt, Edge, GraphConflictError, GraphError, GraphIntegrityError, GraphManifest, GraphNotFoundError,
                      GraphRef, GraphSnapshot, ManifestItem, Node, ReviewState, RevisionScope, RevisionSpec, SearchChunk, ValidationReport, canonical_json, location_from_dict,
                      normalize_label, validate_location)
 
@@ -142,6 +142,8 @@ class GraphStore(Protocol):
     def snapshot(self, context: RequestContext, ref: GraphRef) -> GraphSnapshot: ...
     def validate_graph(self, context: RequestContext, build: BuildHandle) -> ValidationReport: ...
     def publish_revision(self, context: RequestContext, build: BuildHandle, report: ValidationReport | None = None) -> GraphRef: ...
+    def get_evidence(self, context: RequestContext, ref: GraphRef, evidence_ids: tuple[str, ...]) -> tuple[Evidence, ...]: ...
+    def delete_revision(self, context: RequestContext, ref: GraphRef) -> DeletionReceipt: ...
 
 
 class SQLiteGraphStore:
@@ -635,3 +637,26 @@ class SQLiteGraphStore:
                        (scope.owner_scope, scope.lesson_id))
             db.execute(f"UPDATE revisions SET status='complete', active=1 WHERE {_SCOPE_WHERE}", scope.key)
             return GraphRef(scope)
+
+    def get_evidence(self, context: RequestContext, ref: GraphRef, evidence_ids: tuple[str, ...]) -> tuple[Evidence, ...]:
+        """Read requested source records, including explicit review state, from one published revision."""
+        if not isinstance(ref, GraphRef):
+            raise InputValidationError("Expected a graph reference.")
+        self._authorize(context, ref.scope)
+        require_text_tuple(evidence_ids, "evidence IDs")
+        with self._transaction() as db:
+            if self._revision_row(db, ref.scope)["status"] != "complete":
+                raise GraphNotFoundError("Graph revision has not been published.")
+            return tuple(self._evidence(db, ref.scope, evidence_id) for evidence_id in evidence_ids)
+
+    def delete_revision(self, context: RequestContext, ref: GraphRef) -> DeletionReceipt:
+        """Revoke the revision and cascade all graph/index references in one transaction."""
+        if not isinstance(ref, GraphRef):
+            raise InputValidationError("Expected a graph reference.")
+        self._authorize(context, ref.scope)
+        with self._transaction(write=True) as db:
+            scope = ref.scope
+            rows = db.execute(f"SELECT * FROM evidence WHERE {_SCOPE_WHERE}", scope.key).fetchall()
+            crops = {item.crop_ref for item in (self._evidence_from_row(row) for row in rows) if item.crop_ref is not None}
+            deleted = db.execute(f"DELETE FROM revisions WHERE {_SCOPE_WHERE}", scope.key).rowcount > 0
+            return DeletionReceipt(ref, deleted, tuple(sorted(crops)))
