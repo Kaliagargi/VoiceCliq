@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import logging
 import time
+from hashlib import sha256
 from dataclasses import dataclass
 
 from ..errors import ConfigurationError, OutputValidationError, ProviderError
@@ -134,7 +135,9 @@ class GeminiPdfVision:
     @property
     def version(self) -> str:
         """Provider version recorded on every evidence item this adapter produces."""
-        return f"gemini-vision-1:{self.model}"
+        # Any prompt or schema change must invalidate cached analyses (design §10 failure policy).
+        recipe = json.dumps([OCR_INSTRUCTION, OCR_SCHEMA, FIGURE_INSTRUCTION, FIGURE_SCHEMA], sort_keys=True)
+        return f"gemini-vision-{sha256(recipe.encode()).hexdigest()[:10]}:{self.model}"
 
     def _request(self, kind: str, crop: CropRef, text: str, instruction: str, schema: dict) -> dict:
         if len(self.calls) >= self.max_calls:

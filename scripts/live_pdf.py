@@ -51,26 +51,38 @@ def analyze(paths: list[Path], review_root: Path) -> int:
             queue = FileReviewQueue(review_root)
             lid = lesson_id(path)
             ctx = RequestContext("owner", "pdf-runner", (lid,), "en", f"analyze-{lid}")
-            adapter = LivePdfAnalysis(store, ocr=vision, vision=vision, reviewer=queue,
-                                      provider_version=vision.version, review_version=queue.version)
             access = LiveGraphAccess(store)
-            ai = Pipeline.live(config, ctx, LivePorts(adapter, Mock(), retrieval=access, evidence=access))
             calls_before = len(vision.calls)
             errors_before = len(vision.errors)
             pending_before = {item["key"] for item in queue.pending()}
             started = time.monotonic()
-            try:
-                lesson = ai.pdf(path, lesson_id=lid)
-                error = None
-            except Exception as exc:  # recorded, never hidden
-                lesson, error = None, f"{type(exc).__name__}: {exc}"
+            retried_after_provider_failure = False
+            lesson, error = None, None
+            for retry_tag in ("", "retry-1", "retry-2", "retry-3"):  # deterministic, so a healthy rebuild is found again
+                adapter = LivePdfAnalysis(store, ocr=vision, vision=vision, reviewer=queue, provider_version=vision.version,
+                                          review_version=queue.version, retry_tag=retry_tag)
+                ai = Pipeline.live(config, ctx, LivePorts(adapter, Mock(), retrieval=access, evidence=access))
+                calls_at_attempt = len(vision.calls)
+                try:
+                    lesson, error = ai.pdf(path, lesson_id=lid), None
+                except Exception as exc:  # recorded, never hidden
+                    lesson, error = None, f"{type(exc).__name__}: {exc}"
+                    break
+                reused = len(vision.calls) == calls_at_attempt
+                provider_failed = any("unavailable (" in w for w in lesson.get("warnings") or ())
+                # Never keep serving a revision built while the provider was failing: rebuild once with a retry tag.
+                if not (reused and provider_failed):
+                    break
+                retried_after_provider_failure = True
+            if error:
                 failures += 1
             elapsed = int((time.monotonic() - started) * 1000)
             calls = vision.calls[calls_before:]
             pending = queue.pending()
             record = {
                 "pdf": path.name, "lesson_id": lid, "model": vision.model, "review_version": queue.version,
-                "error": error, "elapsed_ms": elapsed,
+                "error": error, "elapsed_ms": elapsed, "provider_version": vision.version,
+                "rebuilt_after_cached_provider_failure": retried_after_provider_failure,
                 "model_calls": {"ocr": sum(c.kind == "ocr" for c in calls), "figure": sum(c.kind == "figure" for c in calls),
                                 "failed": sum(not c.ok for c in calls),
                                 "latency_ms": [c.latency_ms for c in calls],
