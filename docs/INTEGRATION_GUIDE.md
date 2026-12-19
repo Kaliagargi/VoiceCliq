@@ -31,3 +31,24 @@ def make_live_pipeline(pdf_adapter, video_adapter, owner_scope, session_id, requ
 The application supplies authorised identity and concrete source adapters implementing `analyze_pdf(data, request, progress)` and `analyze_video(video_id, request, progress)`. Both return a typed `Lesson` with compatible scope and metadata and are checked before serialization. The adapter interfaces are ready, and their wiring has been mock-tested in `tests/test_pipeline_live.py`. Concrete real-analysis adapters are scheduled for Phases 5 and 6. Configuration can be loaded explicitly from `PipelineConfig.from_env()` with the `.env.example` key names. Preserve a lesson's returned revision and grant permission for the returned lesson ID in subsequent authorised contexts. Catch `PipelineError` subclasses for recoverable input/configuration/output/provider failures; filesystem access may raise `OSError`.
 
 Future application integration will freeze the selected `Focus` before audio capture and use `open_turn`, `push_audio`, `finish_turn`, and `cancel_turn`. The UI owns M/Escape handling, device permission, PCM conversion and playback. The Python side will validate sequences and handle final-only question dispatch, cancellation and late events. `AudioSpec` currently validates 16 kHz mono signed PCM with 100 ms, 3200-byte frames. Typed questions will call `ask_detailed` with the same frozen focus. Events should carry session, turn, sequence and selection epoch. Voice operations and live reasoning/practice are pending their phases. See [data contracts](DATA_CONTRACTS.md) and [testing](TESTING.md) for actual Phase 1 records and executable checks.
+
+## Phase 2 scoped graph integration
+
+```python
+from pipeline.contracts import Focus, PdfLocation, RequestContext
+from pipeline.graph.fixtures import build_prepared_worksheet
+from pipeline.graph.search import GraphRetriever
+from pipeline.graph.store import SQLiteGraphStore
+
+ctx = RequestContext("owner", "session", ("worksheet",), "en", "request")
+store = SQLiteGraphStore()
+try:
+    ref = build_prepared_worksheet(store, ctx, "worksheet")
+    focus = Focus("worksheet", ref.scope.revision, "p1_curve_5", PdfLocation(1, "p1_curve_5"), 0, "curve_5", 3)
+    bundle = GraphRetriever(store).retrieve(ctx, ref, "solid curve and dashed curve", focus)
+    print([e.raw_text for e in bundle.graph.evidence if e.id.startswith("equation_")])
+finally:
+    store.close()
+```
+
+This is deterministic prepared graph retrieval. For persistent local use, select a private filesystem database path and inject `SQLiteGraphStore(path)`. The caller supplies a `RequestContext` authorising the lesson for graph build and any later read. The graph store publishes a `GraphRef`; keep that exact revision in Focus. `GraphRetriever` returns candidates and evidence for reasoning. A live source adapter can use `LiveGraphAccess(store)` for the `retrieval` and `evidence` fields of `LivePorts`, enabling `Pipeline.get_evidence(lesson_id, revision, (evidence_id, ...))`. `LiveGraphAccess` refuses prepared graph revisions. Actual live source processing and symbolic answer generation remain future phases. See the [Phase 2 report](implementation/phase_02_knowledge_graph.md) for the function contracts and limitations.

@@ -27,6 +27,22 @@
 | AudioSpec | pcm_s16le, mono, 16 kHz, 100 ms frames (3,200 bytes) |
 | TurnMemory | session/lesson/revision, resolved entities/operation, last_x, expiration; verified successful semantics only |
 
-Validated immutable dataclasses are in `pipeline/contracts.py`. `record_dict` returns a JSON-ready dictionary, while `Lesson.to_dict()` emits schema `2.1`, mode `live`, and a source-specific payload. Tests exercise JSON encode/decode and invalid shapes. Use typed nested objects when constructing records; a generic JSON-to-record decoder is not provided yet. `PdfLocation` and `VideoLocation` enforce mutually exclusive source shapes. The manifest includes `owner_scope`, consecutive PDF pages or ordered video moments with duration, and a coverage value from 0 to 1. `Visual` and `Claim` evidence IDs are structurally validated; graph-level existence and independent acceptance checks follow in Phase 2. Live provider verification remains pending. The prepared runtime examples are unchanged.
+Validated immutable dataclasses are in `pipeline/contracts.py`. `record_dict` returns a JSON-ready dictionary, while `Lesson.to_dict()` emits schema `2.1`, mode `live`, and a source-specific payload. Typed nested objects are used when constructing records; the graph's location decoder validates mutually exclusive source locations. The live lesson manifest includes scope, source-specific locations and normalized coverage. Graph-level evidence existence and independent review checks are implemented in Phase 2; prepared runtime examples are unchanged. Live provider source analysis remains pending.
 
 `PipelineConfig` validates positive limits, mode and model/analysis IDs. `SourceRequest` carries the configuration, caller identity and newly generated lesson ID. The live manifest must match owner, language, lesson ID, source and analysis version. Subsequent authorised reads require the lesson ID in the caller's `allowed_lesson_ids`. See the [function and contract catalogue](implementation/phase_01_core_architecture.md#e-inputoutput-contracts) for examples and current restrictions.
+
+## Phase 2 graph contracts
+
+| Record | Important fields and invariants |
+|---|---|
+| RevisionScope / GraphRef | Composite owner_scope, lesson_id, revision; GraphRef points to the pinned completed revision for reads |
+| RevisionSpec / BuildHandle | SHA-256 source digest, source kind/bounds, mode, language and version tuple; build scope + token + reuse flag |
+| Node / Alias | Stable ID from scope, kind, parent and local anchor; canonical attributes JSON, optional navigation and visual anchors; alias is separate from identity |
+| Edge / ClaimEvidence | Subject, predicate, exactly one node or typed literal target, polarity, qualifiers, condition IDs, extraction version and proposed/accepted/disputed/rejected state; support/contradict links |
+| Evidence | Existing typed source location, pinned revision, method/model, original raw text or opaque `crop:<id>`, trusted review state |
+| GraphManifest / SearchChunk | Ordered typed items, coverage and warnings; intact source group text, heading path and scoped node/item/evidence IDs |
+| GraphSnapshot / ValidationReport | Consistent scoped records, spec, generation; errors block transactional publication and warnings remain explicit |
+| RetrievalConstraints / EvidenceBundle | Allowed predicates and default depth 2/40 nodes/80 claims/160 evidence/8 chunks; ranked anchors, chunks, reviewed support, rejected claim reasons and warnings |
+| DeletionReceipt | Scoped ref, deleted flag, opaque crop refs for future external storage cleanup |
+
+`Pipeline.get_evidence(lesson_id, revision, evidence_ids)` returns an ordered tuple of typed Evidence for an explicitly configured live graph. `GraphRetriever.retrieve` returns the full scoped evidence bundle for Phase 3 reasoning. Prepared graph mode is accessible through the deterministic fixture and direct graph store, while `LiveGraphAccess` rejects prepared revisions. See [Phase 2 contract example](implementation/phase_02_knowledge_graph.md#e-inputoutput-contracts).

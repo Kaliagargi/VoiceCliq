@@ -26,3 +26,18 @@ Provider candidates in the design (Textract, Bedrock, Gemini, Transcribe, Polly)
 | Preserve compatibility of optional navigation fields | Schema 2.1 omits unresolved optional visual fields instead of emitting null visual references. |
 
 No additional package or model was downloaded in Phase 1. Concrete model IDs, provider credentials, deadline enforcement, licensing, cost and retention are adapter-selection responsibilities for later implementation phases.
+
+## Phase 2 decisions
+
+| Decision | Rationale and integration follow-up |
+|---|---|
+| Scoped SQLite composite keys and FK constraints | Local transaction safety, isolation, replaceable GraphStore interface; future alternate stores can implement the same protocol. |
+| Cache by complete source and version fingerprint | Reuse only completed content. Store active predecessor and generation to reject stale reports/builds; old pinned revisions remain readable. |
+| Separate evidence insert and review | Candidate extraction cannot approve its own evidence. Claim review depends on accepted source support and contradictory facts are quarantined. |
+| Stable scoped ID and independent aliases | Preserve symbol meaning within parent/source revision and treat plausible candidate ties as ambiguous. |
+| Manifest and intact search groups published together | Keep source row/header/condition context. Scope validation and atomic index/graph activation prevent partial retrieval. |
+| Scoped lexical ranking and bounded traversal | No embedding/GPU package required. Benchmark large revision scans and FTS before introducing semantic retrieval. |
+| Opaque crop references and transactional deletion receipt | Prevent arbitrary file-path access. Physical crop storage and cleanup are responsibilities of the future source artifact adapter. |
+| Prepared fixture review provenance | Real worksheet logical anchors without measured geometry; explicit prepared mode rejected by live graph access. |
+
+No external dependencies were added. A persistent incomplete build requires an explicit failure transition; crash-lease recovery and persistent conversational turn state are later work.

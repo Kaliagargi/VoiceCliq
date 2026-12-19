@@ -1,6 +1,6 @@
 # Function registry
 
-Phase 1 registry updated after local implementation. `IMPLEMENTED` describes working deterministic or local functions, `MOCK_TESTED` identifies interfaces exercised with local test adapters, and `NOT_STARTED` describes future implementation. The commit column identifies the latest relevant local change or the audited baseline. No external AI provider has been verified.
+Phase 2 registry updated after local implementation. `IMPLEMENTED` describes working deterministic or local functions, `MOCK_TESTED` identifies interfaces exercised with local test adapters, and `NOT_STARTED` describes future implementation. The commit column identifies the latest relevant local change or the audited baseline. No external AI provider has been verified.
 
 | Function | Module | Phase | Status | Input → output | Dependencies | Tests / planned test | Commit | Live verification |
 |---|---|---|---|---|---|---|---|---|
@@ -26,17 +26,17 @@ Phase 1 registry updated after local implementation. `IMPLEMENTED` describes wor
 | `run` | `pipeline.worker` | 1/2 | IMPLEMENTED | ID/source/provider/stage → lesson | document, timeline, items | test_output_validation, test_contracts | ec53612 | prepared only |
 | `main` | `pipeline.__main__` | 9 | IMPLEMENTED | CLI args → JSON/exit | argparse, Pipeline | manual smoke; CLI tests needed | afdf130 | prepared only |
 | `Pipeline.live` | `pipeline` | 1 | MOCK_TESTED | config/context/ports → Pipeline | typed records and ports | test_pipeline_live, test_ports | a159a86 | mock live; real pending |
-| `get_evidence` | `pipeline` | 2 | NOT_STARTED | revision and IDs → authorised evidence | GraphStore, RequestContext | cross-owner/revision denial | — | pending |
-| `begin_revision` | `pipeline.graph.store` | 2 | NOT_STARTED | context/digest/config → build | SQLite revision keys | reuse complete builds, failed rebuild | — | pending |
-| `mint_node` | `pipeline.graph.build` | 2 | NOT_STARTED | scope/kind/anchor/attributes → node | node schema | deterministic IDs, scoped aliases | — | pending |
-| `add_claim` | `pipeline.graph.build` | 2 | NOT_STARTED | subject/predicate/object/evidence → claim | graph schema, evidence | invalid pair, missing evidence | — | pending |
-| `validate_graph` | `pipeline.graph.build` | 2 | NOT_STARTED | build → validation report | typed claims, evidence | dangling refs, disputed signs and conditions | — | pending |
-| `index_chunks` | `pipeline.graph.search` | 2 | NOT_STARTED | build/blocks → index | graph, SQLite | headers/rows and qualifier coverage | — | pending |
-| `publish_revision` | `pipeline.graph.store` | 2 | NOT_STARTED | build/report → graph ref | transaction, validation | rollback, concurrent publication | — | pending |
-| `anchor_candidates` | `pipeline.graph.search` | 2 | NOT_STARTED | focus/mention → ranked nodes | scoped aliases | ties, swapped styles | — | pending |
-| `traverse` | `pipeline.graph.search` | 2 | NOT_STARTED | ref/seeds/edge types/limits → subgraph | graph | cycle, bounds, qualifiers | — | pending |
-| `retrieve` | `pipeline.graph.search` | 2/7 | NOT_STARTED | ref/query/focus/constraints → evidence | index, traversal | disputed evidence and owner isolation | — | pending |
-| `delete_revision` | `pipeline.graph.store` | 2 | NOT_STARTED | context/ref → receipt | storage, indexes | revocation and scoped deletion | — | pending |
+| `Pipeline.get_evidence` | `pipeline` | 2 | MOCK_TESTED | lesson/revision/evidence IDs → ordered Evidence tuple | EvidenceAccessPort, RequestContext | test_graph_access | 3a60f63 | local synthetic graph; live provider pending |
+| `SQLiteGraphStore.begin_revision` | `pipeline.graph.store` | 2 | IMPLEMENTED | context, lesson ID, RevisionSpec → BuildHandle | SQLite, version fingerprint | test_graph_store, test_graph_publication | e3e40c2 | local SQLite |
+| `mint_node` | `pipeline.graph.build` | 2 | IMPLEMENTED | scope, kind, anchor, attrs → Node | schema.stable_id | test_graph_build, test_graph_nodes | 3a1021e | deterministic |
+| `SQLiteGraphStore.add_claim` | `pipeline.graph.store` | 2 | IMPLEMENTED | context, build, proposed Edge → Edge | typed rules, scoped evidence | test_graph_claims | 566f81c | local SQLite |
+| `SQLiteGraphStore.validate_graph` | `pipeline.graph.store` | 2 | IMPLEMENTED | context, build → ValidationReport | integrity.validate_graph | test_graph_integrity, test_graph_publication | 72cc376 | deterministic/local SQLite |
+| `SQLiteGraphStore.index_chunks` | `pipeline.graph.store` | 2 | IMPLEMENTED | context, build, grouped chunks → None | manifest and scoped refs | test_graph_index | 0f5b17f | local SQLite |
+| `SQLiteGraphStore.publish_revision` | `pipeline.graph.store` | 2 | IMPLEMENTED | context, build, report → GraphRef | graph validation, SQLite transaction | test_graph_publication | 4cefa79 | local SQLite |
+| `anchor_candidates` | `pipeline.graph.search` | 2 | IMPLEMENTED | snapshot, focus, mention → AnchorResult | scope, aliases, selected item | test_graph_search | 2017cda | prepared and synthetic |
+| `traverse` | `pipeline.graph.search` | 2 | IMPLEMENTED | snapshot, seeds, constraints/direction → TraversalResult | accepted edges and evidence | test_graph_search | 2017cda | prepared and synthetic |
+| `retrieve` | `pipeline.graph.search` | 2 | IMPLEMENTED | snapshot, query, focus, limits → EvidenceBundle | lexical scoring and traversal | test_graph_search | 2017cda | prepared and synthetic |
+| `SQLiteGraphStore.delete_revision` | `pipeline.graph.store` | 2 | IMPLEMENTED | context, ref → DeletionReceipt | scoped SQLite cascades | test_graph_reads | b7b6ed2 | local SQLite |
 | `ask_detailed` | `pipeline` | 3 | NOT_STARTED | focus/text/session/turn → Answer | reasoning, evidence, memory | idempotent turns, two citations | — | pending |
 | `parse_intent` | `pipeline.reasoning.intent` | 3 | NOT_STARTED | text/glossary/memory → candidates | intent port/schema | malformed JSON, unsupported request | — | pending |
 | `resolve_entities` | `pipeline.reasoning.intent` | 3 | NOT_STARTED | intent/focus/graph → bound intent | anchors | x=0, swapped labels, ambiguity | — | pending |
@@ -127,7 +127,7 @@ Additional Phase 1 functions are catalogued below. Phase 8 evaluation tooling wi
 | `PdfAnalysisPort.analyze_pdf` | ports | 5 | MOCK_TESTED | bounded PDF bytes/request/progress → Lesson | injected adapter | test_live_worker, test_pipeline_live | c70a5bf | concrete pending |
 | `VideoAnalysisPort.analyze_video` | ports | 6 | MOCK_TESTED | canonical ID/request/progress → Lesson | injected adapter | test_live_worker, test_pipeline_live | c70a5bf | concrete pending |
 | `VisualAnalysisPort.inspect_visual` | ports | 5 | NOT_STARTED | crop/context/config → evidence | injected vision port | interface declared, actual provider pending | c70a5bf | pending |
-| `RetrievalPort.retrieve` | ports | 2 | NOT_STARTED | focus/query/context → evidence | injected retrieval port | test_ports wiring only | c70a5bf | pending |
+| `RetrievalPort.retrieve` | `pipeline.ports` | 2 | MOCK_TESTED | focus, query, context → accepted Evidence tuple | LiveGraphAccess | test_graph_access, test_ports | 3a60f63 | local synthetic graph; real provider pending |
 | `IntentPort.parse_intent` | ports | 3 | NOT_STARTED | text/glossary/memory/context/config → candidates | injected intent port | interface declared, actual provider pending | c70a5bf | pending |
 | `SpeechRecognitionPort.transcribe_stream` | ports | 4 | NOT_STARTED | PCM frames/spec/glossary/context/config → events | injected ASR | interface declared, actual provider pending | c70a5bf | pending |
 | `SpeechSynthesisPort.synthesise` | ports | 4 | NOT_STARTED | spoken text/voice/context/config → audio | injected TTS | interface declared, actual provider pending | c70a5bf | pending |
@@ -139,3 +139,82 @@ Additional Phase 1 functions are catalogued below. Phase 8 evaluation tooling wi
 | `run_live` | worker | 1 | MOCK_TESTED | canonical source/request/ports/stage → 2.1 lesson dict | live adapters and validation | test_live_worker | e3721c0 | real pending |
 
 See [Phase 1 function catalogue](implementation/phase_01_core_architecture.md#d-function-implementation-catalogue) for individual processing algorithms, examples, error conditions and performance considerations.
+
+## Additional Phase 2 concrete functions
+
+| Function | Module | Phase | Status | Input → output | Dependencies | Tests | Commit | Live verification |
+|---|---|---|---|---|---|---|---|---|
+| `LiveGraphAccess.__init__` | `pipeline.graph.access` | 2 | MOCK_TESTED | store → None | GraphStore, RequestContext | test_graph_access | 3a60f63 | local synthetic graph; real pending |
+| `LiveGraphAccess._live_snapshot` | `pipeline.graph.access` | 2 | MOCK_TESTED | context, lesson_id, revision → GraphSnapshot | GraphStore, RequestContext | test_graph_access | 3a60f63 | local synthetic graph; real pending |
+| `LiveGraphAccess.get_evidence` | `pipeline.graph.access` | 2 | MOCK_TESTED | lesson_id, revision, evidence_ids, context → tuple[Evidence, ...] | GraphStore, RequestContext | test_graph_access | 3a60f63 | local synthetic graph; real pending |
+| `LiveGraphAccess.retrieve` | `pipeline.graph.access` | 2 | MOCK_TESTED | focus, query, context → tuple[Evidence, ...] | GraphStore, RequestContext | test_graph_access | 3a60f63 | local synthetic graph; real pending |
+| `relation_rule` | `pipeline.graph.build` | 2 | IMPLEMENTED | predicate → RelationRule | scoped graph records | test_graph_build | 3a1021e | deterministic |
+| `validate_relation` | `pipeline.graph.build` | 2 | IMPLEMENTED | subject_kind, predicate, object_kind, literal → None | scoped graph records | test_graph_build | 3a1021e | deterministic |
+| `make_edge` | `pipeline.graph.build` | 2 | IMPLEMENTED | scope, subject, predicate, object_node, literal, polarity, qualifiers, condition_ids, evidence, extraction_version → Edge | scoped graph records | test_graph_build | 3a1021e | deterministic |
+| `claims_conflict` | `pipeline.graph.build` | 2 | IMPLEMENTED | left, right → bool | scoped graph records | test_graph_claims | 566f81c | deterministic |
+| `manifest_from_lesson` | `pipeline.graph.build` | 2 | IMPLEMENTED | lesson, coverage, warnings → GraphManifest | scoped graph records | test_graph_index | 0f5b17f | deterministic |
+| `build_prepared_worksheet` | `pipeline.graph.fixtures` | 2 | IMPLEMENTED | store, context, lesson_id → GraphRef | prepared PDF, graph store | test_graph_fixture, test_graph_search | 41edb98 | prepared fixture |
+| `has_cycle` | `pipeline.graph.integrity` | 2 | IMPLEMENTED | arcs → bool | GraphSnapshot, predicate rules | test_graph_integrity, test_graph_publication | 684395b | deterministic |
+| `_applies_to` | `pipeline.graph.integrity` | 2 | IMPLEMENTED | relation, fact → bool | GraphSnapshot, predicate rules | test_graph_integrity, test_graph_publication | 30860b1 | deterministic |
+| `validate_graph` | `pipeline.graph.integrity` | 2 | IMPLEMENTED | snapshot → ValidationReport | GraphSnapshot, predicate rules | test_graph_integrity, test_graph_publication | 30860b1 | deterministic |
+| `canonical_json` | `pipeline.graph.schema` | 2 | IMPLEMENTED | value → str | stdlib, typed core records | test_graph_schema | a3b4a38 | deterministic |
+| `stable_id` | `pipeline.graph.schema` | 2 | IMPLEMENTED | record state → str | stdlib, typed core records | test_graph_schema | a3b4a38 | deterministic |
+| `normalize_label` | `pipeline.graph.schema` | 2 | IMPLEMENTED | value → str | stdlib, typed core records | test_graph_schema | a3b4a38 | deterministic |
+| `location_from_dict` | `pipeline.graph.schema` | 2 | IMPLEMENTED | value → Location | stdlib, typed core records | test_graph_evidence | 78324af | deterministic |
+| `RevisionScope.__post_init__` | `pipeline.graph.schema` | 2 | IMPLEMENTED | record state → None | stdlib, typed core records | test_graph_schema | a3b4a38 | deterministic |
+| `RevisionScope.key` | `pipeline.graph.schema` | 2 | IMPLEMENTED | record state → tuple[str, str, str] | stdlib, typed core records | test_graph_schema | a3b4a38 | deterministic |
+| `RevisionSpec.__post_init__` | `pipeline.graph.schema` | 2 | IMPLEMENTED | record state → None | stdlib, typed core records | test_graph_schema | a3b4a38 | deterministic |
+| `RevisionSpec.fingerprint` | `pipeline.graph.schema` | 2 | IMPLEMENTED | record state → str | stdlib, typed core records | test_graph_schema | a3b4a38 | deterministic |
+| `validate_location` | `pipeline.graph.schema` | 2 | IMPLEMENTED | spec, location → None | stdlib, typed core records | test_graph_evidence | 78324af | deterministic |
+| `GraphRef.__post_init__` | `pipeline.graph.schema` | 2 | IMPLEMENTED | record state → None | stdlib, typed core records | test_graph_schema | a3b4a38 | deterministic |
+| `BuildHandle.__post_init__` | `pipeline.graph.schema` | 2 | IMPLEMENTED | record state → None | stdlib, typed core records | test_graph_schema | a3b4a38 | deterministic |
+| `Node.__post_init__` | `pipeline.graph.schema` | 2 | IMPLEMENTED | record state → None | stdlib, typed core records | test_graph_schema | 3a1021e | deterministic |
+| `Node.attributes` | `pipeline.graph.schema` | 2 | IMPLEMENTED | record state → dict | stdlib, typed core records | test_graph_schema | a3b4a38 | deterministic |
+| `Alias.__post_init__` | `pipeline.graph.schema` | 2 | IMPLEMENTED | record state → None | stdlib, typed core records | test_graph_schema | a3b4a38 | deterministic |
+| `ClaimEvidence.__post_init__` | `pipeline.graph.schema` | 2 | IMPLEMENTED | record state → None | stdlib, typed core records | test_graph_schema | a3b4a38 | deterministic |
+| `Edge.__post_init__` | `pipeline.graph.schema` | 2 | IMPLEMENTED | record state → None | stdlib, typed core records | test_graph_schema | a3b4a38 | deterministic |
+| `ManifestItem.__post_init__` | `pipeline.graph.schema` | 2 | IMPLEMENTED | record state → None | stdlib, typed core records | test_graph_schema | a3b4a38 | deterministic |
+| `GraphManifest.__post_init__` | `pipeline.graph.schema` | 2 | IMPLEMENTED | record state → None | stdlib, typed core records | test_graph_schema | a3b4a38 | deterministic |
+| `SearchChunk.__post_init__` | `pipeline.graph.schema` | 2 | IMPLEMENTED | record state → None | stdlib, typed core records | test_graph_schema | a3b4a38 | deterministic |
+| `ValidationReport.valid` | `pipeline.graph.schema` | 2 | IMPLEMENTED | record state → bool | stdlib, typed core records | test_graph_schema | a3b4a38 | deterministic |
+| `RetrievalConstraints.__post_init__` | `pipeline.graph.search` | 2 | IMPLEMENTED | record state → None | scoped snapshot, aliases, evidence | test_graph_search | 2017cda | prepared and synthetic |
+| `validate_focus` | `pipeline.graph.search` | 2 | IMPLEMENTED | snapshot, focus → None | scoped snapshot, aliases, evidence | test_graph_search | 2017cda | prepared and synthetic |
+| `evidence_available` | `pipeline.graph.search` | 2 | IMPLEMENTED | evidence, max_time_ms → bool | scoped snapshot, aliases, evidence | test_graph_search | 2017cda | prepared and synthetic |
+| `visible_node_ids` | `pipeline.graph.search` | 2 | IMPLEMENTED | snapshot, max_time_ms → set[str] | scoped snapshot, aliases, evidence | test_graph_search | 2017cda | prepared and synthetic |
+| `_tokens` | `pipeline.graph.search` | 2 | IMPLEMENTED | text → set[str] | scoped snapshot, aliases, evidence | test_graph_search | 2017cda | prepared and synthetic |
+| `GraphRetriever.__init__` | `pipeline.graph.search` | 2 | IMPLEMENTED | store → None | scoped snapshot, aliases, evidence | test_graph_search | 2017cda | prepared and synthetic |
+| `GraphRetriever.anchor_candidates` | `pipeline.graph.search` | 2 | IMPLEMENTED | context, ref, focus, mention → AnchorResult | scoped snapshot, aliases, evidence | test_graph_search | 2017cda | prepared and synthetic |
+| `GraphRetriever.traverse` | `pipeline.graph.search` | 2 | IMPLEMENTED | context, ref, seeds, constraints, direction → TraversalResult | scoped snapshot, aliases, evidence | test_graph_search | 2017cda | prepared and synthetic |
+| `GraphRetriever.retrieve` | `pipeline.graph.search` | 2 | IMPLEMENTED | context, ref, query, focus, constraints → EvidenceBundle | scoped snapshot, aliases, evidence | test_graph_search | 2017cda | prepared and synthetic |
+| `SQLiteGraphStore.__init__` | `pipeline.graph.store` | 2 | IMPLEMENTED | database → None | SQLite, scoped graph records | test_graph_store, test_graph_publication | e3e40c2 | local SQLite |
+| `SQLiteGraphStore.close` | `pipeline.graph.store` | 2 | IMPLEMENTED | record state → None | SQLite, scoped graph records | test_graph_store, test_graph_publication | e3e40c2 | local SQLite |
+| `SQLiteGraphStore._transaction` | `pipeline.graph.store` | 2 | IMPLEMENTED | write → Iterator[sqlite3.Connection] | SQLite, scoped graph records | test_graph_store, test_graph_publication | e3e40c2 | local SQLite |
+| `SQLiteGraphStore._authorize` | `pipeline.graph.store` | 2 | IMPLEMENTED | context, scope → None | SQLite, scoped graph records | test_graph_store, test_graph_publication | e3e40c2 | local SQLite |
+| `SQLiteGraphStore._revision_row` | `pipeline.graph.store` | 2 | IMPLEMENTED | db, scope → sqlite3.Row | SQLite, scoped graph records | test_graph_store, test_graph_publication | e3e40c2 | local SQLite |
+| `SQLiteGraphStore._require_build` | `pipeline.graph.store` | 2 | IMPLEMENTED | db, context, build → sqlite3.Row | SQLite, scoped graph records | test_graph_store, test_graph_publication | e3e40c2 | local SQLite |
+| `SQLiteGraphStore._touch` | `pipeline.graph.store` | 2 | IMPLEMENTED | db, scope → None | SQLite, scoped graph records | test_graph_store, test_graph_publication | e3e40c2 | local SQLite |
+| `SQLiteGraphStore.active_ref` | `pipeline.graph.store` | 2 | IMPLEMENTED | context, lesson_id → GraphRef or None | SQLite, scoped graph records | test_graph_store, test_graph_publication | e3e40c2 | local SQLite |
+| `SQLiteGraphStore.fail_revision` | `pipeline.graph.store` | 2 | IMPLEMENTED | context, build → None | SQLite, scoped graph records | test_graph_store, test_graph_publication | e3e40c2 | local SQLite |
+| `SQLiteGraphStore._node_from_row` | `pipeline.graph.store` | 2 | IMPLEMENTED | scope, row → Node | SQLite, scoped graph records | test_graph_nodes | acf4156 | local SQLite |
+| `SQLiteGraphStore._node` | `pipeline.graph.store` | 2 | IMPLEMENTED | db, scope, node_id → Node | SQLite, scoped graph records | test_graph_nodes | acf4156 | local SQLite |
+| `SQLiteGraphStore.add_node` | `pipeline.graph.store` | 2 | IMPLEMENTED | context, build, node → Node | SQLite, scoped graph records | test_graph_nodes | acf4156 | local SQLite |
+| `SQLiteGraphStore.add_alias` | `pipeline.graph.store` | 2 | IMPLEMENTED | context, build, alias → Alias | SQLite, scoped graph records | test_graph_nodes | acf4156 | local SQLite |
+| `SQLiteGraphStore._evidence_from_row` | `pipeline.graph.store` | 2 | IMPLEMENTED | row → Evidence | SQLite, scoped graph records | test_graph_evidence, test_graph_claims | 78324af | local SQLite |
+| `SQLiteGraphStore._evidence` | `pipeline.graph.store` | 2 | IMPLEMENTED | db, scope, evidence_id → Evidence | SQLite, scoped graph records | test_graph_evidence, test_graph_claims | 78324af | local SQLite |
+| `SQLiteGraphStore.add_evidence` | `pipeline.graph.store` | 2 | IMPLEMENTED | context, build, evidence → Evidence | SQLite, scoped graph records | test_graph_evidence, test_graph_claims | 78324af | local SQLite |
+| `SQLiteGraphStore.review_evidence` | `pipeline.graph.store` | 2 | IMPLEMENTED | context, build, evidence_id, state, reviewer → Evidence | SQLite, scoped graph records | test_graph_evidence, test_graph_claims | 78324af | local SQLite |
+| `SQLiteGraphStore._edge_from_row` | `pipeline.graph.store` | 2 | IMPLEMENTED | db, scope, row → Edge | SQLite, scoped graph records | test_graph_claims | 566f81c | local SQLite |
+| `SQLiteGraphStore._edge` | `pipeline.graph.store` | 2 | IMPLEMENTED | db, scope, edge_id → Edge | SQLite, scoped graph records | test_graph_claims | 566f81c | local SQLite |
+| `SQLiteGraphStore._merge_claim_evidence` | `pipeline.graph.store` | 2 | IMPLEMENTED | db, edge, links → bool | SQLite, scoped graph records | test_graph_claims | 566f81c | local SQLite |
+| `SQLiteGraphStore.attach_evidence` | `pipeline.graph.store` | 2 | IMPLEMENTED | context, build, edge_id, links → Edge | SQLite, scoped graph records | test_graph_claims | 566f81c | local SQLite |
+| `SQLiteGraphStore.review_claim` | `pipeline.graph.store` | 2 | IMPLEMENTED | context, build, edge_id, state, reviewer → Edge | SQLite, scoped graph records | test_graph_claims | 566f81c | local SQLite |
+| `SQLiteGraphStore._manifest_from_row` | `pipeline.graph.store` | 2 | IMPLEMENTED | row → GraphManifest or None | SQLite, scoped graph records | test_graph_index | 0f5b17f | local SQLite |
+| `SQLiteGraphStore.set_manifest` | `pipeline.graph.store` | 2 | IMPLEMENTED | context, build, manifest → None | SQLite, scoped graph records | test_graph_index, test_graph_publication | 4cefa79 | local SQLite |
+| `SQLiteGraphStore._chunk_from_row` | `pipeline.graph.store` | 2 | IMPLEMENTED | db, scope, row → SearchChunk | SQLite, scoped graph records | test_graph_index | 0f5b17f | local SQLite |
+| `SQLiteGraphStore._snapshot` | `pipeline.graph.store` | 2 | IMPLEMENTED | db, scope, row → GraphSnapshot | SQLite, scoped graph records | test_graph_integrity, test_graph_fixture | 684395b | local SQLite |
+| `SQLiteGraphStore.inspect_build` | `pipeline.graph.store` | 2 | IMPLEMENTED | context, build → GraphSnapshot | SQLite, scoped graph records | test_graph_integrity, test_graph_fixture | 684395b | local SQLite |
+| `SQLiteGraphStore.snapshot` | `pipeline.graph.store` | 2 | IMPLEMENTED | context, ref → GraphSnapshot | SQLite, scoped graph records | test_graph_integrity, test_graph_fixture | 684395b | local SQLite |
+| `SQLiteGraphStore.get_evidence` | `pipeline.graph.store` | 2 | IMPLEMENTED | context, ref, evidence_ids → tuple[Evidence, ...] | SQLite, scoped graph records | test_graph_reads | b7b6ed2 | local SQLite |
+| `EvidenceAccessPort.get_evidence` | `pipeline.ports` | 2 | MOCK_TESTED | lesson/revision/IDs/context → Evidence tuple | LiveGraphAccess | test_graph_access | 3a60f63 | local synthetic graph |
+
+The detailed [Phase 2 function catalogue](implementation/phase_02_knowledge_graph.md#d-function-implementation-catalogue) contains processing, example, failure and performance details for every graph function, including private storage helpers and local fixture helpers. GraphStore abstract method signatures correspond to the tested concrete SQLite methods.
