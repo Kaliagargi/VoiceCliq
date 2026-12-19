@@ -1,5 +1,7 @@
 # Python integration guide
 
+**Live providers:** the concrete adapters are `GeminiIntentProvider` (`pipeline.adapters.gemini_intent`), `WhisperStreamingASR` (`pipeline.adapters.whisper_asr`), `GeminiPdfVision` (`pipeline.adapters.gemini_vision`), `YouTubeDataMetadata` and `GeminiVideoObserver` (`pipeline.adapters.youtube_metadata`, `pipeline.adapters.gemini_video`), with `FileReviewQueue` (`pipeline.review.queue`) as the human reviewer. `scripts/live_pdf.py`, `scripts/live_video.py` and the `tests_live/` modules show them wired end to end. Docker commands, environment variables and the review workflow are in the [Phase 9 handoff](implementation/phase_09_handoff.md). Where a section below says "injected adapter", these are the ones to inject.
+
 Current mode requires Python 3.11+ and the pinned `pypdfium2` dependency for PDF sources. No server, browser, credentials or cloud infrastructure is required for the prepared demo.
 
 ```python

@@ -1,5 +1,6 @@
 {
   "model": "gemini-3.8-flash",
+  "thinking": "model default",
   "cases": [
     {
       "question": "How far above the solid curve is this one?",
@@ -27,15 +28,14 @@
           "missing_slots": [],
           "spans": [
             "this one",
-            "the solid curve",
-            "How far above"
+            "the solid curve"
           ]
         }
       ],
-      "turn_ms": 2966,
-      "model_ms": 2953,
+      "turn_ms": 4014,
+      "model_ms": 4011,
       "input_tokens": 979,
-      "output_tokens": 291
+      "output_tokens": 302
     },
     {
       "question": "and at negative two?",
@@ -64,10 +64,10 @@
           ]
         }
       ],
-      "turn_ms": 3025,
-      "model_ms": 3019,
+      "turn_ms": 4215,
+      "model_ms": 4212,
       "input_tokens": 987,
-      "output_tokens": 218
+      "output_tokens": 311
     },
     {
       "question": "What's the difference between the solid one and this one at x = 0?",
@@ -98,14 +98,14 @@
           "spans": [
             "the solid one",
             "this one",
-            "x = 0"
+            "difference"
           ]
         }
       ],
-      "turn_ms": 2870,
-      "model_ms": 2866,
+      "turn_ms": 2807,
+      "model_ms": 2804,
       "input_tokens": 987,
-      "output_tokens": 138
+      "output_tokens": 160
     },
     {
       "question": "What is the value of the dotted curve at 2.5?",
@@ -125,20 +125,20 @@
         {
           "operation": "VALUE_AT",
           "mentions": [
-            "dotted curve"
+            "the dotted curve"
           ],
           "x": "2.5",
           "missing_slots": [],
           "spans": [
-            "dotted curve",
+            "the dotted curve",
             "2.5"
           ]
         }
       ],
-      "turn_ms": 2889,
-      "model_ms": 2885,
+      "turn_ms": 2083,
+      "model_ms": 2081,
       "input_tokens": 983,
-      "output_tokens": 138
+      "output_tokens": 162
     },
     {
       "question": "Where is the lowest point of this curve?",
@@ -168,10 +168,10 @@
           ]
         }
       ],
-      "turn_ms": 2872,
-      "model_ms": 2867,
+      "turn_ms": 2884,
+      "model_ms": 2882,
       "input_tokens": 978,
-      "output_tokens": 147
+      "output_tokens": 181
     },
     {
       "question": "Compare it with the other one",
@@ -203,10 +203,10 @@
           ]
         }
       ],
-      "turn_ms": 3017,
-      "model_ms": 3013,
+      "turn_ms": 3996,
+      "model_ms": 3992,
       "input_tokens": 976,
-      "output_tokens": 347
+      "output_tokens": 343
     },
     {
       "question": "What is this one at x equals minus three?",
@@ -232,14 +232,14 @@
           "missing_slots": [],
           "spans": [
             "this one",
-            "x equals minus three"
+            "minus three"
           ]
         }
       ],
-      "turn_ms": 3020,
-      "model_ms": 3015,
+      "turn_ms": 2556,
+      "model_ms": 2552,
       "input_tokens": 979,
-      "output_tokens": 197
+      "output_tokens": 92
     },
     {
       "question": "is the solid one higher or lower than this at one point five",
@@ -274,10 +274,10 @@
           ]
         }
       ],
-      "turn_ms": 2750,
-      "model_ms": 2746,
+      "turn_ms": 2406,
+      "model_ms": 2401,
       "input_tokens": 983,
-      "output_tokens": 186
+      "output_tokens": 199
     },
     {
       "question": "How much higher is it than the dashed one?",
@@ -297,16 +297,16 @@
           ],
           "missing_slots": [],
           "spans": [
-            "How much higher",
             "it",
-            "the dashed one"
+            "the dashed one",
+            "How much higher"
           ]
         }
       ],
-      "turn_ms": 3648,
-      "model_ms": 3647,
+      "turn_ms": 3997,
+      "model_ms": 3994,
       "input_tokens": 979,
-      "output_tokens": 274
+      "output_tokens": 370
     },
     {
       "question": "Who wrote this worksheet?",
@@ -329,10 +329,10 @@
           ]
         }
       ],
-      "turn_ms": 2765,
-      "model_ms": 2763,
+      "turn_ms": 3235,
+      "model_ms": 3232,
       "input_tokens": 974,
-      "output_tokens": 180
+      "output_tokens": 191
     }
   ],
   "passed": 10,

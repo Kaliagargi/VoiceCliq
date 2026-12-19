@@ -540,3 +540,15 @@ See the [Phase 3 function catalogue](implementation/phase_03_neurosymbolic_reaso
 | `_video_cards`, `build_review_page(only=)` | `pipeline.review.html` | 6R | LIVE_VERIFIED | pending video facts → observation cards | — | owner use | 86c5f88, abf2d65 | none |
 | `scripts/live_video.py analyze` | scripts | 6R | LIVE_VERIFIED | URLs → evidence | Gemini, YouTube API | owner runs | 144f3a7 | gemini-3.8-flash |
 | `GeminiIntentProvider` (FLOWS_TO / SUPERSEDES directions) | `pipeline.adapters.gemini_intent` | 6R | LIVE_VERIFIED | "what changed" → SUPERSEDES outgoing | Gemini | live video 26/26, intent 10/10, PDF 13/13 | dfa1699 | gemini-3.8-flash |
+
+## Phase 3/4 leftovers and Phase 7R
+
+| Function | Module | Phase | Status | Input → output | Dependencies | Tests | Commit | Inference |
+|---|---|---|---|---|---|---|---|---|
+| `_group_paragraphs`, sentence-bounded EXCEPT_WHEN | `pipeline.live.pdf` | 3/4 leftovers | IMPLEMENTED_LOCAL on real PDFs | text lines → paragraphs; exceptions | — | test_pdf_graph_naming, reviewed regression | cdf6518 | none |
+| `canonical_unit` | `pipeline.reasoning.rules` | 3/4 leftovers | IMPLEMENTED_LOCAL | unit text → canonical form (no conversion) | — | offline tests | 707ef52 | none |
+| explain-phrase resolution, condition collapse | `pipeline.reasoning.resolution` | 3/4 leftovers | IMPLEMENTED_LOCAL | mention → selected block / parent | — | offline tests, reviewed regression | 707ef52 | none |
+| `DRISHTIAI_INTENT_THINKING`, `DRISHTIAI_ASR_BEAM` | adapters | 4 latency | INTERFACE_ONLY (not run live) | env → request settings | — | offline tests | 54f24fc | gemini / whisper |
+| `ReviewedGraphRegression` | `tests_live.test_reviewed_graph_regression` | 8 | LIVE_VERIFIED | reviewed cache → 14 answers + 22 cells | review_data | itself | 8c05432 | none (cache only) |
+| `fetch_support` (single chosen cell seeding) | `pipeline.reasoning.grounding` | 7R | LIVE_VERIFIED | chosen cell → cell, headers, table | — | test_reviewed_learning | 715f624 | none |
+| `_table_practice` (row key prompt) | `pipeline.learning.practice` | 7R | LIVE_VERIFIED | cell → "What is the Height for Time 2 s?" | grounding | test_reviewed_learning 22/22 | 715f624 | none |
