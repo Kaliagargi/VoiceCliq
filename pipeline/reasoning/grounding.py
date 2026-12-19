@@ -186,8 +186,12 @@ def quadratic_operand(bundle: EvidenceBundle, entity_id: str) -> QuadraticOperan
                 raise InsufficientEvidenceError("Reviewed unit is unavailable.")
             units.add(target.name)
             claims.append(unit)
+    if not units:
+        # Owner decision 2026-12-20 (docs/DECISIONS.md): an equation printed without any unit is a plain number.
+        # Two different reviewed units are still a conflict and are refused below.
+        units.add("unitless")
     if len(units) != 1:
-        raise InsufficientEvidenceError("Missing or conflicting reviewed output units.")
+        raise InsufficientEvidenceError("Conflicting reviewed output units.")
 
     def bound(predicate: str, lower: bool) -> Decimal | None:
         values = []

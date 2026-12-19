@@ -90,3 +90,7 @@ No additional runtime dependency or external inference was used. A persistent co
 | Separate clarification result | Competing final transcript alternatives do not count as incorrect and do not expose the solution. |
 | Bounded session learning memory | Idempotent attempt IDs, concept counts, preferences and pair registration remain owner/session scoped, with expiry and no raw learner response retained. |
 | Personalized feedback from checked evidence | Learner-selected explanation style overrides automatic guidance and revisits the pinned source. |
+
+## 2026-12-20 — Equations printed without a unit are plain numbers
+
+Owner decision (Gargi). When no reviewed unit claim exists for an equation or its curve, the reasoner treats its values as plain numbers ("unitless") instead of refusing. Two different reviewed units remain a conflict and are refused. Trade-off accepted: an equation whose unit appears only in surrounding prose (not in the equation, axis, legend or table header) is answered without that unit. Implemented in `pipeline/reasoning/grounding.py`; tests in `tests/test_pdf_graph_naming.py::PlainNumberEquationTests`.

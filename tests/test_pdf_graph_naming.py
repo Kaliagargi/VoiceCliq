@@ -114,6 +114,41 @@ class GraphNamingTests(unittest.TestCase):
                            "direction": "incoming", "missing_slots": [], "spans": []})
         self.assertEqual(answer.answer, "Xylem leads to Chloroplasts.")
 
+class PlainNumberEquationTests(unittest.TestCase):
+    """Owner decision: an equation printed with no unit anywhere is a plain number; conflicting units are refused."""
+
+    def ask(self, reading, question, candidate):
+        from pathlib import Path
+        sample = Path(__file__).resolve().parents[1] / "examples" / "curves.pdf"
+        store = SQLiteGraphStore()
+        self.addCleanup(store.close)
+        intent = FixedIntent()
+        access = LiveGraphAccess(store)
+        ai = Pipeline.live(CONFIG, CTX, LivePorts(LivePdfAnalysis(store, vision=Reading(reading), reviewer=Approve(),
+                                                                  provider_version="v", review_version="r"),
+                                                  Mock(), reasoning=ReasoningEngine(store, intent, CONFIG),
+                                                  retrieval=access, evidence=access))
+        lesson = ai.pdf(sample, lesson_id="lesson")
+        block = next(b for b in lesson["pages"][0]["blocks"] if "g: dashed" in (b.get("description") or ""))
+        intent.next = candidate
+        focus = Focus("lesson", lesson["revision"], block["id"], PdfLocation(1, block["id"]), 0, block["visual_id"], 3)
+        return ai.ask_detailed(focus, question, "session", "turn")
+
+    def test_no_printed_unit_is_a_plain_number(self):
+        reading = FigureCandidate("Two parabolas.", labels=("f", "g"), series=(("f", "solid"), ("g", "dashed")))
+        answer = self.ask(reading, "What is this one at 3?", {"operation": "VALUE_AT", "mentions": ["this one"], "x": "3",
+                                                              "missing_slots": [], "spans": ["this one"]})
+        self.assertEqual(answer.status, "answered")
+        self.assertIn("2 units", answer.answer)  # g(3) = 5(3 - 2)^2 - 3
+
+    def test_conflicting_units_are_refused(self):
+        reading = FigureCandidate("Two parabolas.", labels=("f", "g"), series=(("f", "solid"), ("g", "dashed")),
+                                  series_units=(("f", "m"), ("g", "s")))
+        answer = self.ask(reading, "How much higher is this one than the solid one?",
+                          {"operation": "COMPARE_AT", "mentions": ["this one", "the solid one"], "missing_slots": [],
+                           "spans": ["this one", "the solid one"]})
+        self.assertNotEqual(answer.status, "answered")
+
 
 if __name__ == "__main__":
     unittest.main()
