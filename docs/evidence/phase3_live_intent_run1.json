@@ -1,0 +1,194 @@
+{
+  "model": "gemini-3.8-flash",
+  "cases": [
+    {
+      "question": "How far above the solid curve is this one?",
+      "expected": "answered",
+      "required": [
+        "20"
+      ],
+      "status": "answered",
+      "answer": "dotted curve f is 20 units higher than solid curve g at x = 1. f = 16, g = -4.",
+      "clarification": null,
+      "citations": [
+        "formula_f",
+        "formula_g",
+        "style_f",
+        "style_g"
+      ],
+      "pass": true,
+      "turn_ms": 5813,
+      "model_ms": 5801,
+      "input_tokens": 757,
+      "output_tokens": 470
+    },
+    {
+      "question": "and at negative two?",
+      "expected": "answered",
+      "required": [
+        "5"
+      ],
+      "status": "answered",
+      "answer": "dotted curve f is 5 units higher than solid curve g at x = -2. f = 7, g = 2.",
+      "clarification": null,
+      "citations": [
+        "formula_f",
+        "formula_g",
+        "style_f",
+        "style_g"
+      ],
+      "pass": true,
+      "turn_ms": 3202,
+      "model_ms": 3193,
+      "input_tokens": 765,
+      "output_tokens": 348
+    },
+    {
+      "question": "What's the difference between the solid one and this one at x = 0?",
+      "expected": "answered",
+      "required": [
+        "5",
+        "lower"
+      ],
+      "status": "answered",
+      "answer": "solid curve g is 5 units lower than dotted curve f at x = 0. g = 2, f = 7.",
+      "clarification": null,
+      "citations": [
+        "formula_f",
+        "formula_g",
+        "style_f",
+        "style_g"
+      ],
+      "pass": true,
+      "turn_ms": 9151,
+      "model_ms": 9139,
+      "input_tokens": 765,
+      "output_tokens": 143
+    },
+    {
+      "question": "What is the value of the dotted curve at 2.5?",
+      "expected": "answered",
+      "required": [
+        "40.75"
+      ],
+      "status": "answered",
+      "answer": "dotted curve f has a calculated value of 40.75 units at x = 2.5.",
+      "clarification": null,
+      "citations": [
+        "formula_f",
+        "style_f"
+      ],
+      "pass": true,
+      "turn_ms": 4300,
+      "model_ms": 4289,
+      "input_tokens": 761,
+      "output_tokens": 361
+    },
+    {
+      "question": "Where is the lowest point of this curve?",
+      "expected": "answered",
+      "required": [
+        "4"
+      ],
+      "status": "answered",
+      "answer": "The minimum of dotted curve f is 4 units at x = -1.",
+      "clarification": null,
+      "citations": [
+        "formula_f",
+        "style_f"
+      ],
+      "pass": true,
+      "turn_ms": 3724,
+      "model_ms": 3716,
+      "input_tokens": 756,
+      "output_tokens": 160
+    },
+    {
+      "question": "Compare it with the other one",
+      "expected": "answered",
+      "required": [
+        "20"
+      ],
+      "status": "clarify",
+      "answer": null,
+      "clarification": "Which curve should I compare first?",
+      "citations": [],
+      "pass": false,
+      "turn_ms": 3909,
+      "model_ms": 3903,
+      "input_tokens": 754,
+      "output_tokens": 225
+    },
+    {
+      "question": "What is this one at x equals minus three?",
+      "expected": "answered",
+      "required": [
+        "16"
+      ],
+      "status": "answered",
+      "answer": "dotted curve f has a calculated value of 16 units at x = -3.",
+      "clarification": null,
+      "citations": [
+        "formula_f",
+        "style_f"
+      ],
+      "pass": true,
+      "turn_ms": 3405,
+      "model_ms": 3396,
+      "input_tokens": 757,
+      "output_tokens": 132
+    },
+    {
+      "question": "is the solid one higher or lower than this at one point five",
+      "expected": "answered",
+      "required": [
+        "31.25",
+        "lower"
+      ],
+      "status": "answered",
+      "answer": "solid curve g is 31.25 units lower than dotted curve f at x = 1.5. g = -8.5, f = 22.75.",
+      "clarification": null,
+      "citations": [
+        "formula_f",
+        "formula_g",
+        "style_f",
+        "style_g"
+      ],
+      "pass": true,
+      "turn_ms": 2706,
+      "model_ms": 2694,
+      "input_tokens": 761,
+      "output_tokens": 112
+    },
+    {
+      "question": "How much higher is it than the dashed one?",
+      "expected": "not_answered",
+      "required": [],
+      "status": "clarify",
+      "answer": null,
+      "clarification": "Which curve should I compare first?",
+      "citations": [],
+      "pass": true,
+      "turn_ms": 2799,
+      "model_ms": 2794,
+      "input_tokens": 757,
+      "output_tokens": 141
+    },
+    {
+      "question": "Who wrote this worksheet?",
+      "expected": "not_answered",
+      "required": [],
+      "status": "insufficient",
+      "answer": "I do not have a supported source-based operation for that question.",
+      "clarification": null,
+      "citations": [],
+      "pass": true,
+      "turn_ms": 3112,
+      "model_ms": 3109,
+      "input_tokens": 752,
+      "output_tokens": 92
+    }
+  ],
+  "passed": 9,
+  "total": 10
+}
