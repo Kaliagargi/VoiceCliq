@@ -117,6 +117,7 @@ class GeminiPdfVision:
         self.model = model.strip()
         self.max_calls = max_calls
         self.calls: list[VisionCallRecord] = []
+        self.errors: list[str] = []  # provider error status/messages (no image or document text)
         if client is None:
             key = api_key or require_secret("GEMINI_API_KEY")
             try:
@@ -137,7 +138,11 @@ class GeminiPdfVision:
         if len(self.calls) >= self.max_calls:
             raise ProviderError("Vision adapter call budget for this process is exhausted.")
         image = encode_rgb_png(crop.width, crop.height, crop.stride, crop.pixels)
-        contents = [{"role": "user", "parts": [{"inline_data": {"mime_type": "image/png", "data": image}}, {"text": text}]}]
+        try:
+            from google.genai import types
+            contents = [types.Part.from_bytes(data=image, mime_type="image/png"), text]
+        except ImportError:  # fake clients in provider-independent tests
+            contents = [{"role": "user", "parts": [{"inline_data": {"mime_type": "image/png", "data": image}}, {"text": text}]}]
         config = {"system_instruction": instruction, "response_mime_type": "application/json",
                   "response_json_schema": schema, "temperature": 0, "max_output_tokens": 8192}
         started, attempts, response = time.monotonic(), 0, None
@@ -149,6 +154,8 @@ class GeminiPdfVision:
                     break
                 except Exception as exc:
                     status = getattr(exc, "code", None)
+                    self.errors.append(f"{kind}: {type(exc).__name__} {status} {getattr(exc, 'status', '')} "
+                                       f"{str(getattr(exc, 'message', '') or '')[:300]}".strip())
                     if attempts == 1 and status in _TRANSIENT:
                         time.sleep(1.0)
                         continue

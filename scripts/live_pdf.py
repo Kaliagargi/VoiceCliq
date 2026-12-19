@@ -56,6 +56,7 @@ def analyze(paths: list[Path], review_root: Path) -> int:
             access = LiveGraphAccess(store)
             ai = Pipeline.live(config, ctx, LivePorts(adapter, Mock(), retrieval=access, evidence=access))
             calls_before = len(vision.calls)
+            errors_before = len(vision.errors)
             pending_before = {item["key"] for item in queue.pending()}
             started = time.monotonic()
             try:
@@ -74,7 +75,8 @@ def analyze(paths: list[Path], review_root: Path) -> int:
                                 "failed": sum(not c.ok for c in calls),
                                 "latency_ms": [c.latency_ms for c in calls],
                                 "input_tokens": sum(c.input_tokens or 0 for c in calls),
-                                "output_tokens": sum(c.output_tokens or 0 for c in calls)},
+                                "output_tokens": sum(c.output_tokens or 0 for c in calls),
+                                "errors": sorted(set(vision.errors[errors_before:]))},
                 "review": {"pending_total": len(pending),
                            "new_pending": len([i for i in pending if i["key"] not in pending_before and i["lesson_id"] == lid])},
             }

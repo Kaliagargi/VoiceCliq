@@ -79,14 +79,14 @@ class GeminiVisionTests(unittest.TestCase):
         self.assertEqual(len(spans), 1)
         self.assertEqual((spans[0].text, spans[0].method, spans[0].review), ("y = -2x^2 + 3", "ocr", "proposed"))
         self.assertEqual(spans[0].box, (0.05, 0.1, 0.95, 0.2))
-        part = adapter._client.models.requests[0][1][0]["parts"][0]["inline_data"]
-        self.assertEqual(part["mime_type"], "image/png")
-        self.assertTrue(part["data"].startswith(b"\x89PNG"))
+        part = adapter._client.models.requests[0][1][0]
+        self.assertEqual(part.inline_data.mime_type, "image/png")
+        self.assertTrue(part.inline_data.data.startswith(b"\x89PNG"))
         self.assertEqual(adapter.calls[0].kind, "ocr")
 
     def test_figure_candidate_conversion(self):
         def respond(instruction, contents):
-            context = json.loads(contents[0]["parts"][1]["text"].split("Context: ", 1)[1])
+            context = json.loads(contents[1].split("Context: ", 1)[1])
             self.assertEqual(context["nearby_page_text"], ["h(t) = 4t"])
             return {"description": "A table of mass.", "labels": ["h", "h", ""], "axes": [], "series": [{"label": "h", "style": "dotted"}],
                     "series_units": [], "arrows": [], "cells": [
