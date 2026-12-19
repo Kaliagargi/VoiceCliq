@@ -87,6 +87,18 @@ class PipelineLiveTests(unittest.TestCase):
             worker.youtube("https://example.com/watch?v=abcdefghijk")
         self.video.analyze_video.assert_called_once()
 
+    def test_source_lesson_id_can_be_authorised_before_publication(self):
+        worker = Pipeline.live(self.config, self.context, self.ports)
+        self.assertEqual(worker._source_lesson_id("known"), "known")
+        with self.assertRaises(AccessDeniedError):
+            worker.pdf(b"%PDF-123", lesson_id="another")
+        with self.assertRaises(AccessDeniedError):
+            worker.youtube("https://youtu.be/abcdefghijk", lesson_id="another")
+        self.pdf.analyze_pdf.assert_not_called()
+        self.video.analyze_video.assert_not_called()
+        with self.assertRaises(FeatureUnavailableError):
+            Pipeline().pdf(b"%PDF-123", lesson_id="known")
+
     def test_live_question_and_practice_cannot_fall_back(self):
         worker = Pipeline.live(self.config, self.context, self.ports)
         lesson = {"lesson_id": "known", "owner_scope": "owner", "mode": "live", "schema_version": "2.1"}

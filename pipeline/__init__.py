@@ -52,20 +52,30 @@ class Pipeline:
             raise ConfigurationError("Pipeline.live requires configuration with mode='live'.")
         return cls(progress=progress, config=config, context=context, ports=ports)
 
-    def youtube(self, url: str) -> dict:
+    def _source_lesson_id(self, lesson_id: str | None) -> str:
+        """Resolve a new source request or an explicitly authorised lesson revision."""
+        if lesson_id is None:
+            return uuid4().hex
+        if self.context is None:
+            raise FeatureUnavailableError("An explicit lesson ID requires a live pipeline.")
+        self.context.require_lesson(lesson_id, self.context.owner_scope)
+        return lesson_id
+
+    def youtube(self, url: str, *, lesson_id: str | None = None) -> dict:
         """Process an HTTPS YouTube link through the configured execution mode."""
         key = video_id(url)
-        uid = uuid4().hex
+        uid = self._source_lesson_id(lesson_id)
         if self.ports is not None:
             return run_live("youtube", key, SourceRequest(uid, self.context, self.config), self.ports, self.progress)
         return run(uid, "youtube", key, self.provider, self.progress)
 
-    def pdf(self, source: str | PathLike[str] | bytes) -> dict:
+    def pdf(self, source: str | PathLike[str] | bytes, *, lesson_id: str | None = None) -> dict:
         """Validate a bounded PDF source and dispatch through the selected mode."""
+        uid = self._source_lesson_id(lesson_id)
         data = read_pdf_source(source, self.config.max_pdf_bytes)
         if self.ports is not None:
-            return run_live("pdf", data, SourceRequest(uuid4().hex, self.context, self.config), self.ports, self.progress)
-        return run(uuid4().hex, "pdf", data, self.provider, self.progress, config=self.config)
+            return run_live("pdf", data, SourceRequest(uid, self.context, self.config), self.ports, self.progress)
+        return run(uid, "pdf", data, self.provider, self.progress, config=self.config)
 
     def get_evidence(self, lesson_id: str, revision: str, evidence_ids: tuple[str, ...]) -> tuple[Evidence, ...]:
         """Read typed evidence through the configured live graph boundary within authorised scope."""
