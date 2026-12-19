@@ -10,7 +10,7 @@ from .build import make_edge, manifest_from_lesson, mint_node
 from .schema import Alias, ClaimEvidence, Edge, GraphError, GraphIntegrityError, GraphRef, LiteralValue, Node, RevisionSpec, SearchChunk
 from .store import GraphStore
 
-_FIXTURE_VERSION = "worksheet-fixture-1"
+_FIXTURE_VERSION = "worksheet-fixture-2"
 _REVIEWER = "prepared_fixture_review"
 
 
@@ -18,7 +18,7 @@ def build_prepared_worksheet(store: GraphStore, context: RequestContext, lesson_
     """Persist a prepared, reviewed graph of the bundled worksheet with explicit logical anchors."""
     data = (ROOT / "examples/curves.pdf").read_bytes()
     spec = RevisionSpec(sha256(data).hexdigest(), "pdf", "prepared", context.language,
-                        PREPARED_ANALYSIS_VERSION, "pdfium-native", _FIXTURE_VERSION, "none", "graph-rules-1", page_count=1)
+                        PREPARED_ANALYSIS_VERSION, "pdfium-native", _FIXTURE_VERSION, "none", "graph-rules-2", page_count=1)
     if context.language != "en":
         raise GraphIntegrityError("The prepared worksheet fixture is English.")
     build = store.begin_revision(context, lesson_id, spec)
@@ -66,6 +66,7 @@ def build_prepared_worksheet(store: GraphStore, context: RequestContext, lesson_
         text_node = node("block", "p1_text", "Worksheet text", parent=page, item_id="p1_text")
         figure = node("figure", "comparison_figure", "Comparison figure", parent=page, attrs={"logical_anchor": True})
         vertex = node("point", "shared_vertex", "Shared vertex", parent=figure, attrs={"x": 2, "y": -3, "derivation": "vertex form"})
+        unit = node("unit", "mathematical_units", "unitless", parent=figure)
         claim(document, "CONTAINS", (text_evidence,), target=page)
         claim(page, "CONTAINS", (text_evidence,), target=text_node)
         chunks = [SearchChunk("worksheet_text", source_text, ("A shared minimum",), ("p1_text",),
@@ -95,6 +96,10 @@ def build_prepared_worksheet(store: GraphStore, context: RequestContext, lesson_
             claim(figure, "HAS_SERIES", (style_source,), target=curve)
             claim(curve, "HAS_STYLE", (style_source,), target=label)
             claim(curve, "DEFINED_BY", (equation_source, style_source), target=equation)
+            claim(curve, "PLOT_MIN", (text_evidence, style_source), literal=visual["x_range"][0])
+            claim(curve, "PLOT_MAX", (text_evidence, style_source), literal=visual["x_range"][1])
+            # The reviewed prepared worksheet is an abstract, unlabeled mathematical plot.
+            claim(equation, "HAS_UNIT", (equation_source, text_evidence), target=unit)
             claim(equation, "EXPRESSION", (equation_source,), literal=raw_equation)
             for parameter, value in visual["coefficients"].items():
                 claim(equation, f"COEFFICIENT_{parameter.upper()}", (equation_source,), literal=value)

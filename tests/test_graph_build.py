@@ -26,6 +26,8 @@ class GraphBuildTests(unittest.TestCase):
         self.assertTrue(relation_rule("DEFINED_BY").single_value)
         validate_relation("curve", "DEFINED_BY", "equation", None)
         validate_relation("equation", "COEFFICIENT_H", None, 0)
+        validate_relation("equation", "DOMAIN_MIN", None, -1)
+        validate_relation("curve", "PLOT_MAX", None, 4)
         for args in (("curve", "DEFINED_BY", "page", None), ("page", "DEFINED_BY", "equation", None),
                      ("equation", "COEFFICIENT_H", None, True), ("curve", "unknown", "equation", None)):
             with self.subTest(args=args), self.assertRaises(GraphIntegrityError):

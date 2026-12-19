@@ -25,6 +25,8 @@ class WorksheetFixtureTests(unittest.TestCase):
                 equations = {node.name: node.attributes["coefficients"] for node in first.nodes if node.kind == "equation"}
                 self.assertEqual(equations, {"f(x)": {"a": 1, "h": 2, "k": -3}, "g(x)": {"a": 5, "h": 2, "k": -3}})
                 self.assertEqual(len([edge for edge in first.edges if edge.predicate == "DEFINED_BY" and edge.status == "accepted"]), 2)
+                self.assertEqual(len([edge for edge in first.edges if edge.predicate == "HAS_UNIT" and edge.status == "accepted"]), 2)
+                self.assertEqual({edge.literal for edge in first.edges if edge.predicate in ("PLOT_MIN", "PLOT_MAX")}, {0, 4})
             finally:
                 store.close()
             reopened = SQLiteGraphStore(database)

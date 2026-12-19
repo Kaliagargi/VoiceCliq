@@ -42,6 +42,10 @@ _RULES = {
     "COEFFICIENT_A": RelationRule(frozenset({"equation"}), literal_types=(int, float), single_value=True),
     "COEFFICIENT_H": RelationRule(frozenset({"equation"}), literal_types=(int, float), single_value=True),
     "COEFFICIENT_K": RelationRule(frozenset({"equation"}), literal_types=(int, float), single_value=True),
+    "DOMAIN_MIN": RelationRule(frozenset({"equation", "curve"}), literal_types=(int, float), single_value=True),
+    "DOMAIN_MAX": RelationRule(frozenset({"equation", "curve"}), literal_types=(int, float), single_value=True),
+    "PLOT_MIN": RelationRule(frozenset({"curve", "equation"}), literal_types=(int, float), single_value=True),
+    "PLOT_MAX": RelationRule(frozenset({"curve", "equation"}), literal_types=(int, float), single_value=True),
     "LABEL": RelationRule(NODE_KINDS, literal_types=(str,), single_value=True),
 }
 
