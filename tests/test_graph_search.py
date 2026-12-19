@@ -1,5 +1,6 @@
 import unittest
 from dataclasses import replace
+from unittest.mock import Mock
 
 from pipeline.contracts import Evidence, Focus, PdfLocation, VideoLocation
 from pipeline.errors import AccessDeniedError, InputValidationError
@@ -75,6 +76,26 @@ class GraphSearchTests(unittest.TestCase):
         with self.assertRaises(AccessDeniedError):
             retriever.retrieve(context("other"), self.ref, "curve", self.focus)
 
+    def test_semantic_candidates_are_scoped_ranked_and_fall_back(self):
+        scorer = Mock()
+        remote = next(chunk for chunk in self.snapshot.chunks if self.f.id in chunk.node_ids
+                      and self.focus.item_id not in chunk.item_ids)
+        scorer.score.return_value = {remote.id: 1.0}
+        retriever = GraphRetriever(self.store, scorer)
+        constraints = RetrievalConstraints(chunk_cap=1)
+        result = retriever.retrieve(self.ctx, self.ref, "unmatched vocabulary", self.focus, constraints)
+        self.assertEqual(result.chunks[0].id, remote.id)
+        self.assertEqual(scorer.score.call_args.args[2], self.ctx)
+        scorer.score.return_value = {"foreign-chunk": 1.0}
+        fallback = retriever.retrieve(self.ctx, self.ref, "unmatched vocabulary", self.focus, constraints)
+        self.assertEqual(fallback.chunks, GraphRetriever(self.store).retrieve(
+            self.ctx, self.ref, "unmatched vocabulary", self.focus, constraints).chunks)
+        self.assertTrue(any("semantic reranking unavailable" in warning for warning in fallback.graph.warnings))
+        scorer.reset_mock()
+        with self.assertRaises(AccessDeniedError):
+            retriever.retrieve(context("other"), self.ref, "curve", self.focus)
+        scorer.score.assert_not_called()
+
     def test_disputes_and_missing_conditions_are_withheld(self):
         claim = next(edge for edge in self.snapshot.edges if edge.subject_id == self.g.id and edge.predicate == "DEFINED_BY")
         disputed = replace(self.snapshot, edges=tuple(replace(edge, status="disputed") if edge.id == claim.id else edge for edge in self.snapshot.edges))
@@ -114,3 +135,7 @@ class GraphSearchTests(unittest.TestCase):
         self.assertEqual([item.id for item in result.graph.evidence], ["now"])
         self.assertNotIn(future_node.id, {item.id for item in result.graph.nodes})
         self.assertTrue(result.graph.warnings)
+        scorer = Mock(return_value={"c1": 0.7})
+        hybrid = retrieve(snapshot, "unmatched", focus, semantic_scorer=scorer)
+        self.assertEqual([chunk.id for chunk in scorer.call_args.args[1]], ["c1"])
+        self.assertEqual([item.id for item in hybrid.graph.evidence], ["now"])

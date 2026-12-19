@@ -2,8 +2,10 @@
 
 import re
 from collections import defaultdict, deque
+from collections.abc import Callable
 from dataclasses import dataclass, replace
-from typing import Literal
+from math import isfinite
+from typing import Literal, Protocol
 
 from ..contracts import Evidence, Focus, PdfLocation, RequestContext, VideoLocation, require_integer, require_text, require_text_tuple
 from ..errors import InputValidationError
@@ -68,6 +70,13 @@ class EvidenceBundle:
     anchors: AnchorResult
     chunks: tuple[SearchChunk, ...]
     graph: TraversalResult
+
+
+class SemanticScorer(Protocol):
+    """Optional relevance adapter; it can rank only authorised, eligible chunks."""
+
+    def score(self, query: str, candidates: tuple[SearchChunk, ...],
+              context: RequestContext) -> dict[str, float]: ...
 
 
 def validate_focus(snapshot: GraphSnapshot, focus: Focus) -> None:
@@ -284,10 +293,40 @@ def _tokens(text: str) -> set[str]:
     return set(re.findall(r"\w+|[−+\-^=<>*/]", normalize_label(text)))
 
 
+def _semantic_scores(query: str, ranked: list[tuple[int, SearchChunk]],
+                     scorer: Callable[[str, tuple[SearchChunk, ...]], dict[str, float]],
+                     warnings: set[str]) -> dict[str, float]:
+    """Send only bounded eligible chunks for reranking; preserve lexical fallback on failure."""
+    candidates = []
+    characters = 0
+    for _, chunk in sorted(ranked, key=lambda item: (-item[0], item[1].id)):
+        length = len(chunk.text) + sum(map(len, chunk.heading_path))
+        if characters + length > 32_000 or len(candidates) >= 64:
+            warnings.add("semantic candidate budget truncated eligible chunks")
+            continue
+        candidates.append(chunk)
+        characters += length
+    if not candidates:
+        return {}
+    try:
+        scores = scorer(query, tuple(candidates))
+        if (type(scores) is not dict or not set(scores) <= {chunk.id for chunk in candidates}
+                or any(type(score) not in (int, float) or not isfinite(score) or not 0 <= score <= 1
+                       for score in scores.values())):
+            raise ValueError("invalid semantic score")
+        return scores
+    except Exception:
+        warnings.add("semantic reranking unavailable; lexical retrieval retained")
+        return {}
+
+
 def retrieve(snapshot: GraphSnapshot, query: str, focus: Focus,
-             constraints: RetrievalConstraints = RetrievalConstraints()) -> EvidenceBundle:
+             constraints: RetrievalConstraints = RetrievalConstraints(), *,
+             semantic_scorer: Callable[[str, tuple[SearchChunk, ...]], dict[str, float]] | None = None) -> EvidenceBundle:
     """Merge local focus, exact label and scoped lexical chunk matches into bounded support."""
     require_text(query, "query")
+    if len(query) > 2000 or (semantic_scorer is not None and not callable(semantic_scorer)):
+        raise InputValidationError("Retrieval requires bounded query text and a callable semantic scorer.")
     validate_focus(snapshot, focus)
     if not isinstance(constraints, RetrievalConstraints):
         raise InputValidationError("Expected retrieval constraints.")
@@ -311,7 +350,7 @@ def retrieve(snapshot: GraphSnapshot, query: str, focus: Focus,
         lexical = " ".join((chunk.text, *chunk.heading_path, label_text))
         overlap = len(query_tokens & _tokens(lexical))
         at_focus = focus.item_id in chunk.item_ids
-        if overlap == 0 and not at_focus:
+        if overlap == 0 and not at_focus and semantic_scorer is None:
             continue
         if any(item not in evidence or not evidence_available(evidence[item], max_time) for item in chunk.evidence_ids):
             chunk_warnings.add("chunk withheld because evidence is unaccepted or outside the pinned time")
@@ -320,6 +359,10 @@ def retrieve(snapshot: GraphSnapshot, query: str, focus: Focus,
             chunk_warnings.add("chunk withheld because a referenced video state is unavailable at focus time")
             continue
         ranked.append((overlap * 3 + (5 if at_focus else 0) + (4 if normalize_label(query) in normalize_label(lexical) else 0), chunk))
+    if semantic_scorer is not None:
+        scores = _semantic_scores(query, ranked, semantic_scorer, chunk_warnings)
+        ranked = [(score + 6 * scores.get(chunk.id, 0), chunk) for score, chunk in ranked
+                  if score or scores.get(chunk.id, 0) > 0]
     ranked.sort(key=lambda match: (-match[0], match[1].id))
     if len(ranked) > constraints.chunk_cap:
         chunk_warnings.add("lexical chunk cap reached")
@@ -353,10 +396,13 @@ def retrieve(snapshot: GraphSnapshot, query: str, focus: Focus,
 class GraphRetriever:
     """Storage-independent public retrieval facade; every snapshot read is authorised."""
 
-    def __init__(self, store: GraphStore) -> None:
+    def __init__(self, store: GraphStore, semantic: SemanticScorer | None = None) -> None:
         if not callable(getattr(store, "snapshot", None)):
             raise InputValidationError("Graph retriever requires a graph store.")
         self.store = store
+        if semantic is not None and not callable(getattr(semantic, "score", None)):
+            raise InputValidationError("Semantic retrieval requires a scoring adapter.")
+        self.semantic = semantic
 
     def anchor_candidates(self, context: RequestContext, ref: GraphRef, focus: Focus, mention: str) -> AnchorResult:
         """Resolve a mention against one authorised pinned graph."""
@@ -370,4 +416,5 @@ class GraphRetriever:
     def retrieve(self, context: RequestContext, ref: GraphRef, query: str, focus: Focus,
                  constraints: RetrievalConstraints = RetrievalConstraints()) -> EvidenceBundle:
         """Retrieve local evidence and reviewed claims for the caller's frozen selection."""
-        return retrieve(self.store.snapshot(context, ref), query, focus, constraints)
+        scorer = None if self.semantic is None else lambda text, chunks: self.semantic.score(text, chunks, context)
+        return retrieve(self.store.snapshot(context, ref), query, focus, constraints, semantic_scorer=scorer)

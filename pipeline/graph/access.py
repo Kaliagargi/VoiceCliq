@@ -3,17 +3,20 @@
 from ..contracts import Evidence, Focus, RequestContext, require_text_tuple
 from ..errors import InputValidationError
 from .schema import GraphIntegrityError, GraphRef, GraphSnapshot, RevisionScope
-from .search import retrieve
+from .search import EvidenceBundle, RetrievalConstraints, SemanticScorer, retrieve
 from .store import GraphStore
 
 
 class LiveGraphAccess:
     """Implements both live evidence access and retrieval, excluding prepared revisions."""
 
-    def __init__(self, store: GraphStore) -> None:
+    def __init__(self, store: GraphStore, semantic: SemanticScorer | None = None) -> None:
         if not callable(getattr(store, "snapshot", None)) or not callable(getattr(store, "get_evidence", None)):
             raise InputValidationError("Live graph access requires a graph store.")
         self.store = store
+        if semantic is not None and not callable(getattr(semantic, "score", None)):
+            raise InputValidationError("Semantic retrieval requires a scoring adapter.")
+        self.semantic = semantic
 
     def _live_snapshot(self, context: RequestContext, lesson_id: str, revision: str) -> GraphSnapshot:
         """Authorize and load only a completed live revision in the caller's scope."""
@@ -34,7 +37,13 @@ class LiveGraphAccess:
 
     def retrieve(self, focus: Focus, query: str, context: RequestContext) -> tuple[Evidence, ...]:
         """Return accepted evidence candidates for the live retrieval port."""
+        return self.retrieve_bundle(focus, query, context).graph.evidence
+
+    def retrieve_bundle(self, focus: Focus, query: str, context: RequestContext,
+                        constraints: RetrievalConstraints = RetrievalConstraints()) -> EvidenceBundle:
+        """Expose scoped lexical, optional semantic and graph support with diagnostic warnings."""
         if not isinstance(focus, Focus):
             raise InputValidationError("Expected a typed Focus.")
         snapshot = self._live_snapshot(context, focus.lesson_id, focus.revision)
-        return retrieve(snapshot, query, focus).graph.evidence
+        scorer = None if self.semantic is None else lambda text, chunks: self.semantic.score(text, chunks, context)
+        return retrieve(snapshot, query, focus, constraints, semantic_scorer=scorer)
