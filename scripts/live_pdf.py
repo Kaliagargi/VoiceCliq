@@ -42,7 +42,7 @@ def analyze(paths: list[Path], review_root: Path) -> int:
     env = {**read_env_file(), **os.environ}
     model = env.get("DRISHTIAI_PDF_MODEL") or env.get("DRISHTIAI_INTENT_MODEL")
     config = PipelineConfig(mode="live", pdf_model=model or None)
-    vision = GeminiPdfVision(model or "", max_calls=200)
+    vision = GeminiPdfVision(model or "", max_calls=200, cache_dir=review_root / "vision_cache")
     review_root.mkdir(parents=True, exist_ok=True)
     store = SQLiteGraphStore(review_root / "graph.sqlite")
     failures = 0
@@ -56,6 +56,7 @@ def analyze(paths: list[Path], review_root: Path) -> int:
             calls_before = len(vision.calls)
             errors_before = len(vision.errors)
             skipped_before = vision.skipped_lines
+            hits_before = vision.cache_hits
             pending_before = {item["key"] for item in queue.pending()}
             started = time.monotonic()
             retried_after_provider_failure = False
@@ -64,13 +65,13 @@ def analyze(paths: list[Path], review_root: Path) -> int:
                 adapter = LivePdfAnalysis(store, ocr=vision, vision=vision, reviewer=queue, provider_version=vision.version,
                                           review_version=queue.version, retry_tag=retry_tag)
                 ai = Pipeline.live(config, ctx, LivePorts(adapter, Mock(), retrieval=access, evidence=access))
-                calls_at_attempt = len(vision.calls)
+                calls_at_attempt = len(vision.calls) + vision.cache_hits
                 try:
                     lesson, error = ai.pdf(path, lesson_id=lid), None
                 except Exception as exc:  # recorded, never hidden
                     lesson, error = None, f"{type(exc).__name__}: {exc}"
                     break
-                reused = len(vision.calls) == calls_at_attempt
+                reused = len(vision.calls) + vision.cache_hits == calls_at_attempt
                 provider_failed = any("unavailable (" in w for w in lesson.get("warnings") or ())
                 # Never keep serving a revision built while the provider was failing: rebuild once with a retry tag.
                 if not (reused and provider_failed):
@@ -92,6 +93,7 @@ def analyze(paths: list[Path], review_root: Path) -> int:
                                 "output_tokens": sum(c.output_tokens or 0 for c in calls),
                                 "errors": sorted(set(vision.errors[errors_before:]))},
                 "ocr_lines_skipped": vision.skipped_lines - skipped_before,
+                "cache_hits": vision.cache_hits - hits_before,
                 "review": {"stale_cleared": stale, "pending_total": len(pending),
                            "new_pending": len([i for i in pending if i["key"] not in pending_before and i["lesson_id"] == lid])},
             }

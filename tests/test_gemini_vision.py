@@ -250,5 +250,39 @@ class FunctionLabelTests(unittest.TestCase):
         self.assertIn("4 units higher", answer.answer)
 
 
+class VisionCacheTests(unittest.TestCase):
+    def test_same_crop_reuses_reading_so_review_keys_stay_stable(self):
+        """Live finding: a second model call returned different text, orphaning every review decision."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        replies = iter(["first reading", "second reading", "third reading"])
+        respond = lambda *a: {"lines": [{"text": next(replies), "box_2d": [0, 0, 100, 900]}]}
+        models = FakeModels(respond)
+        def adapter():
+            return GeminiPdfVision("m", client=SimpleNamespace(models=models), cache_dir=tmp.name)
+        first = adapter().extract(CROP, REQUEST)
+        again = adapter()
+        self.assertEqual(again.extract(CROP, REQUEST), first)
+        self.assertEqual((again.cache_hits, len(again.calls), len(models.requests)), (1, 0, 1))
+        queue = FileReviewQueue(tmp.name)
+        self.assertEqual(candidate_key(first[0], CROP), candidate_key(again.extract(CROP, REQUEST)[0], CROP))
+        other = CropRef(1, CROP.box, 2, 2, 6, bytes(12))
+        self.assertEqual(adapter().extract(other, REQUEST)[0].text, "second reading")  # different pixels -> new call
+
+    def test_failures_are_not_cached(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        state = {"n": 0}
+        def respond(*a):
+            state["n"] += 1
+            return "not json" if state["n"] == 1 else {"lines": []}
+        models = FakeModels(lambda *a: {})
+        models.generate_content = lambda **k: SimpleNamespace(text=json.dumps(respond()) if state["n"] else "x", usage_metadata=None)
+        adapter = GeminiPdfVision("m", client=SimpleNamespace(models=models), cache_dir=tmp.name)
+        with self.assertRaises(OutputValidationError):
+            adapter.extract(CROP, REQUEST)
+        self.assertEqual(list(Path(tmp.name).glob("*.json")), [])
+
+
 if __name__ == "__main__":
     unittest.main()

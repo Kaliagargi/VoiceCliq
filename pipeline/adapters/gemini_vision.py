@@ -15,6 +15,7 @@ import json
 import logging
 import time
 from hashlib import sha256
+from pathlib import Path
 from dataclasses import dataclass
 
 from ..errors import ConfigurationError, OutputValidationError, ProviderError
@@ -113,7 +114,7 @@ class GeminiPdfVision:
     """OCRPort and FigurePort backed by a Gemini vision model."""
 
     def __init__(self, model: str, *, api_key: str | None = None, client: object | None = None,
-                 timeout_seconds: int = 60, max_calls: int = 200) -> None:
+                 timeout_seconds: int = 60, max_calls: int = 200, cache_dir: str | Path | None = None) -> None:
         if not isinstance(model, str) or not model.strip():
             raise ConfigurationError("Set DRISHTIAI_PDF_MODEL to a Gemini vision model identifier.")
         if type(max_calls) is not int or max_calls <= 0:
@@ -123,6 +124,12 @@ class GeminiPdfVision:
         self.calls: list[VisionCallRecord] = []
         self.errors: list[str] = []  # provider error status/messages (no image or document text)
         self.skipped_lines = 0  # OCR lines dropped because their box or text failed validation
+        # Model outputs are not bit-reproducible, so each reading is stored and reused for the same adapter
+        # version and crop. This keeps human review decisions valid across re-runs and avoids repeat cost.
+        self.cache_dir = Path(cache_dir) if cache_dir is not None else None
+        self.cache_hits = 0
+        if self.cache_dir is not None:
+            self.cache_dir.mkdir(parents=True, exist_ok=True)
         if client is None:
             key = api_key or require_secret("GEMINI_API_KEY")
             try:
@@ -141,7 +148,21 @@ class GeminiPdfVision:
         recipe = json.dumps([OCR_INSTRUCTION, OCR_SCHEMA, FIGURE_INSTRUCTION, FIGURE_SCHEMA], sort_keys=True)
         return f"gemini-vision-{sha256(recipe.encode()).hexdigest()[:10]}:{self.model}"
 
+    def _cache_path(self, kind: str, crop: CropRef, text: str) -> Path | None:
+        if self.cache_dir is None:
+            return None
+        digest = sha256(json.dumps([self.version, kind, text, crop.page, list(crop.box), crop.width, crop.height,
+                                    crop.stride]).encode())
+        digest.update(sha256(crop.pixels).digest())
+        return self.cache_dir / f"{kind}-{digest.hexdigest()[:32]}.json"
+
     def _request(self, kind: str, crop: CropRef, text: str, instruction: str, schema: dict) -> dict:
+        cached = self._cache_path(kind, crop, text)
+        if cached is not None and cached.is_file():
+            payload = json.loads(cached.read_text(encoding="utf-8"))
+            if isinstance(payload, dict):
+                self.cache_hits += 1
+                return payload
         if len(self.calls) >= self.max_calls:
             raise ProviderError("Vision adapter call budget for this process is exhausted.")
         image = encode_rgb_png(crop.width, crop.height, crop.stride, crop.pixels)
@@ -177,6 +198,8 @@ class GeminiPdfVision:
                 raise OutputValidationError("Vision model returned malformed JSON.") from exc
             if not isinstance(payload, dict):
                 raise OutputValidationError("Vision model returned a non-object result.")
+            if cached is not None:  # only successful, parseable readings are stored; failures are always retried
+                cached.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
             return payload
         finally:
             usage = getattr(response, "usage_metadata", None)
