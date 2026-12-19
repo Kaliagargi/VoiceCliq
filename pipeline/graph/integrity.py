@@ -5,7 +5,7 @@ from itertools import combinations
 
 from ..contracts import PdfLocation
 from .build import claims_conflict, validate_relation
-from .schema import GraphIntegrityError, GraphSnapshot, ValidationReport, validate_location
+from .schema import Edge, GraphIntegrityError, GraphSnapshot, ValidationReport, validate_location
 
 
 def has_cycle(arcs: tuple[tuple[str, str], ...]) -> bool:
@@ -27,6 +27,11 @@ def has_cycle(arcs: tuple[tuple[str, str], ...]) -> bool:
             if incoming[target] == 0:
                 queue.append(target)
     return visited != len(incoming)
+
+
+def _applies_to(relation: Edge, fact: Edge) -> bool:
+    """Check whether a qualifier-bound relation applies to the stated fact."""
+    return set(relation.qualifiers) <= set(fact.qualifiers) and set(relation.condition_ids) <= set(fact.condition_ids)
 
 
 def validate_graph(snapshot: GraphSnapshot) -> ValidationReport:
@@ -118,16 +123,23 @@ def validate_graph(snapshot: GraphSnapshot) -> ValidationReport:
                          if edge.predicate == "READING_ORDER" and edge.polarity and edge.object_id is not None)
     if has_cycle(reading_arcs):
         errors.append("reading-order cycle")
-    unit_subjects = {edge.subject_id for edge in accepted if edge.predicate == "HAS_UNIT" and edge.polarity}
-    header_by_cell = defaultdict(set)
+    unit_edges = defaultdict(list)
+    header_edges = defaultdict(list)
     for edge in accepted:
-        if edge.predicate in ("HAS_COLUMN_HEADER", "HAS_ROW_HEADER") and edge.polarity:
-            header_by_cell[edge.subject_id].add(edge.object_id)
+        if edge.predicate == "HAS_UNIT" and edge.polarity:
+            unit_edges[edge.subject_id].append(edge)
+        elif edge.predicate in ("HAS_COLUMN_HEADER", "HAS_ROW_HEADER") and edge.polarity:
+            header_edges[edge.subject_id].append(edge)
     for edge in accepted:
         if edge.predicate == "VALUE" and edge.polarity and type(edge.literal) in (int, float):
-            if ("unitless" not in edge.qualifiers and edge.subject_id not in unit_subjects
-                    and not header_by_cell[edge.subject_id].intersection(unit_subjects)):
+            applicable_subjects = {edge.subject_id}
+            applicable_subjects.update(header.object_id for header in header_edges[edge.subject_id] if _applies_to(header, edge))
+            units = {nodes[unit.object_id].name for subject in applicable_subjects for unit in unit_edges[subject]
+                     if unit.object_id in nodes and _applies_to(unit, edge)}
+            if "unitless" not in edge.qualifiers and not units:
                 errors.append(f"numeric claim lacks unit or unitless qualification: {edge.id}")
+            if len(units) > 1 or ("unitless" in edge.qualifiers and any(unit not in ("unitless", "dimensionless") for unit in units)):
+                errors.append(f"numeric claim has conflicting applicable units: {edge.id}")
 
     indexed_items = set()
     chunk_ids = set()

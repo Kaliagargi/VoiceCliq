@@ -73,3 +73,22 @@ class GraphIntegrityTests(unittest.TestCase):
         report = validate_graph(quarantined)
         self.assertTrue(report.valid)
         self.assertTrue(any("disputed claim withheld" in warning for warning in report.warnings))
+
+    def test_table_value_inherits_header_units_and_rejects_conflict(self):
+        snapshot = self.store.inspect_build(self.ctx, self.build)
+        cell = mint_node(self.scope, "cell", "cell", {}, name="value")
+        column = mint_node(self.scope, "column", "header", {}, name="mass")
+        kg = mint_node(self.scope, "unit", "kg", {}, name="kg")
+        seconds = mint_node(self.scope, "unit", "seconds", {}, name="s")
+        def edge(subject, predicate, *, target=None, literal=None, qualifiers=()):
+            return replace(make_edge(self.scope, subject, predicate, object_node=target, literal=literal,
+                                    polarity=True, qualifiers=qualifiers, evidence=(ClaimEvidence("e"),), extraction_version="1"), status="accepted")
+        value = edge(cell, "VALUE", literal=0)
+        header = edge(cell, "HAS_COLUMN_HEADER", target=column)
+        unit = edge(column, "HAS_UNIT", target=kg)
+        table = replace(snapshot, nodes=snapshot.nodes + (cell, column, kg, seconds), edges=(value, header, unit))
+        self.assertTrue(validate_graph(table).valid)
+        conflict = edge(cell, "HAS_UNIT", target=seconds)
+        self.assertTrue(any("conflicting applicable units" in issue for issue in validate_graph(replace(table, edges=table.edges + (conflict,))).errors))
+        conditional = edge(column, "HAS_UNIT", target=seconds, qualifiers=("alternate",))
+        self.assertTrue(validate_graph(replace(table, edges=table.edges + (conditional,))).valid)
