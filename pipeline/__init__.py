@@ -94,6 +94,8 @@ class Pipeline:
         self.context.require_lesson(focus.lesson_id, self.context.owner_scope)
         if self.ports.reasoning is None:
             raise FeatureUnavailableError("Live question reasoning has no configured reasoning adapter.")
+        if self.ports.evidence is None:
+            raise FeatureUnavailableError("Detailed questions require an evidence adapter for citation verification.")
         result = self.ports.reasoning.ask_detailed(focus, text, session_id, turn_id, self.context)
         if not isinstance(result, Answer) or result.turn_id != turn_id or result.revision != focus.revision:
             raise OutputValidationError("Reasoning adapter returned a mismatched answer.")

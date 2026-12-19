@@ -49,6 +49,10 @@ class ReasoningPipelineTests(unittest.TestCase):
             Pipeline().ask_detailed(self.focus, "question", "session", "turn")
         with self.assertRaises(FeatureUnavailableError):
             Pipeline.live(self.config, self.ctx, LivePorts(Mock(), Mock())).ask_detailed(self.focus, "question", "session", "turn")
+        reasoning = Mock()
+        with self.assertRaises(FeatureUnavailableError):
+            Pipeline.live(self.config, self.ctx, LivePorts(Mock(), Mock(), reasoning=reasoning)).ask_detailed(self.focus, "question", "session", "turn")
+        reasoning.ask_detailed.assert_not_called()
 
     def test_public_boundary_rejects_fabricated_citation(self):
         model = Mock()
