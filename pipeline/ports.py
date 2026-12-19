@@ -1,0 +1,99 @@
+"""Interchangeable live provider interfaces; implementations are injected by callers."""
+
+from collections.abc import AsyncIterable, AsyncIterator, Callable
+from dataclasses import dataclass
+from typing import Protocol
+
+from .config import PipelineConfig
+from .contracts import AudioSpec, Evidence, Focus, Lesson, RequestContext, TurnMemory, require_text
+from .errors import ConfigurationError
+
+ProgressCallback = Callable[[str], None]
+
+
+@dataclass(frozen=True, slots=True)
+class SourceRequest:
+    """Configuration and authorised scope for a single new source analysis."""
+
+    lesson_id: str
+    context: RequestContext
+    config: PipelineConfig
+
+    def __post_init__(self) -> None:
+        """Ensure the request has an ID and explicit live configuration and identity."""
+        require_text(self.lesson_id, "lesson_id")
+        if not isinstance(self.context, RequestContext) or not isinstance(self.config, PipelineConfig) or self.config.mode != "live":
+            raise ConfigurationError("Source analysis requires live configuration and a RequestContext.")
+
+
+class PdfAnalysisPort(Protocol):
+    """Analyse an authorised PDF and return its published lesson manifest."""
+
+    def analyze_pdf(self, data: bytes, request: SourceRequest, progress: ProgressCallback) -> Lesson: ...
+
+
+class VideoAnalysisPort(Protocol):
+    """Analyse a supported YouTube ID and return its published lesson manifest."""
+
+    def analyze_video(self, video_id: str, request: SourceRequest, progress: ProgressCallback) -> Lesson: ...
+
+
+class VisualAnalysisPort(Protocol):
+    """Propose source-grounded visual evidence for an authorised crop."""
+
+    def inspect_visual(self, crop_ref: str, context: RequestContext, config: PipelineConfig) -> tuple[Evidence, ...]: ...
+
+
+class RetrievalPort(Protocol):
+    """Retrieve evidence scoped to the authorised, pinned learner focus."""
+
+    def retrieve(self, focus: Focus, query: str, context: RequestContext) -> tuple[Evidence, ...]: ...
+
+
+class IntentPort(Protocol):
+    """Propose structured intent data; the reasoning layer will validate its schema."""
+
+    def parse_intent(self, text: str, glossary: tuple[str, ...], memory: TurnMemory | None,
+                     context: RequestContext, config: PipelineConfig) -> tuple[dict, ...]: ...
+
+
+class SpeechRecognitionPort(Protocol):
+    """Yield partial/final transcript data for the agreed raw PCM stream."""
+
+    def transcribe_stream(self, frames: AsyncIterable[bytes], spec: AudioSpec,
+                          glossary: tuple[str, ...], context: RequestContext,
+                          config: PipelineConfig) -> AsyncIterator[dict]: ...
+
+
+class SpeechSynthesisPort(Protocol):
+    """Yield optional generated speech bytes for already grounded spoken text."""
+
+    def synthesise(self, text: str, voice: str, context: RequestContext,
+                   config: PipelineConfig) -> AsyncIterator[bytes]: ...
+
+
+@dataclass(frozen=True, slots=True)
+class LivePorts:
+    """Required source adapters plus optional ports reserved for later phases."""
+
+    pdf: PdfAnalysisPort
+    video: VideoAnalysisPort
+    visual: VisualAnalysisPort | None = None
+    retrieval: RetrievalPort | None = None
+    intent: IntentPort | None = None
+    speech: SpeechRecognitionPort | None = None
+    synthesis: SpeechSynthesisPort | None = None
+
+    def __post_init__(self) -> None:
+        """Fail at construction when required or explicitly supplied ports are invalid."""
+        ports = (
+            (self.pdf, "analyze_pdf", True), (self.video, "analyze_video", True),
+            (self.visual, "inspect_visual", False), (self.retrieval, "retrieve", False),
+            (self.intent, "parse_intent", False), (self.speech, "transcribe_stream", False),
+            (self.synthesis, "synthesise", False),
+        )
+        for port, method, required in ports:
+            if port is None and not required:
+                continue
+            if not callable(getattr(port, method, None)):
+                raise ConfigurationError(f"Live dependency must implement {method}.")
