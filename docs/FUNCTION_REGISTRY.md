@@ -510,3 +510,21 @@ See the [Phase 3 function catalogue](implementation/phase_03_neurosymbolic_reaso
 | `normalize_math_number` (mixed decimals) | `pipeline.reasoning.intent` | 4R | LIVE_VERIFIED | "point 5", "2 point 75" → Decimal | — | test_math_speech_forms, live clip 08 | 20c58de | none |
 | `extract_x` ("equal to", commas, digit-led, thousands) | `pipeline.reasoning.intent` | 4R | LIVE_VERIFIED | transcript → MathParameter | — | test_math_speech_forms, live clips 02, 03 | 20c58de, d239fdc | none |
 | `GeminiIntentProvider.parse_intent` (verbatim re-quote) | `pipeline.adapters.gemini_intent` | 4R | LIVE_INTEGRATED (not triggered in run 3) | text → candidates, ≤1 corrective request | Gemini | test_gemini_intent | 9a752e5 | gemini-3.8-flash |
+
+## Phase 5R — live PDF intelligence
+
+| Function | Module | Phase | Status | Input → output | Dependencies | Tests | Commit | Inference |
+|---|---|---|---|---|---|---|---|---|
+| `GeminiPdfVision.extract` | `pipeline.adapters.gemini_vision` | 5R | LIVE_INTEGRATED (handwriting unreviewed) | crop → proposed OCR spans | Gemini, cache | test_gemini_vision, live analysis | 4eb1234 | gemini-3.8-flash |
+| `GeminiPdfVision.inspect` | `pipeline.adapters.gemini_vision` | 5R | LIVE_VERIFIED | crop, caption, nearby text → FigureCandidate | Gemini, cache | test_gemini_vision, live questions 13/13 | 4eb1234 | gemini-3.8-flash |
+| `GeminiPdfVision._request` (cache, versioning) | `pipeline.adapters.gemini_vision` | 5R | LIVE_VERIFIED | request → cached or fresh JSON | review_data/vision_cache | test_gemini_vision | 0168643, a59b7cf | — |
+| `encode_rgb_png` | `pipeline.adapters.png` | 5R | LIVE_VERIFIED | RGB crop → PNG | zlib | test_gemini_vision | 4eb1234 | none |
+| `FileReviewQueue.approve` / `decide` / `clear_undecided` | `pipeline.review.queue` | 5R | LIVE_VERIFIED | candidate, crop → human decision or pending item | review_data | test_gemini_vision, owner review | 3d86b2d | none |
+| `build_review_page`, review CLI `html`/`import` | `pipeline.review` | 5R | LIVE_VERIFIED | pending items → HTML; exported JSON → decisions | — | test_gemini_vision, owner review | 0a92875 | none |
+| `_drop_contained_duplicate_tables`, `_bracket_unit` | `pipeline.live.pdf` | 5R | LIVE_VERIFIED | blocks → deduplicated blocks; header → unit | — | test_gemini_vision, test_pdf_graph_naming | e903fad, a54732c | none |
+| `assemble_document` (aliases, row keys, footnotes) | `pipeline.live.pdf` | 5R | LIVE_VERIFIED | reviewed page blocks → graph | GraphStore | test_pdf_graph_naming, live | a54732c | none |
+| `_row_by_key`, `_column_by_words`, curve/equation tie collapse | `pipeline.reasoning.resolution` | 5R | LIVE_VERIFIED | mention → row/column/curve | GraphSnapshot | test_pdf_graph_naming, live | b6f78d3 | none |
+| `fetch_support` (exact-cell seeding), `table_lookup`, `follow_relation` wording | `pipeline.reasoning.grounding` | 5R | LIVE_VERIFIED | bound intent → evidence and statement | traverse | test_pdf_graph_naming, sweep 22/22 | b6f78d3 | none |
+| plain-number equations | `pipeline.reasoning.grounding` | 5R | LIVE_VERIFIED | equation without unit → unitless | owner decision | PlainNumberEquationTests, live r(4) | df91a26 | none |
+| `ReasoningEngine.ask_detailed` (binding readings) | `pipeline.reasoning.engine` | 5R | LIVE_VERIFIED | several readings → the one that binds, or specific clarification | — | test_pdf_graph_naming, live | ab56178 | none |
+| `scripts/live_pdf.py analyze`, `scripts/probe_vision.py` | scripts | 5R | LIVE_VERIFIED | PDFs → evidence; one probe call | Gemini | owner runs | f3b9b92, 596d683 | gemini-3.8-flash |
