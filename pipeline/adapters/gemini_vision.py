@@ -24,7 +24,9 @@ from .png import encode_rgb_png
 
 logger = logging.getLogger("pipeline.adapters.gemini_vision")
 _TRANSIENT = {429, 500, 502, 503, 504}
-_BOX = {"type": "array", "items": {"type": "integer"}, "minItems": 4, "maxItems": 4}
+# No length or range constraints in response schemas: Gemini rejects schemas whose constraint automaton
+# has "too many states". All bounds are enforced in code after parsing (crop_box, slicing, TableCell).
+_BOX = {"type": "array", "items": {"type": "integer"}}
 
 OCR_INSTRUCTION = """You transcribe the text visible in one cropped region of a document page.
 Return every line of text exactly as printed, top to bottom, left to right, with its box.
@@ -36,7 +38,7 @@ Rules:
 - box_2d is [ymin, xmin, ymax, xmax] on a 0-1000 grid relative to this crop.
 - If the crop contains no readable text, return an empty list."""
 
-OCR_SCHEMA = {"type": "object", "properties": {"lines": {"type": "array", "maxItems": 128, "items": {
+OCR_SCHEMA = {"type": "object", "properties": {"lines": {"type": "array", "items": {
     "type": "object", "properties": {"text": {"type": "string"}, "box_2d": _BOX}, "required": ["text", "box_2d"]}}},
     "required": ["lines"]}
 
@@ -62,15 +64,15 @@ Rules:
 _PAIR = {"type": "object", "properties": {"a": {"type": "string"}, "b": {"type": "string"}}, "required": ["a", "b"]}
 FIGURE_SCHEMA = {"type": "object", "properties": {
     "description": {"type": "string"},
-    "labels": {"type": "array", "items": {"type": "string"}, "maxItems": 100},
-    "axes": {"type": "array", "items": {"type": "string"}, "maxItems": 10},
-    "series": {"type": "array", "maxItems": 50, "items": {"type": "object", "properties": {
+    "labels": {"type": "array", "items": {"type": "string"}},
+    "axes": {"type": "array", "items": {"type": "string"}},
+    "series": {"type": "array", "items": {"type": "object", "properties": {
         "label": {"type": "string"}, "style": {"type": "string"}}, "required": ["label", "style"]}},
-    "series_units": {"type": "array", "maxItems": 50, "items": {"type": "object", "properties": {
+    "series_units": {"type": "array", "items": {"type": "object", "properties": {
         "label": {"type": "string"}, "unit": {"type": "string"}}, "required": ["label", "unit"]}},
-    "arrows": {"type": "array", "maxItems": 100, "items": {"type": "object", "properties": {
+    "arrows": {"type": "array", "items": {"type": "object", "properties": {
         "source": {"type": "string"}, "target": {"type": "string"}}, "required": ["source", "target"]}},
-    "cells": {"type": "array", "maxItems": 500, "items": {"type": "object", "properties": {
+    "cells": {"type": "array", "items": {"type": "object", "properties": {
         "row": {"type": "integer"}, "column": {"type": "integer"}, "text": {"type": "string"},
         "row_span": {"type": "integer"}, "column_span": {"type": "integer"}, "unit": {"type": "string"},
         "row_header": {"type": "boolean"}, "column_header": {"type": "boolean"}, "box_2d": _BOX},
@@ -200,16 +202,16 @@ class GeminiPdfVision:
         payload = self._request("figure", crop, "Read this visual region. Context: " + json.dumps(context, ensure_ascii=False),
                                 FIGURE_INSTRUCTION, FIGURE_SCHEMA)
         description = _clean(payload.get("description")) or "Visual region; no readable content reported."
-        labels = tuple(dict.fromkeys(v for v in map(_clean, payload.get("labels") or []) if v))
-        axes = tuple(v for v in map(_clean, payload.get("axes") or []) if v)
-        series = tuple((_clean(item.get("label")), _clean(item.get("style"))) for item in payload.get("series") or []
+        labels = tuple(dict.fromkeys(v for v in map(_clean, (payload.get("labels") or [])[:100]) if v))
+        axes = tuple(v for v in map(_clean, (payload.get("axes") or [])[:10]) if v)
+        series = tuple((_clean(item.get("label")), _clean(item.get("style"))) for item in (payload.get("series") or [])[:50]
                        if isinstance(item, dict) and _clean(item.get("label")) and _clean(item.get("style")))
-        units = tuple((_clean(item.get("label")), _clean(item.get("unit"))) for item in payload.get("series_units") or []
+        units = tuple((_clean(item.get("label")), _clean(item.get("unit"))) for item in (payload.get("series_units") or [])[:50]
                       if isinstance(item, dict) and _clean(item.get("label")) and _clean(item.get("unit")))
-        arrows = tuple((_clean(item.get("source")), _clean(item.get("target"))) for item in payload.get("arrows") or []
+        arrows = tuple((_clean(item.get("source")), _clean(item.get("target"))) for item in (payload.get("arrows") or [])[:100]
                        if isinstance(item, dict) and _clean(item.get("source")) and _clean(item.get("target")))
         cells = []
-        for item in payload.get("cells") or []:
+        for item in (payload.get("cells") or [])[:500]:
             if not isinstance(item, dict):
                 raise OutputValidationError("Vision model returned an invalid table cell.")
             cells.append(TableCell(int(item.get("row", -1)), int(item.get("column", -1)), crop_box(item.get("box_2d")),

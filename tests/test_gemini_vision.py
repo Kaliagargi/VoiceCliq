@@ -65,6 +65,18 @@ class PngTests(unittest.TestCase):
 
 
 class GeminiVisionTests(unittest.TestCase):
+    def test_response_schemas_have_no_length_or_range_constraints(self):
+        """Live regression: Gemini rejected the schemas ('too many states') because of maxItems/minItems."""
+        from pipeline.adapters.gemini_vision import FIGURE_SCHEMA, OCR_SCHEMA
+        text = json.dumps([OCR_SCHEMA, FIGURE_SCHEMA])
+        for keyword in ("maxItems", "minItems", "minimum", "maximum", "maxLength", "pattern", "format"):
+            self.assertNotIn(keyword, text)
+
+    def test_long_model_lists_are_bounded_in_code(self):
+        candidate = vision(lambda *a: {"description": "d", "labels": [f"L{i}" for i in range(300)], "axes": ["a"] * 30,
+                                       "series": [], "series_units": [], "arrows": [], "cells": []}).inspect(CROP, "", (), REQUEST)
+        self.assertEqual((len(candidate.labels), len(candidate.axes)), (100, 10))
+
     def test_box_conversion_and_validation(self):
         self.assertEqual(crop_box([100, 200, 300, 900]), (0.2, 0.1, 0.9, 0.3))
         self.assertEqual(crop_box([-5, 0, 1200, 1000]), (0.0, 0.0, 1.0, 1.0))
