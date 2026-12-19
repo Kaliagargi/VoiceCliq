@@ -5,7 +5,8 @@ docs/evidence/phase6_<id>.json files naming them. Only intent calls are billed.
 
 Checks that need no answer key (structural, applied to every published moment):
   - the answer is grounded (status answered) and every citation ends at or before the moment;
-  - no reviewed fact whose evidence starts after the moment appears in the answer (no future leakage);
+  - no answer line is a reviewed fact that first appears after the moment (no future leakage), and for
+    "what is shown" every answer line is a fact already shown or said by that moment;
   - "what changed" at a state that replaced an earlier state is answered from the past states only.
 Output: docs/evidence/phase6_live_questions.json (or DRISHTIAI_EVIDENCE_OUT).
 """
@@ -65,13 +66,18 @@ class LiveVideoQuestionTests(unittest.TestCase):
                     cited = {e.id: e for e in snapshot.evidence}
                     late_citations = [c.evidence_id for c in answer.citations
                                       if c.evidence_id in cited and (cited[c.evidence_id].location.end_ms or 0) > moment.observed_ms]
-                    earlier_texts = {e.raw_text for e in accepted if e.location.time_ms <= moment.observed_ms}
-                    leaked = [e.raw_text for e in accepted if e.location.time_ms > moment.observed_ms
-                              and e.raw_text not in earlier_texts and e.raw_text and e.raw_text in (answer.answer or "")]
-                    ok = answer.status == "answered" and not late_citations and not leaked
+                    # Answers are built from whole reviewed facts, one per line. Compare whole lines: a substring check
+                    # gave false positives in run 1 (a later fact "50" matched inside a present fact "500 DAYS AFTER").
+                    present = {e.raw_text for e in accepted if e.location.time_ms <= moment.observed_ms}
+                    future_only = {e.raw_text for e in accepted if e.location.time_ms > moment.observed_ms} - present
+                    lines = set((answer.answer or "").split("\n"))
+                    leaked = sorted(lines & future_only)
+                    unsupported = sorted(lines - present) if question.startswith("What is shown") else []
+                    ok = answer.status == "answered" and not late_citations and not leaked and not unsupported
                     records.append({"video": video["video_id"], "moment_ms": moment.observed_ms, "question": question,
                                     "status": answer.status, "answer": answer.answer, "clarification": answer.clarification,
                                     "late_citations": late_citations, "leaked_future_facts": leaked,
+                                    "lines_not_present_by_moment": unsupported,
                                     "model_candidates": list(intent.last_candidates), "intent_error": intent.last_error,
                                     "turn_ms": int((time.monotonic() - started) * 1000), "pass": ok})
                     if not ok:
