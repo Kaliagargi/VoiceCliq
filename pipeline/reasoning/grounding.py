@@ -61,13 +61,19 @@ def fetch_support(bound: BoundIntent, snapshot: GraphSnapshot,
     # Preserve direct source support for READ/DESCRIBE and a source-only explanation.
     if bound.operation in ("READ", "DESCRIBE", "EXPLAIN"):
         focus_item = next(item for item in snapshot.manifest.items if item.id == bound.focus.item_id)
+        selected_ids = {evidence_id for chunk in snapshot.chunks if focus_item.id in chunk.item_ids
+                        for evidence_id in chunk.evidence_ids}
+        if snapshot.manifest.lesson is not None and isinstance(focus_item.location, VideoLocation):
+            moment = next(moment for moment in snapshot.manifest.lesson.moments if moment.id == focus_item.id)
+            selected_ids = set(moment.evidence_ids)
         for item in snapshot.evidence:
             if not evidence_available(item, max_time):
                 continue
             if isinstance(focus_item.location, PdfLocation):
                 matches = isinstance(item.location, PdfLocation) and item.location.block_id == focus_item.id and item.location.page == focus_item.location.page
             else:
-                matches = isinstance(item.location, VideoLocation) and item.location.time_ms >= focus_item.location.time_ms
+                matches = isinstance(item.location, VideoLocation) and (
+                    item.id in selected_ids if selected_ids else item.location.time_ms >= focus_item.location.time_ms)
             if matches:
                 if len(evidence) >= constraints.evidence_cap and item.id not in evidence:
                     raise InsufficientEvidenceError("Selected source support exceeds the evidence budget.")
@@ -234,6 +240,8 @@ def follow_relation(bundle: EvidenceBundle, node_id: str, predicate: str, direct
 def read_source(bundle: EvidenceBundle, bound: BoundIntent) -> Statement:
     """Read exact accepted text anchored to the selected item and pinned video time."""
     focus = bound.focus
+    selected_ids = {evidence_id for chunk in bundle.chunks if focus.item_id in chunk.item_ids
+                    for evidence_id in chunk.evidence_ids}
     matching = []
     for item in bundle.graph.evidence:
         if not item.raw_text or item.review_state != "accepted" or item.source_revision != focus.revision:
@@ -242,7 +250,8 @@ def read_source(bundle: EvidenceBundle, bound: BoundIntent) -> Statement:
             matches = isinstance(item.location, PdfLocation) and item.location.block_id == focus.item_id and item.location.page == focus.location.page
         else:
             matches = isinstance(item.location, VideoLocation) and evidence_available(item, focus.location.time_ms) and (
-                bound.operation in ("READ", "DESCRIBE") or item.location.time_ms == focus.location.time_ms)
+                bound.operation in ("READ", "DESCRIBE") or item.id in selected_ids
+                or item.location.time_ms == focus.location.time_ms)
         if matches:
             matching.append(item)
     if not matching:

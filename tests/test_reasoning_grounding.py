@@ -2,10 +2,10 @@ import unittest
 from dataclasses import replace
 from decimal import Decimal as D
 
-from pipeline.contracts import Evidence, Focus, PdfLocation, RequestContext
-from pipeline.graph.build import make_edge, mint_node
+from pipeline.contracts import Evidence, Focus, Lesson, PdfLocation, RequestContext, VideoLocation, VideoMoment
+from pipeline.graph.build import make_edge, manifest_from_lesson, mint_node
 from pipeline.graph.fixtures import build_prepared_worksheet
-from pipeline.graph.schema import ClaimEvidence
+from pipeline.graph.schema import ClaimEvidence, RevisionSpec, SearchChunk
 from pipeline.graph.store import SQLiteGraphStore
 from pipeline.reasoning.errors import InsufficientEvidenceError
 from pipeline.reasoning.grounding import explain_claims, fetch_support, follow_relation, quadratic_operand, read_source, support_ids, table_lookup
@@ -70,6 +70,38 @@ class GroundingTests(unittest.TestCase):
         explanation = explain_claims(bundle, explain)
         self.assertTrue(explanation.claim_ids)
         self.assertIn("g is defined by g(x)", explanation.text)
+
+    def test_video_read_uses_completed_evidence_of_selected_moment(self):
+        ctx = self.ctx
+        build = self.store.begin_revision(ctx, "lesson", RevisionSpec("b" * 64, "youtube", "live", "en",
+                                          "pipeline-2", "test", "test", "test", "test", duration_ms=5000))
+        scope = build.scope
+        moments, chunks = [], []
+        for index, (start, end) in enumerate(((100, 500), (1000, 1500))):
+            key = f"video{index}"
+            evidence_id = f"e{index}"
+            evidence = Evidence(evidence_id, VideoLocation(start, end), scope.revision, "synthetic", "1",
+                                "proposed", raw_text=f"Reviewed state {index}", timing_basis="provider_estimate",
+                                modality="visible")
+            self.store.add_evidence(ctx, build, evidence)
+            self.store.review_evidence(ctx, build, evidence_id, "accepted", "reviewer")
+            node = self.store.add_node(ctx, build, mint_node(scope, "observation", key, {}, name=key, item_id=key))
+            chunks.append(SearchChunk(key, evidence.raw_text, (), (key,), (node.id,), (evidence_id,)))
+            moments.append(VideoMoment(key, end, "provider_estimate", evidence.raw_text, (evidence_id,)))
+        lesson = Lesson(lesson_id="lesson", owner_scope=ctx.owner_scope, revision=scope.revision,
+                        graph_revision=scope.revision, analysis_version="pipeline-2", language="en",
+                        source_type="youtube", visuals=(), capabilities=("read",), warnings=(), coverage=1,
+                        video_id="abcdefghijk", duration_ms=5000, moments=tuple(moments))
+        self.store.set_manifest(ctx, build, manifest_from_lesson(lesson))
+        self.store.index_chunks(ctx, build, tuple(chunks))
+        ref = self.store.publish_revision(ctx, build, self.store.validate_graph(ctx, build))
+        snapshot = self.store.snapshot(ctx, ref)
+        for index, moment in enumerate(moments):
+            focus = Focus("lesson", scope.revision, moment.id, VideoLocation(moment.observed_ms), 0)
+            bound = resolve_entities(IntentCandidate("DESCRIBE"), focus, snapshot)
+            statement = read_source(fetch_support(bound, snapshot), bound)
+            self.assertEqual(statement.evidence_ids, (f"e{index}",))
+            self.assertEqual(statement.text, f"Reviewed state {index}")
 
     def test_table_lookup_zero_blank_and_header_unit(self):
         scope = self.ref.scope
