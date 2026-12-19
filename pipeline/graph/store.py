@@ -15,7 +15,7 @@ from ..contracts import Evidence, PdfLocation, RequestContext, record_dict, requ
 from ..errors import InputValidationError
 from .build import claims_conflict, validate_relation
 from .schema import (Alias, BuildHandle, ClaimEvidence, Edge, GraphConflictError, GraphError, GraphIntegrityError, GraphManifest, GraphNotFoundError,
-                     GraphRef, ManifestItem, Node, ReviewState, RevisionScope, RevisionSpec, SearchChunk, canonical_json, location_from_dict,
+                     GraphRef, GraphSnapshot, ManifestItem, Node, ReviewState, RevisionScope, RevisionSpec, SearchChunk, canonical_json, location_from_dict,
                      normalize_label, validate_location)
 
 GRAPH_SCHEMA_VERSION = 1
@@ -137,6 +137,8 @@ class GraphStore(Protocol):
     def review_claim(self, context: RequestContext, build: BuildHandle, edge_id: str, state: ReviewState, reviewer: str) -> Edge: ...
     def set_manifest(self, context: RequestContext, build: BuildHandle, manifest: GraphManifest) -> None: ...
     def index_chunks(self, context: RequestContext, build: BuildHandle, blocks: tuple[SearchChunk, ...]) -> None: ...
+    def inspect_build(self, context: RequestContext, build: BuildHandle) -> GraphSnapshot: ...
+    def snapshot(self, context: RequestContext, ref: GraphRef) -> GraphSnapshot: ...
 
 
 class SQLiteGraphStore:
@@ -566,3 +568,35 @@ class SQLiteGraphStore:
                 changed = True
             if changed:
                 self._touch(db, scope)
+
+    def _snapshot(self, db: sqlite3.Connection, scope: RevisionScope, row: sqlite3.Row) -> GraphSnapshot:
+        """Read all candidate records in a consistent transaction scoped to a single revision."""
+        nodes = db.execute(f"SELECT * FROM nodes WHERE {_SCOPE_WHERE} ORDER BY node_id", scope.key).fetchall()
+        aliases = db.execute(f"SELECT node_id, alias FROM aliases WHERE {_SCOPE_WHERE} ORDER BY node_id, alias", scope.key).fetchall()
+        evidence = db.execute(f"SELECT * FROM evidence WHERE {_SCOPE_WHERE} ORDER BY evidence_id", scope.key).fetchall()
+        edges = db.execute(f"SELECT * FROM edges WHERE {_SCOPE_WHERE} ORDER BY edge_id", scope.key).fetchall()
+        chunks = db.execute(f"SELECT * FROM search_chunks WHERE {_SCOPE_WHERE} ORDER BY chunk_id", scope.key).fetchall()
+        return GraphSnapshot(GraphRef(scope), RevisionSpec(**json.loads(row["spec_json"])), row["generation"],
+                             tuple(self._node_from_row(scope, node) for node in nodes),
+                             tuple(Alias(alias["node_id"], alias["alias"]) for alias in aliases),
+                             tuple(self._evidence_from_row(item) for item in evidence),
+                             tuple(self._edge_from_row(db, scope, edge) for edge in edges),
+                             tuple(self._chunk_from_row(db, scope, chunk) for chunk in chunks),
+                             self._manifest_from_row(row))
+
+    def inspect_build(self, context: RequestContext, build: BuildHandle) -> GraphSnapshot:
+        """Inspect an authorised mutable candidate for validation and review."""
+        with self._transaction() as db:
+            row = self._require_build(db, context, build)
+            return self._snapshot(db, build.scope, row)
+
+    def snapshot(self, context: RequestContext, ref: GraphRef) -> GraphSnapshot:
+        """Read one authorised completed revision, including a pinned inactive revision."""
+        if not isinstance(ref, GraphRef):
+            raise InputValidationError("Expected a graph reference.")
+        self._authorize(context, ref.scope)
+        with self._transaction() as db:
+            row = self._revision_row(db, ref.scope)
+            if row["status"] != "complete":
+                raise GraphNotFoundError("Graph revision has not been published.")
+            return self._snapshot(db, ref.scope, row)
