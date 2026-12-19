@@ -11,8 +11,8 @@ from uuid import uuid4
 
 from ..contracts import RequestContext, record_dict, require_text
 from ..errors import InputValidationError
-from .schema import (BuildHandle, GraphConflictError, GraphError, GraphIntegrityError, GraphNotFoundError,
-                     GraphRef, RevisionScope, RevisionSpec, canonical_json)
+from .schema import (Alias, BuildHandle, GraphConflictError, GraphError, GraphIntegrityError, GraphNotFoundError,
+                     GraphRef, Node, RevisionScope, RevisionSpec, canonical_json, normalize_label)
 
 GRAPH_SCHEMA_VERSION = 1
 
@@ -124,6 +124,8 @@ class GraphStore(Protocol):
     def begin_revision(self, context: RequestContext, lesson_id: str, spec: RevisionSpec) -> BuildHandle: ...
     def active_ref(self, context: RequestContext, lesson_id: str) -> GraphRef | None: ...
     def fail_revision(self, context: RequestContext, build: BuildHandle) -> None: ...
+    def add_node(self, context: RequestContext, build: BuildHandle, node: Node) -> Node: ...
+    def add_alias(self, context: RequestContext, build: BuildHandle, alias: Alias) -> Alias: ...
 
 
 class SQLiteGraphStore:
@@ -239,3 +241,50 @@ class SQLiteGraphStore:
         with self._transaction(write=True) as db:
             self._require_build(db, context, build)
             db.execute(f"UPDATE revisions SET status='failed' WHERE {_SCOPE_WHERE}", build.scope.key)
+
+    @staticmethod
+    def _node_from_row(scope: RevisionScope, row: sqlite3.Row) -> Node:
+        """Decode an entity row into its validated scoped identity record."""
+        return Node(scope, row["node_id"], row["kind"], row["local_anchor"], row["name"], row["parent_id"],
+                    row["item_id"], row["visual_id"], row["attributes_json"])
+
+    def _node(self, db: sqlite3.Connection, scope: RevisionScope, node_id: str) -> Node:
+        """Read only the requested node within a previously authorised revision."""
+        require_text(node_id, "node ID")
+        row = db.execute(f"SELECT * FROM nodes WHERE {_SCOPE_WHERE} AND node_id=?", (*scope.key, node_id)).fetchone()
+        if row is None:
+            raise GraphNotFoundError("Node is unavailable in the graph revision.")
+        return self._node_from_row(scope, row)
+
+    def add_node(self, context: RequestContext, build: BuildHandle, node: Node) -> Node:
+        """Insert a stable entity, reusing identical content and rejecting conflicting IDs."""
+        with self._transaction(write=True) as db:
+            self._require_build(db, context, build)
+            scope = build.scope
+            if not isinstance(node, Node) or node.scope != scope:
+                raise GraphIntegrityError("Node must belong to the build revision.")
+            row = db.execute(f"SELECT * FROM nodes WHERE {_SCOPE_WHERE} AND node_id=?", (*scope.key, node.id)).fetchone()
+            if row is not None:
+                if self._node_from_row(scope, row) != node:
+                    raise GraphConflictError("Conflicting content for a stable node ID.")
+                return node
+            if node.parent_id is not None:
+                self._node(db, scope, node.parent_id)
+            db.execute("INSERT INTO nodes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                       (*scope.key, node.id, node.kind, node.local_anchor, node.name, normalize_label(node.name),
+                        node.parent_id, node.item_id, node.visual_id, node.attributes_json))
+            self._touch(db, scope)
+            return node
+
+    def add_alias(self, context: RequestContext, build: BuildHandle, alias: Alias) -> Alias:
+        """Persist an independent alias in the same revision as its existing entity."""
+        with self._transaction(write=True) as db:
+            self._require_build(db, context, build)
+            if not isinstance(alias, Alias):
+                raise InputValidationError("Expected a typed node alias.")
+            self._node(db, build.scope, alias.node_id)
+            cursor = db.execute("INSERT OR IGNORE INTO aliases VALUES(?,?,?,?,?,?)",
+                                (*build.scope.key, alias.node_id, alias.text, normalize_label(alias.text)))
+            if cursor.rowcount:
+                self._touch(db, build.scope)
+            return alias
