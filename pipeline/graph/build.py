@@ -133,4 +133,4 @@ def manifest_from_lesson(lesson: Lesson | dict, *, coverage: float | None = None
     else:
         items = tuple(ManifestItem(moment["id"], VideoLocation(moment["observed_ms"], moment.get("end_ms")), moment.get("visual_id"))
                       for moment in data["moments"])
-    return GraphManifest(items, coverage, warnings)
+    return GraphManifest(items, coverage, warnings, lesson=lesson if isinstance(lesson, Lesson) else None)

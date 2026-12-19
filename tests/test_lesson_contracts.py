@@ -3,7 +3,7 @@ import unittest
 from dataclasses import replace
 
 from pipeline.contracts import (
-    Lesson, PdfBlock, PdfPage, QuadraticCoefficients, SkippedObservation, VideoMoment, Visual,
+    Lesson, PdfBlock, PdfPage, QuadraticCoefficients, SkippedObservation, VideoMoment, Visual, record_dict,
 )
 from pipeline.errors import InputValidationError
 
@@ -84,3 +84,23 @@ class LessonTests(unittest.TestCase):
         self.assertNotIn("visual_id", moment)
         self.assertNotIn("end_ms", moment)
         self.assertEqual(moment["category"], "text")
+
+    def test_verified_silence_schedule_requires_safe_timing(self):
+        automatic = replace(self.moment, schedule_policy="verified_silence", schedule_start_ms=100,
+                            gap_end_ms=850, estimated_speech_ms=500)
+        lesson = Lesson(**self.common, source_type="youtube", video_id="abcdefghijk", duration_ms=1000,
+                        moments=(automatic,))
+        serialized = lesson.to_dict()["moments"][0]
+        self.assertEqual(Lesson.from_record(record_dict(lesson)), lesson)
+        self.assertEqual(serialized["decision"], "automatic")
+        self.assertEqual(serialized["schedule"], {"start_ms": 100, "policy": "verified_silence",
+                                                  "gap_end_ms": 850, "estimated_speech_ms": 500})
+        for changes in ({"schedule_start_ms": None}, {"gap_end_ms": None},
+                        {"estimated_speech_ms": 750}, {"schedule_policy": "pause_video"},
+                        {"schedule_start_ms": -1}):
+            with self.subTest(changes=changes), self.assertRaises(InputValidationError):
+                replace(automatic, **changes)
+        with self.assertRaises(InputValidationError):
+            replace(lesson, duration_ms=500)
+        manual = replace(self.moment, schedule_policy="on_demand", estimated_speech_ms=500)
+        self.assertEqual(replace(lesson, moments=(manual,)).to_dict()["moments"][0]["decision"], "on_demand")

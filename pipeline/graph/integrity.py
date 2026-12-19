@@ -55,6 +55,18 @@ def validate_graph(snapshot: GraphSnapshot) -> ValidationReport:
                 validate_location(snapshot.spec, item.location)
             except GraphIntegrityError:
                 errors.append(f"out-of-bounds manifest item: {item.id}")
+        if manifest.lesson is not None:
+            lesson = manifest.lesson
+            navigation = ([block for page in lesson.pages for block in page.blocks]
+                          if lesson.pages is not None else lesson.moments)
+            for record in (*navigation, *lesson.visuals):
+                if not set(record.evidence_ids) <= evidence.keys():
+                    errors.append(f"stored lesson has unknown evidence: {record.id}")
+            for visual in lesson.visuals:
+                if visual.review_status == "verified" and any(
+                        evidence[item].review_state != "accepted"
+                        for item in visual.evidence_ids if item in evidence):
+                    errors.append(f"verified stored visual has unaccepted evidence: {visual.id}")
     for node in snapshot.nodes:
         if node.scope != scope:
             errors.append(f"node scope mismatch: {node.id}")

@@ -7,7 +7,7 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Literal
 
-from ..contracts import Evidence, Location, PdfLocation, VideoLocation, require_integer, require_number, require_text, require_text_tuple
+from ..contracts import Evidence, Lesson, Location, PdfLocation, VideoLocation, require_integer, require_number, require_text, require_text_tuple
 from ..errors import InputValidationError, PipelineError
 
 ReviewState = Literal["proposed", "accepted", "disputed", "rejected"]
@@ -287,6 +287,7 @@ class GraphManifest:
     items: tuple[ManifestItem, ...]
     coverage: float
     warnings: tuple[str, ...] = ()
+    lesson: Lesson | None = None
 
     def __post_init__(self) -> None:
         if type(self.items) is not tuple or any(not isinstance(item, ManifestItem) for item in self.items):
@@ -296,6 +297,23 @@ class GraphManifest:
         if not 0 <= self.coverage <= 1:
             raise InputValidationError("Coverage must be in [0, 1].")
         require_text_tuple(self.warnings, "manifest warnings", unique=False)
+        if self.lesson is not None:
+            if not isinstance(self.lesson, Lesson) or self.lesson.coverage != self.coverage:
+                raise InputValidationError("Stored lesson and graph coverage must agree.")
+            if not set(self.lesson.warnings) <= set(self.warnings):
+                raise InputValidationError("Graph manifest must preserve stored lesson warnings.")
+            if self.lesson.source_type == "pdf":
+                expected = tuple((block.id, page.page, block.visual_id)
+                                 for page in self.lesson.pages for block in page.blocks)
+                actual = tuple((item.id, item.location.page, item.visual_id)
+                               for item in self.items if isinstance(item.location, PdfLocation))
+            else:
+                expected = tuple((moment.id, VideoLocation(moment.observed_ms, moment.end_ms), moment.visual_id)
+                                 for moment in self.lesson.moments)
+                actual = tuple((item.id, item.location, item.visual_id) for item in self.items
+                               if isinstance(item.location, VideoLocation))
+            if expected != actual or len(actual) != len(self.items):
+                raise InputValidationError("Stored lesson and graph navigation must agree.")
 
 
 @dataclass(frozen=True, slots=True)

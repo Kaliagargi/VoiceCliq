@@ -398,7 +398,7 @@ class PdfPage:
 
 @dataclass(frozen=True, slots=True)
 class VideoMoment:
-    """An evidence-linked pause or on-demand narration at an observed time."""
+    """An evidence-linked narration at an observed time, with optional verified gap."""
 
     id: str
     observed_ms: int
@@ -407,6 +407,10 @@ class VideoMoment:
     evidence_ids: tuple[str, ...]
     visual_id: str | None = None
     end_ms: int | None = None
+    schedule_policy: Literal["pause_video", "on_demand", "verified_silence"] = "pause_video"
+    schedule_start_ms: int | None = None
+    gap_end_ms: int | None = None
+    estimated_speech_ms: int | None = None
 
     def __post_init__(self) -> None:
         """Require an ordered observation, evidence and explicit timing provenance."""
@@ -419,6 +423,21 @@ class VideoMoment:
             raise InputValidationError("Video moments require evidence references.")
         if self.visual_id is not None:
             require_text(self.visual_id, "visual_id")
+        if self.schedule_policy not in ("pause_video", "on_demand", "verified_silence"):
+            raise InputValidationError("Unsupported narration schedule policy.")
+        if self.estimated_speech_ms is not None:
+            require_integer(self.estimated_speech_ms, "estimated speech duration", 1)
+        if self.schedule_policy == "verified_silence":
+            require_integer(self.schedule_start_ms, "schedule start", self.observed_ms)
+            require_integer(self.gap_end_ms, "gap end", self.schedule_start_ms + 1)
+            require_integer(self.estimated_speech_ms, "estimated speech duration", 1)
+            if self.gap_end_ms <= self.schedule_start_ms + self.estimated_speech_ms:
+                raise InputValidationError("Automatic narration requires a verified gap with a safety margin.")
+        elif self.gap_end_ms is not None or (self.schedule_start_ms is not None
+                                             and self.schedule_start_ms != self.observed_ms):
+            raise InputValidationError("Pause and on-demand narration are anchored to the observation.")
+        elif self.schedule_start_ms is not None:
+            require_integer(self.schedule_start_ms, "schedule start")
 
 
 @dataclass(frozen=True, slots=True)
@@ -488,6 +507,8 @@ class Lesson:
             times = [moment.observed_ms for moment in self.moments]
             if times != sorted(times) or any(moment.observed_ms >= self.duration_ms or (moment.end_ms is not None and moment.end_ms > self.duration_ms) for moment in self.moments):
                 raise InputValidationError("Video moments must be ordered and within duration.")
+            if any(moment.gap_end_ms is not None and moment.gap_end_ms > self.duration_ms for moment in self.moments):
+                raise InputValidationError("Narration gap exceeds video duration.")
             records = self.moments
         else:
             raise InputValidationError("Unsupported lesson source type.")
@@ -519,10 +540,51 @@ class Lesson:
                 for name in ("visual_id", "end_ms"):
                     if moment[name] is None:
                         moment.pop(name)
+                policy = moment.pop("schedule_policy")
+                start = moment.pop("schedule_start_ms")
+                gap_end = moment.pop("gap_end_ms")
+                speech_ms = moment.pop("estimated_speech_ms")
                 moment.update(
-                    observation_id=moment["id"], decision="on_demand",
+                    observation_id=moment["id"], decision="automatic" if policy == "verified_silence" else "on_demand",
                     category="graph" if "visual_id" in moment else "text",
-                    schedule={"start_ms": moment["observed_ms"], "policy": "pause_video",
-                              "gap_end_ms": None, "estimated_speech_ms": None},
+                    schedule={"start_ms": moment["observed_ms"] if start is None else start, "policy": policy,
+                              "gap_end_ms": gap_end, "estimated_speech_ms": speech_ms},
                 )
         return result
+
+    @classmethod
+    def from_record(cls, value: dict) -> "Lesson":
+        """Restore the typed internal representation produced by record_dict."""
+        if not isinstance(value, dict):
+            raise InputValidationError("Stored lesson must contain a record.")
+        try:
+            fields = dict(value)
+            for name in ("capabilities", "warnings"):
+                fields[name] = tuple(fields[name])
+            visuals = []
+            for item in fields["visuals"]:
+                visual = dict(item)
+                visual["evidence_ids"] = tuple(visual["evidence_ids"])
+                if visual["coefficients"] is not None:
+                    visual["coefficients"] = QuadraticCoefficients(**visual["coefficients"])
+                if visual["x_range"] is not None:
+                    visual["x_range"] = tuple(visual["x_range"])
+                visuals.append(Visual(**visual))
+            fields["visuals"] = tuple(visuals)
+            if fields["pages"] is not None:
+                fields["pages"] = tuple(
+                    PdfPage(page["page"], tuple(PdfBlock(**(block | {"evidence_ids": tuple(block["evidence_ids"])}))
+                                                for block in page["blocks"]))
+                    for page in fields["pages"]
+                )
+            if fields["moments"] is not None:
+                fields["moments"] = tuple(
+                    VideoMoment(**(moment | {"evidence_ids": tuple(moment["evidence_ids"])}))
+                    for moment in fields["moments"]
+                )
+            fields["skipped"] = tuple(SkippedObservation(**item) for item in fields["skipped"])
+            return cls(**fields)
+        except (KeyError, TypeError, ValueError) as exc:
+            if isinstance(exc, InputValidationError):
+                raise
+            raise InputValidationError("Invalid stored lesson record.") from exc

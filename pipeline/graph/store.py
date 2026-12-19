@@ -11,7 +11,7 @@ from time import time
 from typing import Iterator, Protocol
 from uuid import uuid4
 
-from ..contracts import Evidence, PdfLocation, RequestContext, record_dict, require_text, require_text_tuple
+from ..contracts import Evidence, Lesson, PdfLocation, RequestContext, record_dict, require_text, require_text_tuple
 from ..errors import InputValidationError
 from .build import claims_conflict, validate_relation
 from .integrity import validate_graph as check_graph
@@ -503,7 +503,8 @@ class SQLiteGraphStore:
         value = json.loads(row["manifest_json"])
         items = tuple(ManifestItem(item["id"], location_from_dict(item["location"]), item["visual_id"])
                       for item in value["items"])
-        return GraphManifest(items, value["coverage"], tuple(value["warnings"]))
+        lesson = Lesson.from_record(value["lesson"]) if value.get("lesson") is not None else None
+        return GraphManifest(items, value["coverage"], tuple(value["warnings"]), lesson)
 
     def set_manifest(self, context: RequestContext, build: BuildHandle, manifest: GraphManifest) -> None:
         """Stage a source-specific ordered navigation manifest for atomic publication."""
@@ -512,6 +513,15 @@ class SQLiteGraphStore:
         with self._transaction(write=True) as db:
             row = self._require_build(db, context, build)
             spec = RevisionSpec(**json.loads(row["spec_json"]))
+            lesson = manifest.lesson
+            if lesson is not None:
+                identity = (lesson.owner_scope, lesson.lesson_id, lesson.revision)
+                if (identity != build.scope.key or lesson.graph_revision != build.scope.revision
+                        or spec.mode != "live" or lesson.source_type != spec.source_type
+                        or lesson.language != spec.language or lesson.analysis_version != spec.analysis_version
+                        or (lesson.pages is not None and len(lesson.pages) != spec.page_count)
+                        or (lesson.duration_ms is not None and lesson.duration_ms != spec.duration_ms)):
+                    raise GraphIntegrityError("Stored lesson does not match its authorised graph revision.")
             positions = []
             for item in manifest.items:
                 validate_location(spec, item.location)
