@@ -72,3 +72,15 @@ class LessonTests(unittest.TestCase):
                         {"moments": (replace(self.moment, id="next", observed_ms=40), self.moment)}):
             with self.subTest(changes=changes), self.assertRaises(InputValidationError):
                 replace(lesson, **changes)
+
+    def test_absent_optional_fields_are_not_null_visual_references(self):
+        pdf = Lesson(**self.common, source_type="pdf", pages=(PdfPage(1, (PdfBlock("text", "text", text="Readable"),)),))
+        block = pdf.to_dict()["pages"][0]["blocks"][0]
+        self.assertNotIn("visual_id", block)
+        self.assertNotIn("description", block)
+        video = Lesson(**self.common, source_type="youtube", video_id="abcdefghijk", duration_ms=100,
+                       moments=(replace(self.moment, visual_id=None, end_ms=None),))
+        moment = video.to_dict()["moments"][0]
+        self.assertNotIn("visual_id", moment)
+        self.assertNotIn("end_ms", moment)
+        self.assertEqual(moment["category"], "text")

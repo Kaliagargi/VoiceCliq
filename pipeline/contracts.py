@@ -495,7 +495,8 @@ class Lesson:
         require_text_tuple(tuple(item_ids), "lesson item IDs")
         visual_ids = tuple(visual.id for visual in self.visuals)
         require_text_tuple(visual_ids, "visual IDs")
-        if any(record.visual_id is not None and record.visual_id not in visual_ids for record in records):
+        visual_id_set = set(visual_ids)
+        if any(record.visual_id is not None and record.visual_id not in visual_id_set for record in records):
             raise InputValidationError("A lesson item references an unknown visual.")
 
     def to_dict(self) -> dict:
@@ -503,16 +504,24 @@ class Lesson:
         result = record_dict(self)
         result["schema_version"] = LIVE_SCHEMA_VERSION
         result["mode"] = "live"
+        result["visuals"] = [{key: value for key, value in visual.items() if value is not None}
+                             for visual in result["visuals"]]
         if self.source_type == "pdf":
             result["page_count"] = len(self.pages)
+            for page in result["pages"]:
+                page["blocks"] = [{key: value for key, value in block.items() if value is not None}
+                                  for block in page["blocks"]]
             for name in ("video_id", "duration_ms", "moments", "skipped"):
                 result.pop(name)
         else:
             result.pop("pages")
             for moment in result["moments"]:
+                for name in ("visual_id", "end_ms"):
+                    if moment[name] is None:
+                        moment.pop(name)
                 moment.update(
                     observation_id=moment["id"], decision="on_demand",
-                    category="graph" if moment["visual_id"] is not None else "text",
+                    category="graph" if "visual_id" in moment else "text",
                     schedule={"start_ms": moment["observed_ms"], "policy": "pause_video",
                               "gap_end_ms": None, "estimated_speech_ms": None},
                 )
