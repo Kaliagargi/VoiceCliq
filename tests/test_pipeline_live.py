@@ -30,6 +30,20 @@ class PipelineLiveTests(unittest.TestCase):
             Pipeline(Prepared(), config=self.config, context=self.context, ports=self.ports)
         with self.assertRaises(ConfigurationError):
             Pipeline(ports=self.ports)
+        with self.assertRaises(ConfigurationError):
+            Pipeline(object())
+
+        class IncompleteProvider:
+            mode = "test"
+
+        with self.assertRaises(ConfigurationError):
+            Pipeline(IncompleteProvider())
+
+        class IncorrectlyLabelledProvider(Prepared):
+            mode = "live"
+
+        with self.assertRaises(ConfigurationError):
+            Pipeline(IncorrectlyLabelledProvider())
 
     def test_live_pdf_routes_actual_bounded_bytes_and_identity(self):
         def analyze(data, request, progress):

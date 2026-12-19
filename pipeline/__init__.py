@@ -31,8 +31,14 @@ class Pipeline:
             if context is not None or ports is not None:
                 raise ConfigurationError("Live dependencies require explicit live mode.")
             self.provider = provider if provider is not None else get_provider()
-            if getattr(self.provider, "mode", None) == "live":
+            mode = getattr(self.provider, "mode", None)
+            if not isinstance(mode, str) or not mode.strip():
+                raise ConfigurationError("Prepared provider must declare a valid mode.")
+            if mode == "live":
                 raise ConfigurationError("Use Pipeline.live with typed live adapters.")
+            for method in ("observe", "describe", "inspect_page", "tutor", "practice"):
+                if not callable(getattr(self.provider, method, None)):
+                    raise ConfigurationError(f"Prepared provider must implement {method}.")
 
     @classmethod
     def live(cls, config: PipelineConfig, context: RequestContext, ports: LivePorts,
