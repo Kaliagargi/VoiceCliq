@@ -293,6 +293,10 @@ class RuleIntentProvider:
             payload["extremum"] = "vertex" if "vertex" in normalized else "minimum" if re.search(r"\b(?:minimum|lowest)\b", normalized) else "maximum"
         elif re.search(r"\b(?:row|column|cell|table)\b", normalized):
             operation = "TABLE_LOOKUP"
+        elif re.search(r"\b(?:what changed|supersedes|replaced)\b", normalized):
+            operation = "FOLLOW_EDGE"
+            payload["predicate"] = "SUPERSEDES"
+            payload["direction"] = "outgoing"
         elif re.search(r"\b(?:next|previous|flows? to|follow)\b", normalized):
             operation = "FOLLOW_EDGE"
             payload["direction"] = "incoming" if "previous" in normalized else "outgoing"

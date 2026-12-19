@@ -44,6 +44,8 @@ class IntentTests(unittest.TestCase):
         self.assertEqual(self.parse("What is g at zero in kg?").unit, "kg")
         self.assertEqual(self.parse("How much higher than the solid curve?").missing_slots, ("lhs",))
         self.assertEqual(self.parse("What is the weather?").operation, "UNKNOWN")
+        change = self.parse("What changed?")
+        self.assertEqual((change.operation, change.predicate, change.direction), ("FOLLOW_EDGE", "SUPERSEDES", "outgoing"))
 
     def test_provider_cannot_inject_answer_or_unmentioned_entity(self):
         provider = Mock()

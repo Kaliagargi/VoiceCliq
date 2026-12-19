@@ -232,8 +232,12 @@ def follow_relation(bundle: EvidenceBundle, node_id: str, predicate: str, direct
             raise InsufficientEvidenceError("Relation target is unavailable.")
         labels.append(nodes[target].name + _qualifications(bundle, claim))
     relation = predicate.lower().replace("_", " ")
-    prefix = "Outgoing" if direction == "outgoing" else "Incoming"
-    text = f"{prefix} {relation} relationships connect to " + ", ".join(dict.fromkeys(labels)) + "."
+    if predicate == "SUPERSEDES":
+        prefix = "The selected state replaces " if direction == "outgoing" else "The selected state is replaced by "
+        text = prefix + ", ".join(dict.fromkeys(labels)) + "."
+    else:
+        prefix = "Outgoing" if direction == "outgoing" else "Incoming"
+        text = f"{prefix} {relation} relationships connect to " + ", ".join(dict.fromkeys(labels)) + "."
     return Statement(text, tuple(claim.id for claim in claims), support_ids(bundle, claims))
 
 

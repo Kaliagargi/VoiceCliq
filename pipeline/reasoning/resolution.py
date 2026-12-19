@@ -247,9 +247,15 @@ def resolve_entities(intent: IntentCandidate, focus: Focus, snapshot: GraphSnaps
     if operation == "EXTREMUM" and extremum is None:
         issues.append(ResolutionIssue("extremum"))
     predicate = intent.predicate
-    if operation == "FOLLOW_EDGE" and predicate is None and entities and entities[0] is not None:
-        predicate = "FLOWS_TO" if nodes[entities[0]].kind == "diagram_component" else "READING_ORDER"
     direction = intent.direction or ("outgoing" if operation == "FOLLOW_EDGE" else None)
+    if operation == "FOLLOW_EDGE" and predicate is None and entities and entities[0] is not None:
+        kind = nodes[entities[0]].kind
+        if kind in ("visual_state", "observation"):
+            # SUPERSEDES runs from the newer state to the older one, opposite reading order.
+            predicate = "SUPERSEDES"
+            direction = "outgoing" if direction == "incoming" else "incoming"
+        else:
+            predicate = "FLOWS_TO" if kind == "diagram_component" else "READING_ORDER"
     for slot in intent.missing_slots:
         if slot != "x" and not any(issue.slot == slot for issue in issues):
             issues.append(ResolutionIssue(slot))

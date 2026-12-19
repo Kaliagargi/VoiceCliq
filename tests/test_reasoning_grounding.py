@@ -76,7 +76,7 @@ class GroundingTests(unittest.TestCase):
         build = self.store.begin_revision(ctx, "lesson", RevisionSpec("b" * 64, "youtube", "live", "en",
                                           "pipeline-2", "test", "test", "test", "test", duration_ms=5000))
         scope = build.scope
-        moments, chunks = [], []
+        moments, chunks, nodes = [], [], []
         for index, (start, end) in enumerate(((100, 500), (1000, 1500))):
             key = f"video{index}"
             evidence_id = f"e{index}"
@@ -86,8 +86,13 @@ class GroundingTests(unittest.TestCase):
             self.store.add_evidence(ctx, build, evidence)
             self.store.review_evidence(ctx, build, evidence_id, "accepted", "reviewer")
             node = self.store.add_node(ctx, build, mint_node(scope, "observation", key, {}, name=key, item_id=key))
+            nodes.append(node)
             chunks.append(SearchChunk(key, evidence.raw_text, (), (key,), (node.id,), (evidence_id,)))
             moments.append(VideoMoment(key, end, "provider_estimate", evidence.raw_text, (evidence_id,)))
+        change = make_edge(scope, nodes[1], "SUPERSEDES", object_node=nodes[0], polarity=True,
+                           evidence=(ClaimEvidence("e0"), ClaimEvidence("e1")), extraction_version="test")
+        self.store.add_claim(ctx, build, change)
+        self.store.review_claim(ctx, build, change.id, "accepted", "reviewer")
         lesson = Lesson(lesson_id="lesson", owner_scope=ctx.owner_scope, revision=scope.revision,
                         graph_revision=scope.revision, analysis_version="pipeline-2", language="en",
                         source_type="youtube", visuals=(), capabilities=("read",), warnings=(), coverage=1,
@@ -102,6 +107,16 @@ class GroundingTests(unittest.TestCase):
             statement = read_source(fetch_support(bound, snapshot), bound)
             self.assertEqual(statement.evidence_ids, (f"e{index}",))
             self.assertEqual(statement.text, f"Reviewed state {index}")
+        previous = resolve_entities(IntentCandidate("FOLLOW_EDGE", direction="incoming"), focus, snapshot)
+        self.assertEqual((previous.predicate, previous.direction), ("SUPERSEDES", "outgoing"))
+        relation = follow_relation(fetch_support(previous, snapshot), previous.entities[0],
+                                   previous.predicate, previous.direction)
+        self.assertEqual(set(relation.evidence_ids), {"e0", "e1"})
+        self.assertIn("replaces video0", relation.text)
+        earlier = replace(focus, item_id=moments[0].id, location=VideoLocation(moments[0].observed_ms))
+        following = resolve_entities(IntentCandidate("FOLLOW_EDGE", direction="outgoing"), earlier, snapshot)
+        with self.assertRaises(InsufficientEvidenceError):
+            follow_relation(fetch_support(following, snapshot), following.entities[0], following.predicate, following.direction)
 
     def test_table_lookup_zero_blank_and_header_unit(self):
         scope = self.ref.scope
