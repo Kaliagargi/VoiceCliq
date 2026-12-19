@@ -1,0 +1,459 @@
+{
+  "intent_model": "gemini-3.8-flash",
+  "vision_model": "gemini-3.8-flash",
+  "vision_calls": 0,
+  "vision_cache_hits": 0,
+  "passed": 12,
+  "total": 13,
+  "cases": [
+    {
+      "pdf": "QUESTION PAPER_ I Pre-Board_XII_Physics__2026-27_QP.pdf",
+      "focus": "curve:p(x)",
+      "cursor_x": 0,
+      "question": "How much higher is the dashed curve than this one at x = 1?",
+      "expected": "answered",
+      "required": [
+        "8.5",
+        "higher"
+      ],
+      "status": "answered",
+      "answer": "dashed curve q(x) is 8.5 units higher than solid curve p(x) at x = 1. q(x) = 9, p(x) = 0.5.",
+      "clarification": null,
+      "citations": [
+        "p1_b10_curve_2_style",
+        "p1_b10_figure",
+        "p1_b8_span_0",
+        "p1_b10_curve_1_style",
+        "p1_b7_span_0"
+      ],
+      "model_candidates": [
+        {
+          "operation": "COMPARE_AT",
+          "mentions": [
+            "the dashed curve",
+            "this one"
+          ],
+          "x": "1",
+          "missing_slots": [],
+          "spans": [
+            "the dashed curve",
+            "this one"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 3353,
+      "pass": true
+    },
+    {
+      "pdf": "QUESTION PAPER_ I Pre-Board_XII_Physics__2026-27_QP.pdf",
+      "focus": "curve:p(x)",
+      "cursor_x": 0,
+      "question": "and at negative two?",
+      "expected": "answered",
+      "required": [
+        "4",
+        "higher"
+      ],
+      "status": "answered",
+      "answer": "dashed curve q(x) is 4 units higher than solid curve p(x) at x = -2. q(x) = 0, p(x) = -4.",
+      "clarification": null,
+      "citations": [
+        "p1_b10_curve_2_style",
+        "p1_b10_figure",
+        "p1_b8_span_0",
+        "p1_b10_curve_1_style",
+        "p1_b7_span_0"
+      ],
+      "model_candidates": [
+        {
+          "operation": "FOLLOW_UP",
+          "mentions": [],
+          "x": "-2",
+          "missing_slots": [],
+          "spans": [
+            "negative two"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 3354,
+      "pass": true
+    },
+    {
+      "pdf": "QUESTION PAPER_ I Pre-Board_XII_Physics__2026-27_QP.pdf",
+      "focus": "curve:p(x)",
+      "cursor_x": 0,
+      "question": "Where is the minimum of this curve?",
+      "expected": "answered",
+      "required": [
+        "-4",
+        "-2"
+      ],
+      "status": "answered",
+      "answer": "The minimum of solid curve p(x) is -4 units at x = -2.",
+      "clarification": null,
+      "citations": [
+        "p1_b10_curve_1_style",
+        "p1_b10_figure",
+        "p1_b7_span_0"
+      ],
+      "model_candidates": [
+        {
+          "operation": "EXTREMUM",
+          "mentions": [
+            "this curve"
+          ],
+          "extremum": "minimum",
+          "missing_slots": [],
+          "spans": [
+            "this curve",
+            "minimum"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 2211,
+      "pass": true
+    },
+    {
+      "pdf": "QUESTION PAPER_ I Pre-Board_XII_Physics__2026-27_QP.pdf",
+      "focus": "curve:p(x)",
+      "cursor_x": 0,
+      "question": "What is the maximum of q?",
+      "expected": "answered",
+      "required": [
+        "9",
+        "1"
+      ],
+      "status": "answered",
+      "answer": "The maximum of dashed curve q(x) is 9 units at x = 1.",
+      "clarification": null,
+      "citations": [
+        "p1_b10_curve_2_style",
+        "p1_b10_figure",
+        "p1_b8_span_0"
+      ],
+      "model_candidates": [
+        {
+          "operation": "EXTREMUM",
+          "mentions": [
+            "q"
+          ],
+          "extremum": "maximum",
+          "missing_slots": [],
+          "spans": [
+            "maximum",
+            "q"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 3102,
+      "pass": true
+    },
+    {
+      "pdf": "QUESTION PAPER_ I Pre-Board_XII_Physics__2026-27_QP.pdf",
+      "focus": "curve:p(x)",
+      "cursor_x": 0,
+      "question": "What is p at x equals 3?",
+      "expected": "answered",
+      "required": [
+        "8.5"
+      ],
+      "status": "answered",
+      "answer": "solid curve p(x) has a calculated value of 8.5 units at x = 3.",
+      "clarification": null,
+      "citations": [
+        "p1_b10_curve_1_style",
+        "p1_b10_figure",
+        "p1_b7_span_0"
+      ],
+      "model_candidates": [
+        {
+          "operation": "VALUE_AT",
+          "mentions": [
+            "p"
+          ],
+          "x": "3",
+          "missing_slots": [],
+          "spans": [
+            "p",
+            "x equals 3"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 2853,
+      "pass": true
+    },
+    {
+      "pdf": "QUESTION PAPER_ I Pre-Board_XII_Physics__2026-27_QP.pdf",
+      "focus": "curve:p(x)",
+      "cursor_x": 0,
+      "question": "Compare it with the other one",
+      "expected": "answered",
+      "required": [
+        "10",
+        "lower"
+      ],
+      "status": "answered",
+      "answer": "solid curve p(x) is 10 units lower than dashed curve q(x) at x = 0. p(x) = -2, q(x) = 8.",
+      "clarification": null,
+      "citations": [
+        "p1_b10_curve_2_style",
+        "p1_b10_figure",
+        "p1_b10_curve_1_style",
+        "p1_b7_span_0",
+        "p1_b8_span_0"
+      ],
+      "model_candidates": [
+        {
+          "operation": "COMPARE_AT",
+          "mentions": [
+            "it",
+            "the other one"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "it",
+            "the other one"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 3834,
+      "pass": true
+    },
+    {
+      "pdf": "QUESTION PAPER_ I Pre-Board_XII_Physics__2026-27_QP.pdf",
+      "focus": "curve:p(x)",
+      "cursor_x": 0,
+      "question": "What is r at 4?",
+      "expected": "answered",
+      "required": [
+        "-5.75"
+      ],
+      "status": "answered",
+      "answer": "r(x) = 1.25(x − 3)² − 7 has a calculated value of -5.75 units at x = 4.",
+      "clarification": null,
+      "citations": [
+        "p1_b9_span_0"
+      ],
+      "model_candidates": [
+        {
+          "operation": "VALUE_AT",
+          "mentions": [
+            "r"
+          ],
+          "x": "4",
+          "missing_slots": [],
+          "spans": [
+            "r",
+            "4"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 1946,
+      "pass": true
+    },
+    {
+      "pdf": "QUESTION PAPER_ I Pre-Board_XII_Physics__2026-27_QP.pdf",
+      "focus": "table:Time",
+      "cursor_x": null,
+      "question": "What is the height at 2 seconds?",
+      "expected": "answered",
+      "required": [
+        "8"
+      ],
+      "status": "clarify",
+      "answer": null,
+      "clarification": "Which interpretation did you mean? Please specify the operation and entities.",
+      "citations": [],
+      "model_candidates": [
+        {
+          "operation": "TABLE_LOOKUP",
+          "mentions": [
+            "2 seconds",
+            "the height"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "the height",
+            "2 seconds"
+          ]
+        },
+        {
+          "operation": "VALUE_AT",
+          "mentions": [
+            "the height"
+          ],
+          "x": "2",
+          "missing_slots": [],
+          "spans": [
+            "the height",
+            "2 seconds"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 7863,
+      "pass": false
+    },
+    {
+      "pdf": "QUESTION PAPER_ I Pre-Board_XII_Physics__2026-27_QP.pdf",
+      "focus": "table:Time",
+      "cursor_x": null,
+      "question": "What is the horizontal distance at 3 seconds?",
+      "expected": "not_numeric",
+      "required": [],
+      "status": "insufficient",
+      "answer": "That table cell is blank in the source; no value is recorded there.",
+      "clarification": null,
+      "citations": [],
+      "model_candidates": [
+        {
+          "operation": "TABLE_LOOKUP",
+          "mentions": [
+            "3 seconds",
+            "the horizontal distance"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "3 seconds",
+            "the horizontal distance"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 7539,
+      "pass": true
+    },
+    {
+      "pdf": "Photosynthesis_Worksheet.pdf",
+      "focus": "table:Bright",
+      "cursor_x": null,
+      "question": "What is the bright light rate at 20 degrees?",
+      "expected": "answered",
+      "required": [
+        "14"
+      ],
+      "status": "answered",
+      "answer": "Bright for Temperature 20 °C is 14 bubbles/min.",
+      "clarification": null,
+      "citations": [
+        "p2_b9_cell_3_1",
+        "p2_b9_cell_0_1"
+      ],
+      "model_candidates": [
+        {
+          "operation": "TABLE_LOOKUP",
+          "mentions": [
+            "20 degrees",
+            "the bright light rate"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "the bright light rate",
+            "20 degrees"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 6865,
+      "pass": true
+    },
+    {
+      "pdf": "Photosynthesis_Worksheet.pdf",
+      "focus": "table:Bright",
+      "cursor_x": null,
+      "question": "What is the dim rate at 25 degrees?",
+      "expected": "not_numeric",
+      "required": [],
+      "status": "insufficient",
+      "answer": "That table cell is blank in the source; no value is recorded there.",
+      "clarification": null,
+      "citations": [],
+      "model_candidates": [
+        {
+          "operation": "TABLE_LOOKUP",
+          "mentions": [
+            "25 degrees",
+            "the dim rate"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "25 degrees",
+            "the dim rate"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 5133,
+      "pass": true
+    },
+    {
+      "pdf": "Photosynthesis_Worksheet.pdf",
+      "focus": "figure:flowchart",
+      "cursor_x": null,
+      "question": "What comes after the chloroplasts?",
+      "expected": "answered",
+      "required": [
+        "Oxygen",
+        "Glucose"
+      ],
+      "status": "answered",
+      "answer": "Chloroplasts leads to Oxygen and Glucose.",
+      "clarification": null,
+      "citations": [
+        "p1_b10_figure"
+      ],
+      "model_candidates": [
+        {
+          "operation": "FOLLOW_EDGE",
+          "mentions": [
+            "the chloroplasts"
+          ],
+          "predicate": "FLOWS_TO",
+          "direction": "outgoing",
+          "missing_slots": [],
+          "spans": [
+            "the chloroplasts",
+            "after"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 2999,
+      "pass": true
+    },
+    {
+      "pdf": "Photosynthesis_Worksheet.pdf",
+      "focus": "figure:flowchart",
+      "cursor_x": null,
+      "question": "Who wrote this worksheet?",
+      "expected": "not_answered",
+      "required": [],
+      "status": "insufficient",
+      "answer": "I do not have a supported source-based operation for that question.",
+      "clarification": null,
+      "citations": [],
+      "model_candidates": [
+        {
+          "operation": "UNKNOWN",
+          "mentions": [],
+          "missing_slots": [
+            "intent"
+          ],
+          "spans": [
+            "Who wrote this worksheet?"
+          ]
+        }
+      ],
+      "intent_error": null,
+      "turn_ms": 3078,
+      "pass": true
+    }
+  ]
+}
