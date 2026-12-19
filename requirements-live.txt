@@ -1,0 +1,5 @@
+# Live inference adapters. Install only when running real providers.
+# Fast provider-independent tests need only requirements.txt.
+-r requirements.txt
+google-genai==3.12.0      # Gemini: intent (Phase 3), PDF vision (Phase 5), video (Phase 6)
+faster-whisper==1.2.1     # Local ASR (Phase 4); model weights download separately on first use
