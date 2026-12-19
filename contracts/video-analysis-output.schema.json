@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0",
+  "jobId": "job_123",
+  "videoId": "video_123",
+  "status": "completed",
+  "descriptions": [
+    {
+      "descriptionId": "desc_001",
+      "timestamp": 45.5,
+      "visualType": "graph",
+      "description": "The graph shows a positive linear relationship between distance and time.",
+      "confidence": 0.94,
+      "importance": 0.95,
+      "requiresDescription": true,
+      "reason": "The graph contains information not explained in the narration.",
+      "evidence": {
+        "frameS3Key": "processed/video_123/frames/45.jpg",
+        "transcriptStart": 40,
+        "transcriptEnd": 50
+      }
+    }
+  ],
+  "statistics": {
+    "totalFrames": 120,
+    "framesAnalysed": 30,
+    "gapsDetected": 5,
+    "descriptionsGenerated": 3
+  }
+}
