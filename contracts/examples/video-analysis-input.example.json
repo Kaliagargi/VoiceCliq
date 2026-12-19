@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0",
+  "jobId": "job_example_001",
+  "videoId": "video_example_001",
+  "duration": 600,
+  "language": "en-US",
+  "topic": "Kinematics - Position-Time Graphs",
+  "transcriptObjectKey": "processed/development/user_example/video_example_001/transcript.json",
+  "frames": [
+    {
+      "timestamp": 12.5,
+      "objectKey": "processed/development/user_example/video_example_001/frames/frame_0001_12500.jpg",
+      "frameIndex": 0,
+      "sceneScore": 0.62,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "timestamp": 45.5,
+      "objectKey": "processed/development/user_example/video_example_001/frames/frame_0002_45500.jpg",
+      "frameIndex": 1,
+      "sceneScore": 0.78,
+      "width": 1280,
+      "height": 720
+    }
+  ],
+  "analysisConfig": {
+    "detectVisualGaps": true,
+    "generateDescriptions": true,
+    "confidenceThreshold": 0.75,
+    "verbosity": "standard",
+    "maxDescriptions": 50
+  }
+}

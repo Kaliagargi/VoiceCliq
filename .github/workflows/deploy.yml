@@ -1,0 +1,45 @@
+name: Deploy AWS Infrastructure (OIDC)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target deployment environment
+        required: true
+        type: choice
+        options:
+          - development
+          - production
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    name: CDK Diff & Deploy
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: infrastructure/cdk/package-lock.json
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-south-1' }}
+      - name: Install CDK dependencies
+        working-directory: infrastructure/cdk
+        run: npm ci
+      - name: Synthesize & Diff
+        working-directory: infrastructure/cdk
+        run: |
+          npx cdk synth --context env=${{ inputs.environment }}
+          npx cdk diff --context env=${{ inputs.environment }}
+      - name: Deploy stacks
+        working-directory: infrastructure/cdk
+        run: npx cdk deploy --all --require-approval never --context env=${{ inputs.environment }}

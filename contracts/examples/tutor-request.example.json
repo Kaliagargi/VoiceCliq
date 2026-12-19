@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0",
+  "conversationId": "conv_example_001",
+  "videoId": "video_example_001",
+  "question": "What does the slope of the graph at 0:45 represent?",
+  "currentTimestamp": 45.5,
+  "language": "en-US",
+  "context": {
+    "videoTitle": "Introduction to Kinematics",
+    "topic": "Physics",
+    "transcriptObjectKey": "processed/development/user_example/video_example_001/transcript.json",
+    "nearbyTranscript": [
+      {
+        "startTime": 42.0,
+        "endTime": 52.0,
+        "text": "As you can clearly see on this chart, the motion is constant."
+      }
+    ],
+    "nearbyDescriptions": [
+      {
+        "id": "desc_002",
+        "timestamp": 45.5,
+        "description": "Integration fixture: coordinate graph illustrating a straight upward line.",
+        "visualType": "graph"
+      }
+    ]
+  },
+  "history": []
+}

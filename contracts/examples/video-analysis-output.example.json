@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "1.0",
+  "jobId": "job_example_001",
+  "videoId": "video_example_001",
+  "status": "completed",
+  "descriptions": [
+    {
+      "id": "desc_001",
+      "timestamp": 12.5,
+      "endTimestamp": 20.0,
+      "visualType": "slide_text",
+      "description": "Integration fixture: title slide displaying kinematics objectives including position, velocity, and slope interpretation.",
+      "confidence": 0.92,
+      "importance": 0.85,
+      "requiresDescription": true,
+      "reason": "Mock fixture item for testing backend contract validation and Polly synthesis.",
+      "evidence": {
+        "frameObjectKey": "processed/development/user_example/video_example_001/frames/frame_0001_12500.jpg",
+        "transcriptStart": 10.0,
+        "transcriptEnd": 18.0,
+        "transcriptExcerpt": "Today we will examine how motion is represented."
+      }
+    },
+    {
+      "id": "desc_002",
+      "timestamp": 45.5,
+      "endTimestamp": 55.0,
+      "visualType": "graph",
+      "description": "Integration fixture: coordinate graph illustrating a straight upward line plotted with time on the horizontal axis and distance on the vertical axis.",
+      "confidence": 0.95,
+      "importance": 0.96,
+      "requiresDescription": true,
+      "reason": "Mock fixture item representing a visual gap requiring audio description.",
+      "evidence": {
+        "frameObjectKey": "processed/development/user_example/video_example_001/frames/frame_0002_45500.jpg",
+        "transcriptStart": 42.0,
+        "transcriptEnd": 52.0,
+        "transcriptExcerpt": "As you can clearly see on this chart, the motion is constant."
+      }
+    },
+    {
+      "id": "desc_003",
+      "timestamp": 90.0,
+      "endTimestamp": 94.0,
+      "visualType": "scene",
+      "description": "Presenter speaking directly to camera with no visual aids.",
+      "confidence": 0.88,
+      "importance": 0.15,
+      "requiresDescription": false,
+      "reason": "Mock fixture item verifying rejected descriptions skip Polly TTS generation.",
+      "evidence": {
+        "frameObjectKey": "processed/development/user_example/video_example_001/frames/frame_0003_90000.jpg",
+        "transcriptStart": 88.0,
+        "transcriptEnd": 95.0
+      }
+    }
+  ],
+  "statistics": {
+    "totalFrames": 2,
+    "framesAnalyzed": 2,
+    "gapsDetected": 2,
+    "descriptionsGenerated": 2,
+    "descriptionsRejected": 1,
+    "processingTimeMs": 1240
+  }
+}

@@ -1,44 +1,94 @@
-import { Request, Response } from "express";
-import { generateUploadUrl } from "../services/s3.service";
+import type { Request, Response } from "express";
+import {
+  cancelMultipartUpload,
+  completeVideoUpload,
+  createVideoUploadUrl,
+  finishMultipartUpload,
+  getMultipartPartUrl,
+  getVideoDescriptions,
+  getVideoStatus,
+  getVideoTranscript,
+  getVideoWithUrls,
+  listUserVideos,
+  registerExistingVideo,
+  removeVideo,
+  startMultipartVideoUpload,
+} from "../services/video.service";
+import { UnauthorizedError } from "../utils/errors";
+import { sendSuccess } from "../utils/response";
 
-export async function createUploadUrl(
-    req: Request,
-    res: Response
-) {
-    try {
-        const { filename, contentType, fileSize } = req.body;
+function requireUser(req: Request) {
+  if (!req.user) throw new UnauthorizedError();
+  return req.user;
+}
 
-        if (
-            typeof filename !== "string" ||
-            typeof contentType !== "string" ||
-            typeof fileSize !== "number"
-        ) {
-            res.status(400).json({
-                success: false,
-                message: "Invalid upload request"
-            });
-            return;
-        }
+export async function createUploadUrl(req: Request, res: Response): Promise<void> {
+  const result = await createVideoUploadUrl(requireUser(req), req.body);
+  sendSuccess(res, result, "Presigned upload URL generated", 201);
+}
 
-        const result = await generateUploadUrl(
-            filename,
-            contentType,
-            fileSize
-        );
+export async function initiateMultipart(req: Request, res: Response): Promise<void> {
+  const result = await startMultipartVideoUpload(requireUser(req), req.body);
+  sendSuccess(res, result, "Multipart upload initiated", 201);
+}
 
-        res.status(200).json({
-            success: true,
-            ...result
-        });
+export async function getPartUrl(req: Request, res: Response): Promise<void> {
+  const result = await getMultipartPartUrl(
+    requireUser(req),
+    String(req.params.videoId),
+    req.body.uploadId,
+    req.body.partNumber
+  );
+  sendSuccess(res, result, "Multipart part URL generated");
+}
 
-    } catch (error) {
-        const message = error instanceof Error
-            ? error.message
-            : "Upload URL generation failed";
+export async function completeMultipart(req: Request, res: Response): Promise<void> {
+  const result = await finishMultipartUpload(requireUser(req), String(req.params.videoId), req.body);
+  sendSuccess(res, result, "Multipart upload completed and job queued");
+}
 
-        res.status(400).json({
-            success: false,
-            message
-        });
-    }
+export async function abortMultipart(req: Request, res: Response): Promise<void> {
+  await cancelMultipartUpload(requireUser(req), String(req.params.videoId), req.body.uploadId);
+  sendSuccess(res, { aborted: true }, "Multipart upload aborted");
+}
+
+export async function completeUpload(req: Request, res: Response): Promise<void> {
+  const result = await completeVideoUpload(requireUser(req), String(req.params.videoId), req.body ?? {});
+  sendSuccess(res, result, "Upload verified and processing job queued");
+}
+
+export async function createVideo(req: Request, res: Response): Promise<void> {
+  const video = await registerExistingVideo(requireUser(req), req.body);
+  sendSuccess(res, { video }, "Video registered successfully", 201);
+}
+
+export async function listVideos(req: Request, res: Response): Promise<void> {
+  const query = (res.locals.validatedQuery ?? {}) as Parameters<typeof listUserVideos>[1];
+  const result = await listUserVideos(requireUser(req), query);
+  sendSuccess(res, result, "Videos retrieved successfully");
+}
+
+export async function getVideo(req: Request, res: Response): Promise<void> {
+  const video = await getVideoWithUrls(requireUser(req), String(req.params.videoId));
+  sendSuccess(res, { video }, "Video retrieved successfully");
+}
+
+export async function deleteVideo(req: Request, res: Response): Promise<void> {
+  await removeVideo(requireUser(req), String(req.params.videoId));
+  sendSuccess(res, { deleted: true }, "Video and associated assets deleted");
+}
+
+export async function getStatus(req: Request, res: Response): Promise<void> {
+  const status = await getVideoStatus(requireUser(req), String(req.params.videoId));
+  sendSuccess(res, status, "Video status retrieved");
+}
+
+export async function getDescriptions(req: Request, res: Response): Promise<void> {
+  const result = await getVideoDescriptions(requireUser(req), String(req.params.videoId));
+  sendSuccess(res, result, "Audio descriptions retrieved");
+}
+
+export async function getTranscript(req: Request, res: Response): Promise<void> {
+  const result = await getVideoTranscript(requireUser(req), String(req.params.videoId));
+  sendSuccess(res, result, "Transcript retrieved");
 }

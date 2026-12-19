@@ -1,24 +1,107 @@
 {
-  "schemaVersion": "1.0",
-  "jobId": "job_123",
-  "videoId": "video_123",
-  "video": {
-    "duration": 600,
-    "language": "en",
-    "topic": "Physics"
-  },
-  "transcript": {
-    "s3Key": "processed/video_123/transcript.json"
-  },
-  "frames": [
-    {
-      "timestamp": 12.5,
-      "s3Key": "processed/video_123/frames/12.jpg"
-    }
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://drishtiai.dev/contracts/video-analysis-input.schema.json",
+  "title": "VideoAnalysisInput",
+  "description": "Versioned input manifest sent from DrishtiAI Express backend / Step Functions to the external FastAPI AI analysis service.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "jobId",
+    "videoId",
+    "duration",
+    "language",
+    "transcriptObjectKey",
+    "frames",
+    "analysisConfig"
   ],
-  "analysisConfig": {
-    "detectVisualGaps": true,
-    "generateDescriptions": true,
-    "confidenceThreshold": 0.8
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "jobId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "videoId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "duration": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Video duration in seconds"
+    },
+    "language": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 16,
+      "description": "BCP-47 or ISO-639-1 language code (e.g. en, en-US, hi-IN)"
+    },
+    "topic": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "transcriptObjectKey": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Private S3 object key for normalized timestamped transcript JSON"
+    },
+    "frames": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["timestamp", "objectKey", "frameIndex"],
+        "properties": {
+          "timestamp": {
+            "type": "number",
+            "minimum": 0
+          },
+          "objectKey": {
+            "type": "string",
+            "minLength": 1
+          },
+          "frameIndex": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sceneScore": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "analysisConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "detectVisualGaps",
+        "generateDescriptions",
+        "confidenceThreshold"
+      ],
+      "properties": {
+        "detectVisualGaps": { "type": "boolean" },
+        "generateDescriptions": { "type": "boolean" },
+        "confidenceThreshold": { "type": "number", "minimum": 0, "maximum": 1 },
+        "verbosity": { "type": "string", "enum": ["concise", "standard", "detailed"] },
+        "maxDescriptions": { "type": "integer", "minimum": 1, "maximum": 500 }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true
+    }
   }
 }
