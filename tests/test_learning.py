@@ -7,7 +7,7 @@ from unittest.mock import Mock
 from pipeline import Pipeline
 from pipeline.config import PipelineConfig
 from pipeline.contracts import Evidence, Focus, PdfLocation, RequestContext, VideoLocation, record_dict
-from pipeline.errors import AccessDeniedError, FeatureUnavailableError, InputValidationError
+from pipeline.errors import AccessDeniedError, FeatureUnavailableError, InputValidationError, OutputValidationError
 from pipeline.graph.access import LiveGraphAccess
 from pipeline.graph.build import make_edge, mint_node
 from pipeline.graph.schema import (ClaimEvidence, GraphManifest, GraphNotFoundError, ManifestItem,
@@ -121,6 +121,13 @@ class LearningPracticeTests(unittest.TestCase):
         self.assertTrue({"formula_f", "formula_g"} <= {item.id for item in bundle.graph.evidence})
         with self.assertRaises(FeatureUnavailableError):
             Pipeline().create_practice(self.focus)
+        fabricated = replace(bundle, graph=replace(bundle.graph, evidence=(
+            replace(bundle.graph.evidence[0], raw_text="changed source"), *bundle.graph.evidence[1:])))
+        adapter = Mock()
+        adapter.retrieve_bundle.return_value = fabricated
+        other = Pipeline.live(self.config, self.ctx, LivePorts(Mock(), Mock(), evidence=self.access, retrieval=adapter))
+        with self.assertRaises(OutputValidationError):
+            other.retrieve_detailed(self.focus, "curve")
 
     def test_rubric_session_scope_version_expiry_and_deleted_revision(self):
         item, expected = self.make_item()

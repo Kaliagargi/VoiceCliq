@@ -96,6 +96,7 @@ def _table_practice(concept: ConceptSelection, snapshot: GraphSnapshot,
     if type(value.literal) in (int, float):
         units = {nodes[edge.object_id].name for edge in selected if edge.predicate == "HAS_UNIT"}
         unit = next(iter(units)) if len(units) == 1 else "unitless"
+        prompt += f" Give the numerical value in {'units' if unit == 'unitless' else unit}."
         return _Rubric(_make_item(concept, prompt, answer), "number", decimal_text(parse_decimal(value.literal)),
                        unit, tolerance, answer.derivation, answer.answer)
     if tolerance != 0:
@@ -115,7 +116,8 @@ def _recall_practice(concept: ConceptSelection, snapshot: GraphSnapshot, seed: i
         words = tuple(re.finditer(r"\b[A-Za-z][A-Za-z'-]{3,}\b", fact))
         for match in words:
             word = match.group()
-            if len(re.findall(r"\b" + re.escape(word) + r"\b", fact, re.IGNORECASE)) == 1:
+            if (word.casefold() not in {"complete", "reviewed", "source", "statement", "with", "word", "this", "that"}
+                    and len(re.findall(r"\b" + re.escape(word) + r"\b", fact, re.IGNORECASE)) == 1):
                 choices.append((fact, match.start(), match.end(), word))
     if not choices:
         raise InsufficientEvidenceError("The selected evidence has no suitable reviewed recall statement.")

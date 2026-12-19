@@ -6,7 +6,7 @@ from uuid import uuid4
 from .config import LIVE_SCHEMA_VERSION, PipelineConfig
 from .contracts import Answer, AudioSpec, Evidence, EvidenceLink, Focus, PdfLocation, RequestContext, VideoLocation, record_dict, require_integer, require_text, require_text_tuple
 from .errors import AccessDeniedError, ConfigurationError, FeatureUnavailableError, InputValidationError, OutputValidationError
-from .ports import LivePorts, ProgressCallback, SourceRequest
+from .ports import LearningPort, LivePorts, ProgressCallback, SourceRequest
 from .progress import StageReporter
 from .providers import get_provider, Provider
 from .sources import video_id, read_pdf_source
@@ -140,7 +140,7 @@ class Pipeline:
                 raise OutputValidationError("Citation belongs to a future video state.")
         return evidence
 
-    def _learning_port(self):
+    def _learning_port(self) -> LearningPort:
         if self.ports is None or self.context is None or self.ports.learning is None:
             raise FeatureUnavailableError("Live learning requires a configured learning adapter.")
         return self.ports.learning

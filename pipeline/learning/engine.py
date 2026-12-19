@@ -1,12 +1,13 @@
 """Unified retrieval, explicitly paired source comparisons, practice and feedback."""
 
 from decimal import Decimal
+from unicodedata import normalize
 from uuid import uuid4
 
 from ..config import PipelineConfig
 from ..contracts import Focus, RequestContext, VideoLocation, record_dict, require_text
 from ..errors import InputValidationError
-from ..graph.schema import GraphIntegrityError, GraphRef, GraphSnapshot, RevisionScope, normalize_label, stable_id
+from ..graph.schema import GraphIntegrityError, GraphRef, GraphSnapshot, RevisionScope, stable_id
 from ..graph.search import GraphRetriever, RetrievalConstraints, SemanticScorer, anchor_candidates, validate_focus, visible_node_ids
 from ..graph.store import GraphStore
 from ..reasoning.errors import InsufficientEvidenceError, PlanValidationError
@@ -201,9 +202,11 @@ class LearningEngine:
             summary = ("The checked values are equal." if comparison.relation == "equal" else
                        f"The PDF value is {decimal_text(abs(comparison.difference))} {unit} {comparison.relation} than the video value.")
             return PairedComparison(pair, pdf, video, "answered", summary)
-        texts = {normalize_label(line): line for line in pdf.text.splitlines() if line.strip()}
-        shared = tuple(dict.fromkeys(texts[normalize_label(line)] for line in video.text.splitlines()
-                                     if line.strip() and normalize_label(line) in texts))
+        def key(line: str) -> str:
+            return " ".join(normalize("NFC", line).split())
+        texts = {key(line): line for line in pdf.text.splitlines() if line.strip()}
+        shared = tuple(dict.fromkeys(texts[key(line)] for line in video.text.splitlines()
+                                     if line.strip() and key(line) in texts))
         summary = ("Both selected sources contain the same reviewed statement." if shared else
                    "The selected sources have different reviewed wording. No identical statement was established.")
         return PairedComparison(pair, pdf, video, "answered", summary, shared)
