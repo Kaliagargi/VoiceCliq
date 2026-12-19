@@ -3,8 +3,9 @@
 import json
 
 from .config import PREPARED_SCHEMA_VERSION
-from .contracts import require_integer, require_number, require_text
+from .contracts import Lesson, require_integer, require_number, require_text
 from .errors import InputValidationError, OutputValidationError
+from .ports import SourceRequest
 
 
 def validate_prepared_lesson(lesson: dict) -> None:
@@ -99,3 +100,24 @@ def validate_prepared_lesson(lesson: dict) -> None:
         json.dumps(lesson, ensure_ascii=False, allow_nan=False)
     except (InputValidationError, TypeError, ValueError, OverflowError) as exc:
         raise OutputValidationError("Invalid prepared lesson structure or references.") from exc
+
+
+def validate_live_lesson(lesson: Lesson, request: SourceRequest, source_type: str, video_id: str | None = None) -> None:
+    """Check live adapter output scope, requested source, identity and resource bounds."""
+    if not isinstance(lesson, Lesson):
+        raise OutputValidationError("Live adapter must return a typed Lesson manifest.")
+    if (lesson.lesson_id != request.lesson_id or lesson.owner_scope != request.context.owner_scope
+            or lesson.source_type != source_type or lesson.language != request.context.language
+            or lesson.analysis_version != request.config.analysis_version):
+        raise OutputValidationError("Live lesson does not match the authorised analysis request.")
+    if source_type == "pdf":
+        if len(lesson.pages) > request.config.max_pdf_pages:
+            raise OutputValidationError("Live PDF exceeds the configured page limit.")
+        for page in lesson.pages:
+            if sum(len(block.text or "") for block in page.blocks) > request.config.max_page_chars:
+                raise OutputValidationError("Live PDF page exceeds the configured text limit.")
+    elif source_type == "youtube":
+        if lesson.video_id != video_id or lesson.duration_ms > request.config.max_video_ms:
+            raise OutputValidationError("Live video does not match the requested ID or duration limit.")
+    else:
+        raise OutputValidationError("Unsupported live lesson source.")
