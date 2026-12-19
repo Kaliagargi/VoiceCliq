@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from .config import PipelineConfig
-from .contracts import AudioSpec, Evidence, Focus, Lesson, RequestContext, TurnMemory, require_text
+from .contracts import Answer, AudioSpec, Evidence, Focus, Lesson, RequestContext, TurnMemory, require_text
 from .errors import ConfigurationError
 
 ProgressCallback = Callable[[str], None]
@@ -64,6 +64,13 @@ class IntentPort(Protocol):
                      context: RequestContext, config: PipelineConfig) -> tuple[dict, ...]: ...
 
 
+class ReasoningPort(Protocol):
+    """Resolve a final typed question through the checked evidence-backed reasoning engine."""
+
+    def ask_detailed(self, focus: Focus, text: str, session_id: str, turn_id: str,
+                     context: RequestContext) -> Answer: ...
+
+
 class SpeechRecognitionPort(Protocol):
     """Yield partial/final transcript data for the agreed raw PCM stream."""
 
@@ -91,6 +98,7 @@ class LivePorts:
     speech: SpeechRecognitionPort | None = None
     synthesis: SpeechSynthesisPort | None = None
     evidence: EvidenceAccessPort | None = None
+    reasoning: ReasoningPort | None = None
 
     def __post_init__(self) -> None:
         """Fail at construction when required or explicitly supplied ports are invalid."""
@@ -99,6 +107,7 @@ class LivePorts:
             (self.visual, "inspect_visual", False), (self.retrieval, "retrieve", False),
             (self.intent, "parse_intent", False), (self.speech, "transcribe_stream", False),
             (self.synthesis, "synthesise", False), (self.evidence, "get_evidence", False),
+            (self.reasoning, "ask_detailed", False),
         )
         for port, method, required in ports:
             if port is None and not required:

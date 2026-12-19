@@ -2,9 +2,9 @@
 from os import PathLike
 from collections.abc import Mapping
 from uuid import uuid4
-from .config import PipelineConfig
-from .contracts import Evidence, RequestContext, require_integer, require_text, require_text_tuple
-from .errors import ConfigurationError, FeatureUnavailableError, InputValidationError, OutputValidationError
+from .config import LIVE_SCHEMA_VERSION, PipelineConfig
+from .contracts import Answer, Evidence, Focus, PdfLocation, RequestContext, VideoLocation, record_dict, require_integer, require_text, require_text_tuple
+from .errors import AccessDeniedError, ConfigurationError, FeatureUnavailableError, InputValidationError, OutputValidationError
 from .ports import LivePorts, ProgressCallback, SourceRequest
 from .progress import StageReporter
 from .providers import get_provider, Provider
@@ -80,6 +80,63 @@ class Pipeline:
             raise OutputValidationError("Evidence adapter returned mismatched or prepared-only records.")
         return result
 
+    def ask_detailed(self, focus: Focus, text: str, session_id: str, turn_id: str) -> Answer:
+        """Answer through the configured live reasoner and verify its ordered source citations."""
+        if not isinstance(focus, Focus):
+            raise InputValidationError("Detailed questions require a typed Focus.")
+        require_text(text, "question")
+        require_text(session_id, "session_id")
+        require_text(turn_id, "turn_id")
+        if self.ports is None or self.context is None:
+            raise FeatureUnavailableError("Detailed questions require an explicit live pipeline.")
+        if session_id != self.context.session_id:
+            raise AccessDeniedError("Question session does not match the authorised context.")
+        self.context.require_lesson(focus.lesson_id, self.context.owner_scope)
+        if self.ports.reasoning is None:
+            raise FeatureUnavailableError("Live question reasoning has no configured reasoning adapter.")
+        result = self.ports.reasoning.ask_detailed(focus, text, session_id, turn_id, self.context)
+        if not isinstance(result, Answer) or result.turn_id != turn_id or result.revision != focus.revision:
+            raise OutputValidationError("Reasoning adapter returned a mismatched answer.")
+        if result.citations:
+            ids = tuple(link.evidence_id for link in result.citations)
+            if len(set(ids)) != len(ids):
+                raise OutputValidationError("Reasoning adapter returned duplicate citations.")
+            evidence = self.get_evidence(focus.lesson_id, focus.revision, ids)
+            if any(item.review_state != "accepted" or item.location != link.location for item, link in zip(evidence, result.citations)):
+                raise OutputValidationError("Reasoning citations do not match independently reviewed source evidence.")
+            for item in evidence:
+                if type(item.location) is not type(focus.location):
+                    raise OutputValidationError("Reasoning citation belongs to a different source type.")
+                if isinstance(focus.location, VideoLocation) and (item.location.time_ms > focus.location.time_ms
+                        or (item.location.end_ms is not None and item.location.end_ms > focus.location.time_ms)):
+                    raise OutputValidationError("Reasoning citation belongs to a future video state.")
+        return result
+
+    @staticmethod
+    def _live_focus(lesson: Mapping, item_id: str) -> Focus:
+        """Project a legacy live selection into a pinned Focus without inventing a cursor position."""
+        require_text(item_id, "item_id")
+        if lesson.get("mode") != "live" or lesson.get("schema_version") != LIVE_SCHEMA_VERSION:
+            raise InputValidationError("Expected a live lesson manifest.")
+        try:
+            if lesson.get("source_type") == "pdf":
+                matches = [(page["page"], block) for page in lesson["pages"] for block in page["blocks"] if block["id"] == item_id]
+                if len(matches) != 1:
+                    raise InputValidationError("Unknown or ambiguous live lesson item.")
+                page, item = matches[0]
+                location = PdfLocation(page, item_id)
+            elif lesson.get("source_type") == "youtube":
+                moments = [moment for moment in lesson["moments"] if moment["id"] == item_id]
+                if len(moments) != 1:
+                    raise InputValidationError("Unknown or ambiguous live lesson item.")
+                item = moments[0]
+                location = VideoLocation(item["observed_ms"])
+            else:
+                raise InputValidationError("Unsupported live lesson source type.")
+            return Focus(lesson["lesson_id"], lesson["revision"], item_id, location, 0, item.get("visual_id"))
+        except (KeyError, TypeError, AttributeError) as exc:
+            raise InputValidationError("Malformed live lesson selection.") from exc
+
     @staticmethod
     def _resolve(lesson: Mapping, item_id: str) -> tuple[dict, dict]:
         """Resolve exactly one prepared item and validate its physical location."""
@@ -114,7 +171,15 @@ class Pipeline:
             raise InputValidationError("Expected a lesson mapping.")
         if self.ports is not None:
             self.context.require_lesson(lesson.get("lesson_id"), lesson.get("owner_scope"))
-            raise FeatureUnavailableError("Live question reasoning is scheduled for Phase 3.")
+            if self.ports.reasoning is None:
+                raise FeatureUnavailableError("Live question reasoning has no configured reasoning adapter.")
+            focus = self._live_focus(lesson, item_id)
+            result = self.ask_detailed(focus, question, self.context.session_id, uuid4().hex)
+            citations = []
+            for link in result.citations:
+                location = {key: value for key, value in record_dict(link.location).items() if value is not None}
+                citations.append({**location, "evidence_id": link.evidence_id, "source_revision": link.source_revision})
+            return {"answer": result.answer, "uncertain": result.uncertain, "citations": citations}
         item, location = self._resolve(lesson, item_id)
         answer = self.provider.tutor(lesson, item, question)
         if answer is not None and not isinstance(answer, str):
