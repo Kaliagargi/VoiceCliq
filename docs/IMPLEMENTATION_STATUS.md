@@ -20,4 +20,4 @@ Existing deterministic prepared code remains covered by the six baseline unit te
 
 Reopened 2026-12-19 for live inference ([gap analysis](implementation/phase_R0_live_gap_analysis.md)). Provider-independent suite: 223 passing on Python 3.12. Live tests live in `tests_live/` and run only with `DRISHTIAI_LIVE=1`; they currently run on the owner's Docker Desktop because the development sandbox blocks the Gemini host.
 
-**Current state (2026-12-20):** live phases 3–9 complete as above. Offline suite 265 passing; free reviewed-graph regression and learning tests passing. 143 commits on local `pipeline`, not pushed.
+**Current state (2026-12-20):** live phases 3–9 complete as above. Offline suite 265 passing; free reviewed-graph regression and learning tests passing. 146 commits on local `pipeline` at handoff, not pushed.

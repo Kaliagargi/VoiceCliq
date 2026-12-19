@@ -1,6 +1,6 @@
 # Phase 9 — Handoff
 
-Date 2026-12-20. Branch `pipeline`, 143 local commits ahead of `origin/pipeline`. **Nothing has been pushed** (the owner has not authorised a push). Nothing was merged into `main` or `develop`.
+Date 2026-12-20. Branch `pipeline`, all work is in local commits ahead of `origin/pipeline` (146 at handoff). **Nothing has been pushed** (the owner has not authorised a push). Nothing was merged into `main` or `develop`.
 
 ## 1. What works today
 
