@@ -485,3 +485,16 @@ See the [Phase 3 function catalogue](implementation/phase_03_neurosymbolic_reaso
 | `LearningPort.compare_pair` | `pipeline.ports` | 7 | MOCK_TESTED | pair ID/context/x → comparison | typed live ports and reviewed evidence | test_learning, test_ports | 65d9215 | local controlled adapters, live provider pending |
 | `LearningPort.retrieve_pair` | `pipeline.ports` | 7 | MOCK_TESTED | pair ID/query/context/limits → separate bundles | typed live ports and reviewed evidence | test_learning, test_ports | 65d9215 | local controlled adapters, live provider pending |
 | `LivePorts.__post_init__` | `pipeline.ports` | 7 | MOCK_TESTED | required and optional adapter interfaces → checked dependencies | typed live ports and reviewed evidence | test_learning, test_ports | 65d9215 | local controlled adapters, live provider pending |
+
+## Phase 3R — live neural intent
+
+| Function | Module | Phase | Status | Input → output | Dependencies | Tests | Commit | Inference |
+|---|---|---|---|---|---|---|---|---|
+| `require_secret` | `pipeline.adapters.credentials` | 3R | IMPLEMENTED_LOCAL | name → secret or ConfigurationError | environment, ignored .env | test_gemini_intent | 3ae81ba | none |
+| `read_env_file` | `pipeline.adapters.credentials` | 3R | IMPLEMENTED_LOCAL | path → key/value map | local file | test_gemini_intent, live run | aa47d2e | none |
+| `build_request` | `pipeline.adapters.gemini_intent` | 3R | LIVE_VERIFIED | question/glossary/memory → minimal JSON | TurnMemory | test_gemini_intent, phase3_live_intent.json | 3ae81ba | input to Gemini |
+| `sanitise_candidates` | `pipeline.adapters.gemini_intent` | 3R | LIVE_VERIFIED | model JSON → closed candidate dicts | OPERATIONS | test_gemini_intent, phase3_live_intent.json | 3ae81ba | post-processing |
+| `GeminiIntentProvider.parse_intent` | `pipeline.adapters.gemini_intent` | 3R | LIVE_VERIFIED (curve ops) | text/glossary/memory → 1–4 candidates | google-genai 3.12.0, GEMINI_API_KEY, DRISHTIAI_INTENT_MODEL | test_gemini_intent (mock), tests_live.test_live_intent (10/10) | 3ae81ba | gemini-3.8-flash |
+| `GeminiIntentProvider.from_config` | `pipeline.adapters.gemini_intent` | 3R | LIVE_VERIFIED | PipelineConfig → adapter or ConfigurationError | PipelineConfig.intent_model | test_gemini_intent, live run | 3ae81ba | none |
+| `anchor_candidates` (deixis set) | `pipeline.graph.search` | 3R | LIVE_VERIFIED | "it", "this line/function/graph" → focused node | GraphSnapshot | test_gemini_intent regression, live case 6 | 2ebf291 | none |
+| `list_gemini_models` script | `scripts/list_gemini_models.py` | 3R | LIVE_VERIFIED | key → model IDs supporting generateContent | google-genai | owner run 2026-12-19 | df43717 | metadata only |
