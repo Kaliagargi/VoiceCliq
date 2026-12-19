@@ -41,3 +41,18 @@ No additional package or model was downloaded in Phase 1. Concrete model IDs, pr
 | Prepared fixture review provenance | Real worksheet logical anchors without measured geometry; explicit prepared mode rejected by live graph access. |
 
 No external dependencies were added. A persistent incomplete build requires an explicit failure transition; crash-lease recovery and persistent conversational turn state are later work.
+
+## Phase 3 decisions
+
+| Decision | Rationale and integration follow-up |
+|---|---|
+| Injectable intent interpretation with strict candidate validation | Local rule grammar and mocked provider tests verify the boundary. Real neural parsing and quality require actual provider configuration and evaluation. |
+| Reviewed vertex form plus independent coefficient claims | Validate agreement through a restricted full-match grammar and exact Decimal arithmetic; no arbitrary expression execution. |
+| Allowlisted plan compiler and independent recomputation | Fixed operations, checked operands, graph/evidence scope, units and domain prevent model-generated numeric answers. |
+| Separate reviewed mathematical-domain and plotted-range claims | Reject computations outside mathematical domain, render algebraic extrapolation explicitly. |
+| Direct source statements and deterministic rendering | Retain source qualifications, verified signs and citations without inventing external causes. |
+| Scoped five-minute in-memory turn semantics | Retains exact prior operands/x, separate pending clarification and bounded terminal cache; does not add learner questions to the persistent graph. |
+| Explicit cancellation lease invalidation | Prevent late results from replacing successful memory; real asynchronous speech/network cancellation follows Phase 4. |
+| Live facade citation cross-check | Preserve actual evidence locations and IDs, validate accepted review state and temporal constraints against the graph boundary. |
+
+No additional runtime dependency or external inference was used. A persistent conversational memory store is not required for the short-lived initial question flow; restart loses transient turn state. Real model provider and supported arithmetic coverage are future integration/evaluation work.

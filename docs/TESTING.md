@@ -8,7 +8,7 @@ python -m pipeline pdf examples/curves.pdf --verbose
 python -m pipeline youtube 'https://youtu.be/OU3XJsNX6HI' --verbose
 ```
 
-Phase 2 ran 112 tests successfully, including all 67 Phase 1 regressions. SQLite is exercised both in-memory and through temporary persisted databases, with no network or external model use.
+Phase 3 ran 148 tests successfully, including all 112 Phase 2 regressions. SQLite is exercised both in-memory and through temporary persisted databases, with no network or external model use.
 
 Focused Phase 1 commands:
 
@@ -41,3 +41,14 @@ python -m unittest discover -s tests -p test_graph_access.py -v
 ```
 
 Graph tests cover identity, source and context scope, typed relationships, accepted support, conflict quarantine, table units, invalid/cyclic structures, manifest/index integrity, stale and forged reports, transaction rollback, persistent reopening, active revision safety, deletion isolation, focus ambiguity, future video evidence and bounded retrieval. The graph access tests use synthetic live-mode graph records; real AI source providers have not been exercised. The [Phase 2 report](implementation/phase_02_knowledge_graph.md#h-test-report) gives all 45 new test counts.
+
+Phase 3 focused commands:
+
+```powershell
+python -m unittest discover -s tests -p 'test_reasoning_*.py' -v
+python -m unittest discover -s tests -p test_reasoning_rules.py -v
+python -m unittest discover -s tests -p test_reasoning_engine.py -v
+python -m unittest discover -s tests -p test_reasoning_pipeline.py -v
+```
+
+The reasoner tests cover exact decimal arithmetic, normalizing signs and spoken decimal numbers, scoped entity and style binding, missing/ambiguous parameters, graph evidence and unit/domain validation, safe plan compilation and independently verified results, unsupported input, table zero versus missing value, directed graph relations, scoped follow-up memory, cancellation, and live citation projection. The prepared release-gate comparison and independent changes to coefficient and style mapping pass. Neural candidate outputs in synthetic live tests are mocked; real provider verification is pending. See [Phase 3 test report](implementation/phase_03_neurosymbolic_reasoning.md#h-test-report) for all 36 added cases and measurements.

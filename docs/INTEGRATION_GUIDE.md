@@ -30,7 +30,7 @@ def make_live_pipeline(pdf_adapter, video_adapter, owner_scope, session_id, requ
 
 The application supplies authorised identity and concrete source adapters implementing `analyze_pdf(data, request, progress)` and `analyze_video(video_id, request, progress)`. Both return a typed `Lesson` with compatible scope and metadata and are checked before serialization. The adapter interfaces are ready, and their wiring has been mock-tested in `tests/test_pipeline_live.py`. Concrete real-analysis adapters are scheduled for Phases 5 and 6. Configuration can be loaded explicitly from `PipelineConfig.from_env()` with the `.env.example` key names. Preserve a lesson's returned revision and grant permission for the returned lesson ID in subsequent authorised contexts. Catch `PipelineError` subclasses for recoverable input/configuration/output/provider failures; filesystem access may raise `OSError`.
 
-Future application integration will freeze the selected `Focus` before audio capture and use `open_turn`, `push_audio`, `finish_turn`, and `cancel_turn`. The UI owns M/Escape handling, device permission, PCM conversion and playback. The Python side will validate sequences and handle final-only question dispatch, cancellation and late events. `AudioSpec` currently validates 16 kHz mono signed PCM with 100 ms, 3200-byte frames. Typed questions will call `ask_detailed` with the same frozen focus. Events should carry session, turn, sequence and selection epoch. Voice operations and live reasoning/practice are pending their phases. See [data contracts](DATA_CONTRACTS.md) and [testing](TESTING.md) for actual Phase 1 records and executable checks.
+Future application integration will freeze the selected `Focus` before audio capture and use `open_turn`, `push_audio`, `finish_turn`, and `cancel_turn`. The UI owns M/Escape handling, device permission, PCM conversion and playback. The Python side will validate sequences and handle final-only question dispatch, cancellation and late events. `AudioSpec` currently validates 16 kHz mono signed PCM with 100 ms, 3200-byte frames. Phase 3 implements typed questions through `ask_detailed` with the frozen focus. Voice events should carry session, turn sequence and selection epoch; streaming voice and practice remain pending their phases.
 
 ## Phase 2 scoped graph integration
 
@@ -51,4 +51,22 @@ finally:
     store.close()
 ```
 
-This is deterministic prepared graph retrieval. For persistent local use, select a private filesystem database path and inject `SQLiteGraphStore(path)`. The caller supplies a `RequestContext` authorising the lesson for graph build and any later read. The graph store publishes a `GraphRef`; keep that exact revision in Focus. `GraphRetriever` returns candidates and evidence for reasoning. A live source adapter can use `LiveGraphAccess(store)` for the `retrieval` and `evidence` fields of `LivePorts`, enabling `Pipeline.get_evidence(lesson_id, revision, (evidence_id, ...))`. `LiveGraphAccess` refuses prepared graph revisions. Actual live source processing and symbolic answer generation remain future phases. See the [Phase 2 report](implementation/phase_02_knowledge_graph.md) for the function contracts and limitations.
+This is deterministic prepared graph retrieval. For persistent local use, select a private filesystem database path and inject `SQLiteGraphStore(path)`. The caller supplies a `RequestContext` authorising the lesson for graph build and any later read. The graph store publishes a `GraphRef`; keep that exact revision in Focus. `GraphRetriever` returns candidates and evidence for reasoning. A live source adapter can use `LiveGraphAccess(store)` for the `retrieval` and `evidence` fields of `LivePorts`, enabling `Pipeline.get_evidence(lesson_id, revision, (evidence_id, ...))`. `LiveGraphAccess` refuses prepared graph revisions. Phase 3 integrates symbolic reasoning as shown below; actual live source processing remains a future phase. See the [Phase 2 report](implementation/phase_02_knowledge_graph.md) for the graph function contracts and limitations.
+
+## Phase 3 typed questions and follow-ups
+
+```python
+from pipeline.config import PipelineConfig
+from pipeline.reasoning.engine import ReasoningEngine
+from pipeline.reasoning.intent import RuleIntentProvider
+
+# Use the open store, ctx and pinned prepared focus from the graph example.
+engine = ReasoningEngine(store, RuleIntentProvider(), PipelineConfig())
+answer = engine.ask_detailed(focus, "How much higher is this one than the solid one?",
+                             "session", "turn-1", ctx)
+followup = engine.ask_detailed(focus, "And at one?", "session", "turn-2", ctx)
+```
+
+This is a prepared local reasoning example. Both answers are verified four-unit comparisons with actual evidence IDs. Preserve the same engine/session and focus epoch for implicit follow-ups. Use unique turn IDs, replay the same ID only for an identical request, and render `Answer.status` and `spoken_text` as provided. A changed or cancelled question cannot overwrite previous successful semantics. `ReasoningEngine.cancel_turn(ctx, session_id, turn_id)` invalidates active typed work.
+
+For a real live graph, configure the source adapters and `PipelineConfig(mode="live")`, construct `ReasoningEngine(store, intent_adapter, config)` and `LiveGraphAccess(store)`, then pass them as the `reasoning`, `retrieval` and `evidence` fields of `LivePorts`. Call `Pipeline.ask_detailed(focus, text, session_id, turn_id)`. The live path verifies citation IDs and locations against the graph. The legacy `ask` projection stays compatible, but it has no explicit cursor x or actual selection epoch. Use detailed Focus for the accessible learning flow. Real neural and speech adapters are pending; see [Phase 3 report](implementation/phase_03_neurosymbolic_reasoning.md).

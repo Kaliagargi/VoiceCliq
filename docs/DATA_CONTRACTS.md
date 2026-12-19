@@ -46,3 +46,18 @@ Validated immutable dataclasses are in `pipeline/contracts.py`. `record_dict` re
 | DeletionReceipt | Scoped ref, deleted flag, opaque crop refs for future external storage cleanup |
 
 `Pipeline.get_evidence(lesson_id, revision, evidence_ids)` returns an ordered tuple of typed Evidence for an explicitly configured live graph. `GraphRetriever.retrieve` returns the full scoped evidence bundle for Phase 3 reasoning. Prepared graph mode is accessible through the deterministic fixture and direct graph store, while `LiveGraphAccess` rejects prepared revisions. See [Phase 2 contract example](implementation/phase_02_knowledge_graph.md#e-inputoutput-contracts).
+
+## Phase 3 reasoning contracts
+
+| Record / interface | Important fields and invariant |
+|---|---|
+| IntentCandidate | operation, original entity mentions/spans, independently normalized exact x, requested unit, extremum/predicate/direction, missing slots; closed operation and field allowlist |
+| BoundIntent | pinned Focus, ordered scoped entity IDs, exact Decimal x, operation, binding claim IDs and unresolved slots; only fully bound meaning can compile |
+| QuadraticOperand | reviewed equation identity, exact a/h/k, output unit, optional mathematical-domain and plotted-range bounds, support IDs |
+| PlanStep / Plan | allowlisted action, scoped entities, bounded Decimal literal and references to earlier steps; pinned graph and bound meaning |
+| CheckedPlan / AnswerDraft | validated operand support, deterministic result text/speech, calculation trace, claims and evidence IDs; independently revalidated and recomputed |
+| Answer | existing Phase 1 typed result; `answered` has accepted citations and uncertainty false; clarify/insufficient/cancelled/failed have uncertainty true |
+| TurnStateStore | scope owner/session, question/focus hash, previous successful bound meaning, separate pending clarification, terminal answer cache; default 300 s TTL, maximum 512 cached turns |
+| ReasoningPort | `ask_detailed(focus, text, session_id, turn_id, context) -> Answer` |
+
+`Pipeline.ask_detailed(focus, text, session_id, turn_id)` uses injected live reasoning and evidence ports and verifies returned citations against accepted source records. `Pipeline.ask` preserves prepared output and projects richer live citations as physical location plus evidence ID and source revision. Actual voice transcript integration follows Phase 4. The detailed [Phase 3 contract example](implementation/phase_03_neurosymbolic_reasoning.md#e-inputoutput-contracts) contains the checked comparison and evidence links.

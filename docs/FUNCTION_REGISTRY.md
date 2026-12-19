@@ -1,6 +1,6 @@
 # Function registry
 
-Phase 2 registry updated after local implementation. `IMPLEMENTED` describes working deterministic or local functions, `MOCK_TESTED` identifies interfaces exercised with local test adapters, and `NOT_STARTED` describes future implementation. The commit column identifies the latest relevant local change or the audited baseline. No external AI provider has been verified.
+Phase 3 registry updated after local implementation. `IMPLEMENTED` describes working deterministic or local functions, `MOCK_TESTED` identifies interfaces exercised with local test adapters, and `NOT_STARTED` describes future implementation. The commit column identifies the latest relevant local change or the audited baseline. No external AI provider has been verified.
 
 | Function | Module | Phase | Status | Input → output | Dependencies | Tests / planned test | Commit | Live verification |
 |---|---|---|---|---|---|---|---|---|
@@ -8,7 +8,7 @@ Phase 2 registry updated after local implementation. `IMPLEMENTED` describes wor
 | `Pipeline.pdf` | `pipeline` | 1/5 | MOCK_TESTED | path or bytes → lesson | extract_pdf, run | test_pdf, test_invalid, test_pdf_input, test_pipeline_live | 9295a81 | mock live; deterministic prepared |
 | `Pipeline.youtube` | `pipeline` | 1/6 | MOCK_TESTED | URL → lesson | video_id, run | test_video_id, test_pipeline_live | a159a86 | mock live; deterministic prepared |
 | `Pipeline._resolve` | `pipeline` | 1/2 | IMPLEMENTED | lesson, item ID → item and location | items | test_selection, test_video, test_pdf | 7b81bac | prepared only |
-| `Pipeline.ask` | `pipeline` | 3/7 | IMPLEMENTED | lesson, ID, text → answer dict | _resolve, tutor | test_ask, test_video, test_pipeline_live | 0adf2bb | prepared only |
+| `Pipeline.ask` | `pipeline` | 3/7 | MOCK_TESTED | lesson, ID, text → answer dict | prepared tutor or live reasoning/evidence | test_ask, test_reasoning_pipeline | 82332ea | prepared and synthetic live graph |
 | `Pipeline.practice` | `pipeline` | 7 | IMPLEMENTED | lesson, ID → prompt/key or None | _resolve, practice | test_practice, test_pdf, test_video | 42abe76 | prepared only |
 | `video_id` | `pipeline.sources` | 6 | IMPLEMENTED | HTTPS URL → ID | urllib, regex | test_video_id | 295709f | deterministic |
 | `extract_pdf` | `pipeline.sources` | 5 | IMPLEMENTED | PDF bytes → page text dicts | PDFium | test_pdf_input, test_pdf, test_invalid | 9295a81 | local baseline |
@@ -37,20 +37,20 @@ Phase 2 registry updated after local implementation. `IMPLEMENTED` describes wor
 | `traverse` | `pipeline.graph.search` | 2 | IMPLEMENTED | snapshot, seeds, constraints/direction → TraversalResult | accepted edges and evidence | test_graph_search | 2017cda | prepared and synthetic |
 | `retrieve` | `pipeline.graph.search` | 2 | IMPLEMENTED | snapshot, query, focus, limits → EvidenceBundle | lexical scoring and traversal | test_graph_search | 2017cda | prepared and synthetic |
 | `SQLiteGraphStore.delete_revision` | `pipeline.graph.store` | 2 | IMPLEMENTED | context, ref → DeletionReceipt | scoped SQLite cascades | test_graph_reads | b7b6ed2 | local SQLite |
-| `ask_detailed` | `pipeline` | 3 | NOT_STARTED | focus/text/session/turn → Answer | reasoning, evidence, memory | idempotent turns, two citations | — | pending |
-| `parse_intent` | `pipeline.reasoning.intent` | 3 | NOT_STARTED | text/glossary/memory → candidates | intent port/schema | malformed JSON, unsupported request | — | pending |
-| `resolve_entities` | `pipeline.reasoning.intent` | 3 | NOT_STARTED | intent/focus/graph → bound intent | anchors | x=0, swapped labels, ambiguity | — | pending |
-| `resolve_followup` | `pipeline.reasoning.intent` | 3 | NOT_STARTED | partial intent/memory → complete intent | revision-scoped memory | expiry, source switch | — | pending |
-| `fetch_support` | `pipeline.reasoning.grounding` | 3 | NOT_STARTED | bound entities/ref → evidence bundle | retrieve | missing operand, disputed claim | — | pending |
-| `compile_plan` | `pipeline.reasoning.plans` | 3 | NOT_STARTED | bound intent/support → steps | operation allowlist | injected code, unsupported op | — | pending |
-| `validate_plan` | `pipeline.reasoning.plans` | 3 | NOT_STARTED | plan/support → checked plan/error | typed steps, units/domain | invalid references, budget | — | pending |
-| `evaluate_quadratic` | `pipeline.reasoning.rules` | 3 | NOT_STARTED | a,h,k,x → value and trace | checked arithmetic | unseen coefficients, zero, negative | — | pending |
-| `compare_values` | `pipeline.reasoning.rules` | 3 | NOT_STARTED | lhs/rhs/unit → signed relation | typed quantities | reverse/equal values, mismatch | — | pending |
-| `follow_relation` | `pipeline.reasoning.rules` | 3 | NOT_STARTED | node/predicate/direction → neighbours | graph traversal | directional edges and ambiguity | — | pending |
-| `explain_claims` | `pipeline.reasoning.grounding` | 3 | NOT_STARTED | evidence/question → explanation | verified evidence | exceptions, no unsupported causes | — | pending |
-| `verify_answer` | `pipeline.reasoning.grounding` | 3 | NOT_STARTED | draft/trace/bundle → verified answer | recomputation, citations | wrong number, missing source | — | pending |
-| `choose_clarification` | `pipeline.reasoning.intent` | 3 | NOT_STARTED | unresolved detail → question | candidate bindings | preserve resolved slots | — | pending |
-| `commit_turn` | `pipeline.reasoning` | 3 | NOT_STARTED | session/answer/plan → memory | verified answer, expiry | failure/cancel does not overwrite | — | pending |
+| `Pipeline.ask_detailed` | `pipeline` | 3 | MOCK_TESTED | focus/text/session/turn → Answer | ReasoningPort, EvidenceAccessPort | test_reasoning_pipeline | 97846b8 | local synthetic graph; real model pending |
+| `parse_intent` | `pipeline.reasoning.intent` | 3 | MOCK_TESTED | text/glossary/memory/context/config/port → typed candidates | IntentPort, candidate validation | test_reasoning_intent | 5a09c4e | local and mock |
+| `resolve_entities` | `pipeline.reasoning.resolution` | 3 | IMPLEMENTED | intent/focus/graph → BoundIntent | scoped anchors and reviewed style claims | test_reasoning_resolution | ba56e44 | deterministic |
+| `resolve_followup` | `pipeline.reasoning.resolution` | 3 | IMPLEMENTED | candidate/focus/graph/prior meaning → BoundIntent | topic and exact slot binding | test_reasoning_resolution, test_reasoning_engine | f1481e2 | deterministic |
+| `fetch_support` | `pipeline.reasoning.grounding` | 3 | IMPLEMENTED | bound intent/snapshot → EvidenceBundle | bounded graph traversal and review | test_reasoning_grounding | 8feac4a | deterministic |
+| `compile_plan` | `pipeline.reasoning.plans` | 3 | IMPLEMENTED | bound intent/support → Plan | allowlisted steps | test_reasoning_plans | 910755f | deterministic |
+| `validate_plan` | `pipeline.reasoning.plans` | 3 | IMPLEMENTED | plan/support/budget → CheckedPlan | formula, units, domain and references | test_reasoning_plans | 910755f | deterministic |
+| `evaluate_quadratic` | `pipeline.reasoning.rules` | 3 | IMPLEMENTED | Quadratic/exact x → Quantity | checked Decimal arithmetic | test_reasoning_rules | 5d506c8 | deterministic |
+| `compare_values` | `pipeline.reasoning.rules` | 3 | IMPLEMENTED | lhs/rhs/unit → Comparison | typed quantities | test_reasoning_rules | 5d506c8 | deterministic |
+| `follow_relation` | `pipeline.reasoning.grounding` | 3 | IMPLEMENTED | bundle/node/predicate/direction → Statement | reviewed graph relations | test_reasoning_grounding | 74ca995 | deterministic |
+| `explain_claims` | `pipeline.reasoning.grounding` | 3 | IMPLEMENTED | bundle/bound → Statement | reviewed source facts and qualifications | test_reasoning_grounding | 74ca995 | deterministic |
+| `verify_answer` | `pipeline.reasoning.plans` | 3 | IMPLEMENTED | checked plan/draft/support/turn → Answer | independent recomputation and accepted citations | test_reasoning_plans | 910755f | deterministic |
+| `choose_clarification` | `pipeline.reasoning.resolution` | 3 | IMPLEMENTED | unresolved slots → one question | candidate binding issues | test_reasoning_resolution | f1481e2 | deterministic |
+| `TurnStateStore.commit_turn` | `pipeline.reasoning.memory` | 3 | IMPLEMENTED | lease/answer/bound → terminal Answer | TTL, successful semantics | test_reasoning_memory, test_reasoning_engine | 9667262 | deterministic |
 | `open_turn` | `pipeline` | 4 | NOT_STARTED | focus/audio spec/session → turn handle | voice session | duplicate start, stale focus | — | pending |
 | `push_audio` | `pipeline` | 4 | NOT_STARTED | ID/sequence/PCM → event(s) | frame validation, ASR | duplicate/missing frames | — | pending |
 | `finish_turn` | `pipeline` | 4 | NOT_STARTED | turn ID → terminal event | ASR, ask_detailed | repeated finish, no speech | — | pending |
@@ -123,12 +123,12 @@ Additional Phase 1 functions are catalogued below. Phase 8 evaluation tooling wi
 | `Lesson.__post_init__` | contracts | 1 | IMPLEMENTED | scoped metadata and pages/timeline → validated manifest | source records | test_lesson_contracts | c830d1e | shape tested |
 | `Lesson.to_dict` | contracts | 1 | IMPLEMENTED | manifest → schema 2.1 dictionary | record_dict | test_lesson_contracts | c830d1e | deterministic |
 | `SourceRequest.__post_init__` | ports | 1 | IMPLEMENTED | ID/context/config → checked request | RequestContext/Config | test_ports | c70a5bf | deterministic |
-| `LivePorts.__post_init__` | ports | 1 | MOCK_TESTED | required/optional adapters → registry | callable interfaces | test_ports | c70a5bf | real pending |
+| `LivePorts.__post_init__` | `pipeline.ports` | 1/3 | MOCK_TESTED | required/optional adapters → registry | callable interfaces | test_ports, test_reasoning_pipeline | 82332ea | real pending |
 | `PdfAnalysisPort.analyze_pdf` | ports | 5 | MOCK_TESTED | bounded PDF bytes/request/progress → Lesson | injected adapter | test_live_worker, test_pipeline_live | c70a5bf | concrete pending |
 | `VideoAnalysisPort.analyze_video` | ports | 6 | MOCK_TESTED | canonical ID/request/progress → Lesson | injected adapter | test_live_worker, test_pipeline_live | c70a5bf | concrete pending |
 | `VisualAnalysisPort.inspect_visual` | ports | 5 | NOT_STARTED | crop/context/config → evidence | injected vision port | interface declared, actual provider pending | c70a5bf | pending |
 | `RetrievalPort.retrieve` | `pipeline.ports` | 2 | MOCK_TESTED | focus, query, context → accepted Evidence tuple | LiveGraphAccess | test_graph_access, test_ports | 3a60f63 | local synthetic graph; real provider pending |
-| `IntentPort.parse_intent` | ports | 3 | NOT_STARTED | text/glossary/memory/context/config → candidates | injected intent port | interface declared, actual provider pending | c70a5bf | pending |
+| `IntentPort.parse_intent` | `pipeline.ports` | 3 | MOCK_TESTED | text/glossary/memory/context/config → candidate dictionaries | injected intent port | test_reasoning_intent, test_reasoning_engine | 5a09c4e | mock neural candidates; real provider pending |
 | `SpeechRecognitionPort.transcribe_stream` | ports | 4 | NOT_STARTED | PCM frames/spec/glossary/context/config → events | injected ASR | interface declared, actual provider pending | c70a5bf | pending |
 | `SpeechSynthesisPort.synthesise` | ports | 4 | NOT_STARTED | spoken text/voice/context/config → audio | injected TTS | interface declared, actual provider pending | c70a5bf | pending |
 | `StageReporter.__init__` | progress | 1 | IMPLEMENTED | callback → reporter | callable validation | test_progress | b4b2e17 | deterministic |
@@ -148,12 +148,12 @@ See [Phase 1 function catalogue](implementation/phase_01_core_architecture.md#d-
 | `LiveGraphAccess._live_snapshot` | `pipeline.graph.access` | 2 | MOCK_TESTED | context, lesson_id, revision → GraphSnapshot | GraphStore, RequestContext | test_graph_access | 3a60f63 | local synthetic graph; real pending |
 | `LiveGraphAccess.get_evidence` | `pipeline.graph.access` | 2 | MOCK_TESTED | lesson_id, revision, evidence_ids, context → tuple[Evidence, ...] | GraphStore, RequestContext | test_graph_access | 3a60f63 | local synthetic graph; real pending |
 | `LiveGraphAccess.retrieve` | `pipeline.graph.access` | 2 | MOCK_TESTED | focus, query, context → tuple[Evidence, ...] | GraphStore, RequestContext | test_graph_access | 3a60f63 | local synthetic graph; real pending |
-| `relation_rule` | `pipeline.graph.build` | 2 | IMPLEMENTED | predicate → RelationRule | scoped graph records | test_graph_build | 3a1021e | deterministic |
+| `relation_rule` | `pipeline.graph.build` | 2/3 | IMPLEMENTED | predicate → RelationRule | typed relation allowlist | test_graph_build | d919941 | deterministic |
 | `validate_relation` | `pipeline.graph.build` | 2 | IMPLEMENTED | subject_kind, predicate, object_kind, literal → None | scoped graph records | test_graph_build | 3a1021e | deterministic |
 | `make_edge` | `pipeline.graph.build` | 2 | IMPLEMENTED | scope, subject, predicate, object_node, literal, polarity, qualifiers, condition_ids, evidence, extraction_version → Edge | scoped graph records | test_graph_build | 3a1021e | deterministic |
 | `claims_conflict` | `pipeline.graph.build` | 2 | IMPLEMENTED | left, right → bool | scoped graph records | test_graph_claims | 566f81c | deterministic |
 | `manifest_from_lesson` | `pipeline.graph.build` | 2 | IMPLEMENTED | lesson, coverage, warnings → GraphManifest | scoped graph records | test_graph_index | 0f5b17f | deterministic |
-| `build_prepared_worksheet` | `pipeline.graph.fixtures` | 2 | IMPLEMENTED | store, context, lesson_id → GraphRef | prepared PDF, graph store | test_graph_fixture, test_graph_search | 41edb98 | prepared fixture |
+| `build_prepared_worksheet` | `pipeline.graph.fixtures` | 2/3 | IMPLEMENTED | store/context/lesson ID → prepared GraphRef | versioned fixture, graph store | test_graph_fixture, test_reasoning_engine | d919941 | prepared fixture |
 | `has_cycle` | `pipeline.graph.integrity` | 2 | IMPLEMENTED | arcs → bool | GraphSnapshot, predicate rules | test_graph_integrity, test_graph_publication | 684395b | deterministic |
 | `_applies_to` | `pipeline.graph.integrity` | 2 | IMPLEMENTED | relation, fact → bool | GraphSnapshot, predicate rules | test_graph_integrity, test_graph_publication | 30860b1 | deterministic |
 | `validate_graph` | `pipeline.graph.integrity` | 2 | IMPLEMENTED | snapshot → ValidationReport | GraphSnapshot, predicate rules | test_graph_integrity, test_graph_publication | 30860b1 | deterministic |
@@ -218,3 +218,60 @@ See [Phase 1 function catalogue](implementation/phase_01_core_architecture.md#d-
 | `EvidenceAccessPort.get_evidence` | `pipeline.ports` | 2 | MOCK_TESTED | lesson/revision/IDs/context → Evidence tuple | LiveGraphAccess | test_graph_access | 3a60f63 | local synthetic graph |
 
 The detailed [Phase 2 function catalogue](implementation/phase_02_knowledge_graph.md#d-function-implementation-catalogue) contains processing, example, failure and performance details for every graph function, including private storage helpers and local fixture helpers. GraphStore abstract method signatures correspond to the tested concrete SQLite methods.
+
+## Additional Phase 3 concrete functions
+
+| Function | Module | Phase | Status | Input → output | Dependencies | Tests | Commit | Live verification |
+|---|---|---|---|---|---|---|---|---|
+| `ReasoningEngine.__init__` | `pipeline.reasoning.engine` | 3 | MOCK_TESTED | store, intent, config, state → None | GraphStore, intent, plan and memory | test_reasoning_engine | f70578d | prepared and synthetic mock |
+| `ReasoningEngine.ask_detailed` | `pipeline.reasoning.engine` | 3 | MOCK_TESTED | focus, text, session_id, turn_id, context → Answer | GraphStore, intent, plan and memory | test_reasoning_engine | f70578d | prepared and synthetic mock |
+| `ReasoningEngine.cancel_turn` | `pipeline.reasoning.engine` | 3 | MOCK_TESTED | context, session_id, turn_id → bool | GraphStore, intent, plan and memory | test_reasoning_engine | f70578d | prepared and synthetic mock |
+| `support_ids` | `pipeline.reasoning.grounding` | 3 | IMPLEMENTED | bundle, claims → tuple[str, ...] | accepted graph support | test_reasoning_grounding | 8feac4a | deterministic |
+| `_claims` | `pipeline.reasoning.grounding` | 3 | IMPLEMENTED | bundle, subject, predicate → tuple[Edge, ...] | accepted graph support | test_reasoning_grounding | 8feac4a | deterministic |
+| `_single` | `pipeline.reasoning.grounding` | 3 | IMPLEMENTED | bundle, subject, predicate, optional → Edge or None | accepted graph support | test_reasoning_grounding | 8feac4a | deterministic |
+| `_unconditional` | `pipeline.reasoning.grounding` | 3 | IMPLEMENTED | claim → None | accepted graph support | test_reasoning_grounding | 8feac4a | deterministic |
+| `quadratic_operand` | `pipeline.reasoning.grounding` | 3 | IMPLEMENTED | bundle, entity_id → QuadraticOperand | accepted graph support | test_reasoning_grounding | 8feac4a | deterministic |
+| `_qualifications` | `pipeline.reasoning.grounding` | 3 | IMPLEMENTED | bundle, claim → str | accepted graph support | test_reasoning_grounding | 74ca995 | deterministic |
+| `read_source` | `pipeline.reasoning.grounding` | 3 | IMPLEMENTED | bundle, bound → Statement | accepted graph support | test_reasoning_grounding | 8feac4a | deterministic |
+| `table_lookup` | `pipeline.reasoning.grounding` | 3 | IMPLEMENTED | bundle, entities, requested_unit → Statement | accepted graph support | test_reasoning_grounding | 74ca995 | deterministic |
+| `_whole_number` | `pipeline.reasoning.intent` | 3 | IMPLEMENTED | words → int | IntentPort, number checks | test_reasoning_intent | 5a09c4e | deterministic |
+| `normalize_math_number` | `pipeline.reasoning.intent` | 3 | IMPLEMENTED | text → Decimal | IntentPort, number checks | test_reasoning_intent | 5a09c4e | deterministic |
+| `extract_x` | `pipeline.reasoning.intent` | 3 | IMPLEMENTED | text → MathParameter | IntentPort, number checks | test_reasoning_intent | ba56e44 | deterministic |
+| `IntentCandidate.__post_init__` | `pipeline.reasoning.intent` | 3 | IMPLEMENTED | record state → None | IntentPort, number checks | test_reasoning_intent | 5a09c4e | deterministic |
+| `_occurs` | `pipeline.reasoning.intent` | 3 | IMPLEMENTED | text, phrase → bool | IntentPort, number checks | test_reasoning_intent | 5a09c4e | deterministic |
+| `decode_candidate` | `pipeline.reasoning.intent` | 3 | IMPLEMENTED | raw, text, parameter → IntentCandidate | IntentPort, number checks | test_reasoning_intent | 5a09c4e | deterministic |
+| `_find_mentions` | `pipeline.reasoning.intent` | 3 | IMPLEMENTED | text, glossary → tuple[str, ...] | IntentPort, number checks | test_reasoning_intent | 5a09c4e | deterministic |
+| `RuleIntentProvider.parse_intent` | `pipeline.reasoning.intent` | 3 | IMPLEMENTED | text, glossary, memory, context, config → tuple[dict, ...] | IntentPort, number checks | test_reasoning_intent | ba56e44 | deterministic |
+| `cancelled_answer` | `pipeline.reasoning.memory` | 3 | IMPLEMENTED | turn_id, revision → Answer | bounded turn state and lock | test_reasoning_memory | 9667262 | deterministic |
+| `TurnStateStore.__init__` | `pipeline.reasoning.memory` | 3 | IMPLEMENTED | ttl_seconds, max_turns, clock → None | bounded turn state and lock | test_reasoning_memory | 9667262 | deterministic |
+| `TurnStateStore._prune` | `pipeline.reasoning.memory` | 3 | IMPLEMENTED | now → None | bounded turn state and lock | test_reasoning_memory | 9667262 | deterministic |
+| `TurnStateStore.begin_turn` | `pipeline.reasoning.memory` | 3 | IMPLEMENTED | context, focus, turn_id, text → TurnLease | bounded turn state and lock | test_reasoning_memory | 9667262 | deterministic |
+| `TurnStateStore.cancel_turn` | `pipeline.reasoning.memory` | 3 | IMPLEMENTED | context, turn_id → bool | bounded turn state and lock | test_reasoning_memory | 9667262 | deterministic |
+| `PlanStep.__post_init__` | `pipeline.reasoning.plans` | 3 | IMPLEMENTED | record state → None | checked plan and exact symbolic operations | test_reasoning_plans | 910755f | deterministic |
+| `_requested_unit` | `pipeline.reasoning.plans` | 3 | IMPLEMENTED | unit, actual → str or None | checked plan and exact symbolic operations | test_reasoning_plans | 910755f | deterministic |
+| `spoken_number` | `pipeline.reasoning.plans` | 3 | IMPLEMENTED | value → str | checked plan and exact symbolic operations | test_reasoning_plans | 910755f | deterministic |
+| `_text_unit` | `pipeline.reasoning.plans` | 3 | IMPLEMENTED | unit, magnitude → str | checked plan and exact symbolic operations | test_reasoning_plans | 910755f | deterministic |
+| `_spoken_source` | `pipeline.reasoning.plans` | 3 | IMPLEMENTED | text → str | checked plan and exact symbolic operations | test_reasoning_plans | 910755f | deterministic |
+| `_value_answer` | `pipeline.reasoning.plans` | 3 | IMPLEMENTED | operand, quantity, x → tuple[str, str] | checked plan and exact symbolic operations | test_reasoning_plans | 910755f | deterministic |
+| `_comparison_answer` | `pipeline.reasoning.plans` | 3 | IMPLEMENTED | lhs, rhs, first, second, result, x → tuple[str, str] | checked plan and exact symbolic operations | test_reasoning_plans | 910755f | deterministic |
+| `_extremum_answer` | `pipeline.reasoning.plans` | 3 | IMPLEMENTED | operand, result → tuple[str, str] | checked plan and exact symbolic operations | test_reasoning_plans | 910755f | deterministic |
+| `execute_plan` | `pipeline.reasoning.plans` | 3 | IMPLEMENTED | checked → AnswerDraft | checked plan and exact symbolic operations | test_reasoning_plans | 910755f | deterministic |
+| `BoundIntent.ready` | `pipeline.reasoning.resolution` | 3 | IMPLEMENTED | record state → bool | scoped graph and anchors | test_reasoning_resolution | f1481e2 | deterministic |
+| `build_glossary` | `pipeline.reasoning.resolution` | 3 | IMPLEMENTED | snapshot, focus → tuple[str, ...] | scoped graph and anchors | test_reasoning_resolution | f1481e2 | deterministic |
+| `reviewed_relation` | `pipeline.reasoning.resolution` | 3 | IMPLEMENTED | snapshot, edge, focus → bool | scoped graph and anchors | test_reasoning_resolution | f1481e2 | deterministic |
+| `_display_choices` | `pipeline.reasoning.resolution` | 3 | IMPLEMENTED | snapshot, ids → tuple[str, ...] | scoped graph and anchors | test_reasoning_resolution | f1481e2 | deterministic |
+| `_rank_style` | `pipeline.reasoning.resolution` | 3 | IMPLEMENTED | snapshot, focus, mention → tuple[tuple[str, ...], tuple[str, ...]] or None | scoped graph and anchors | test_reasoning_resolution | f1481e2 | deterministic |
+| `_other_curve` | `pipeline.reasoning.resolution` | 3 | IMPLEMENTED | snapshot, focus, relative_to → tuple[tuple[str, ...], tuple[str, ...]] | scoped graph and anchors | test_reasoning_resolution | f1481e2 | deterministic |
+| `resolve_mention` | `pipeline.reasoning.resolution` | 3 | IMPLEMENTED | snapshot, focus, mention, kinds, relative_to → tuple[tuple[str, ...], tuple[str, ...]] | scoped graph and anchors | test_reasoning_resolution | f1481e2 | deterministic |
+| `_table_parent` | `pipeline.reasoning.resolution` | 3 | IMPLEMENTED | snapshot, node_id → str or None | scoped graph and anchors | test_reasoning_resolution | f1481e2 | deterministic |
+| `same_topic` | `pipeline.reasoning.resolution` | 3 | IMPLEMENTED | previous, current → bool | scoped graph and anchors | test_reasoning_resolution | f1481e2 | deterministic |
+| `parse_decimal` | `pipeline.reasoning.rules` | 3 | IMPLEMENTED | value → Decimal | Decimal and restricted grammar | test_reasoning_rules | 5d506c8 | deterministic |
+| `decimal_text` | `pipeline.reasoning.rules` | 3 | IMPLEMENTED | value → str | Decimal and restricted grammar | test_reasoning_rules | 5d506c8 | deterministic |
+| `parse_vertex_expression` | `pipeline.reasoning.rules` | 3 | IMPLEMENTED | expression → tuple[Decimal, Decimal, Decimal] | Decimal and restricted grammar | test_reasoning_rules | 5d506c8 | deterministic |
+| `Quadratic.__post_init__` | `pipeline.reasoning.rules` | 3 | IMPLEMENTED | record state → None | Decimal and restricted grammar | test_reasoning_rules | 5d506c8 | deterministic |
+| `Quantity.__post_init__` | `pipeline.reasoning.rules` | 3 | IMPLEMENTED | record state → None | Decimal and restricted grammar | test_reasoning_rules | 5d506c8 | deterministic |
+| `evaluate_extremum` | `pipeline.reasoning.rules` | 3 | IMPLEMENTED | coefficients, kind → Extremum | Decimal and restricted grammar | test_reasoning_rules | 5d506c8 | deterministic |
+| `Pipeline._live_focus` | `pipeline` | 3 | IMPLEMENTED | lesson/item ID → Focus | typed source location | test_reasoning_pipeline | 82332ea | deterministic |
+| `ReasoningPort.ask_detailed` | `pipeline.ports` | 3 | MOCK_TESTED | focus/text/session/turn/context → Answer | injected ReasoningEngine | test_reasoning_pipeline | 82332ea | synthetic live graph; real provider pending |
+
+See the [Phase 3 function catalogue](implementation/phase_03_neurosymbolic_reasoning.md#d-function-implementation-catalogue) for detailed examples, algorithm, error, performance and test coverage. Local nested binding, bound extraction and table parent checks are described there. Phase 4 voice functions remain pending.
