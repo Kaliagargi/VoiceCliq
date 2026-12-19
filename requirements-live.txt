@@ -3,3 +3,4 @@
 -r requirements.txt
 google-genai==3.12.0      # Gemini: intent (Phase 3), PDF vision (Phase 5), video (Phase 6)
 faster-whisper==1.2.1     # Local ASR (Phase 4); model weights download separately on first use
+av==16.1.0                # audio decoding for faster-whisper; 19.x removed an argument faster-whisper 1.2.1 passes
