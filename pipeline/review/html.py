@@ -24,7 +24,7 @@ button{margin:2px 6px 2px 0}.key{color:#777;font-size:12px}"""
 
 _SCRIPT = """function setAll(sel,val){document.querySelectorAll(sel).forEach(i=>{if(i.value===val)i.checked=true});count()}
 function count(){const c={approved:0,rejected:0};document.querySelectorAll('input[type=radio]:checked').forEach(i=>{if(c[i.value]!==undefined)c[i.value]++});
-document.getElementById('count').textContent=c.approved+' approved, '+c.rejected+' rejected of '+document.querySelectorAll('.item').length}
+document.getElementById('count').textContent=c.approved+' approved, '+c.rejected+' rejected of '+new Set([...document.querySelectorAll('input[type=radio]')].map(i=>i.name)).size+' items'}
 function exportJson(){const out={};document.querySelectorAll('input[type=radio]:checked').forEach(i=>{if(i.value!=='skip')out[i.name]=i.value});
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));
 a.download='review_decisions.json';a.click()}
@@ -68,6 +68,35 @@ def _reading(candidate: dict) -> str:
     return "".join(parts)
 
 
+def _video_cards(items: list[dict], page_class: str) -> list[str]:
+    """One card per observation (time span and on-screen state) with all its facts; decisions stay per fact."""
+    groups: dict[tuple, list[dict]] = {}
+    for item in items:
+        c = item["candidate"]
+        groups.setdefault((c.get("start_ms", 0), c.get("end_ms", 0), c.get("track_id", ""), c.get("state_id", "")), []).append(item)
+    cards = []
+    for index, ((start, end, track, state), facts) in enumerate(sorted(groups.items())):
+        first = facts[0]["candidate"]
+        card = f"obs-{page_class}-{index}"
+        flags = (" · <b>model marked uncertain</b>" if first.get("uncertain") else "") + \
+                (" · <b>model marked irrelevant</b>" if first.get("relevance") == "irrelevant" else "")
+        rows = []
+        for item in sorted(facts, key=lambda i: (i["candidate"].get("modality") != "visible", i["candidate"].get("text", ""))):
+            key = html.escape(item["key"])
+            c = item["candidate"]
+            rows.append(f"<tr><td>{html.escape(c.get('modality', ''))}</td><td class='ocr'>{html.escape(c.get('text', ''))}</td>"
+                        f"<td class='choices'><label><input type='radio' name='{key}' value='approved'>✓</label>"
+                        f"<label><input type='radio' name='{key}' value='rejected'>✗</label>"
+                        f"<label><input type='radio' name='{key}' value='skip' checked>skip</label></td></tr>")
+        cards.append(f"<div class='item {page_class} {card}' style='display:block'>"
+                     f"<div><a href='{html.escape(first.get('link', ''))}' target='_blank'>{_clock(start)}–{_clock(end)}</a> · "
+                     f"{html.escape(track)} / {html.escape(state)}{flags} "
+                     f"<button onclick=\"setAll('.{card} input','approved')\">approve observation</button>"
+                     f"<button onclick=\"setAll('.{card} input','rejected')\">reject observation</button></div>"
+                     f"<table class='cells' style='width:100%;margin-top:6px'>{''.join(rows)}</table></div>")
+    return cards
+
+
 def build_review_page(queue: FileReviewQueue) -> Path:
     items = sorted(queue.pending(), key=lambda i: (i.get("lesson_id", ""), i["page"], i["candidate"]["type"] != "visual",
                                                    i["candidate"].get("start_ms", 0)))
@@ -86,6 +115,9 @@ def build_review_page(queue: FileReviewQueue) -> Path:
             out.append(f"<h3>{heading} — {len(page_items)} items "
                        f"<button onclick=\"setAll('.{cls} input','approved')\">mark all approve</button>"
                        f"<button onclick=\"setAll('.{cls} input','rejected')\">mark all reject</button></h3>")
+            if page_items[0]["candidate"].get("type") == "video_fact":
+                out.extend(_video_cards(page_items, cls))
+                continue
             for item in page_items:
                 key = html.escape(item["key"])
                 picture = (f"<img src='pending/{html.escape(item['image'])}' alt='crop the model read'>" if item.get("image")
