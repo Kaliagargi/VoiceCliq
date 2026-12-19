@@ -102,7 +102,8 @@ def review_observation(ref: VideoRef, observation: Observation, request: SourceR
     for modality, proposals in (("visible", observation.visible), ("spoken", observation.spoken)):
         for text in proposals:
             state = "proposed" if reviewer is None else reviewer.review_fact(ref, observation, modality, text, request)
-            if reviewer is not None and state not in ("accepted", "disputed", "rejected"):
+            # "proposed" from a reviewer means "not decided yet" (e.g. a human review queue); it is never published.
+            if reviewer is not None and state not in ("proposed", "accepted", "disputed", "rejected"):
                 raise OutputValidationError("Independent video reviewer supplied an invalid decision.")
             facts.append(ReviewedFact(text, modality, state))
     return tuple(facts)

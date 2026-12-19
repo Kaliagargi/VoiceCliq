@@ -127,6 +127,22 @@ class FileReviewQueue:
             removed += 1
         return removed
 
+    def review_fact(self, ref, observation, modality: str, text: str, request: SourceRequest) -> str:
+        """VideoReviewPort: a recorded human decision, or 'proposed' (pending) with a timestamped review item."""
+        start, end = observation.location.time_ms, observation.location.end_ms
+        key = sha256(json.dumps(["video_fact", ref.metadata.video_id, ref.metadata.source_version, observation.track_id,
+                                 observation.state_id, start, end, modality, text]).encode()).hexdigest()[:24]
+        decision = self._decisions.get(key, {}).get("decision")
+        if decision in ("approved", "rejected"):
+            return "accepted" if decision == "approved" else "rejected"
+        item = {"key": key, "lesson_id": request.lesson_id, "page": 0, "crop_box": [], "image": None,
+                "candidate": {"type": "video_fact", "modality": modality, "text": text, "start_ms": start, "end_ms": end,
+                              "track_id": observation.track_id, "state_id": observation.state_id,
+                              "uncertain": observation.uncertain, "relevance": observation.relevance,
+                              "link": f"https://www.youtube.com/watch?v={ref.metadata.video_id}&t={start // 1000}s"}}
+        (self.pending_dir / f"{key}.json").write_text(json.dumps(item, indent=2, ensure_ascii=False), encoding="utf-8")
+        return "proposed"
+
     # Used by the CLI -------------------------------------------------------------------------
 
     def pending(self) -> list[dict]:

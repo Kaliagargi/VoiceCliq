@@ -31,7 +31,18 @@ a.download='review_decisions.json';a.click()}
 document.addEventListener('change',count);window.onload=count;"""
 
 
+def _clock(ms: int) -> str:
+    return f"{ms // 60000}:{ms // 1000 % 60:02d}"
+
+
 def _reading(candidate: dict) -> str:
+    if candidate.get("type") == "video_fact":
+        flags = (" · <b>model marked uncertain</b>" if candidate.get("uncertain") else "") + \
+                (f" · relevance: {html.escape(candidate.get('relevance', ''))}" if candidate.get("relevance") != "relevant" else "")
+        return (f"<div>{html.escape(candidate.get('modality', '').capitalize())} at "
+                f"<a href='{html.escape(candidate.get('link', ''))}' target='_blank'>{_clock(candidate.get('start_ms', 0))}"
+                f"–{_clock(candidate.get('end_ms', 0))}</a> ({html.escape(candidate.get('track_id', ''))} / "
+                f"{html.escape(candidate.get('state_id', ''))}){flags}</div><div class='ocr'>{html.escape(candidate.get('text', ''))}</div>")
     if candidate.get("type") == "ocr_text":
         return f"<div>OCR line:</div><div class='ocr'>{html.escape(candidate.get('text', ''))}</div>"
     parts = [f"<p>{html.escape(candidate.get('description', ''))}</p>"]
@@ -58,7 +69,8 @@ def _reading(candidate: dict) -> str:
 
 
 def build_review_page(queue: FileReviewQueue) -> Path:
-    items = sorted(queue.pending(), key=lambda i: (i.get("lesson_id", ""), i["page"], i["candidate"]["type"] != "visual"))
+    items = sorted(queue.pending(), key=lambda i: (i.get("lesson_id", ""), i["page"], i["candidate"]["type"] != "visual",
+                                                   i["candidate"].get("start_ms", 0)))
     out = ["<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><title>DrishtiAI review</title>",
            f"<style>{_STYLE}</style><script>{_SCRIPT}</script></head><body>",
            "<h1>Review model-extracted PDF content</h1>",
@@ -70,12 +82,15 @@ def build_review_page(queue: FileReviewQueue) -> Path:
         for page, page_items in groupby(group, key=lambda i: i["page"]):
             page_items = list(page_items)
             cls = f"p-{html.escape(lesson)}-{page}"
-            out.append(f"<h3>Page {page} — {len(page_items)} items "
+            heading = "Video" if page_items[0]["candidate"].get("type") == "video_fact" else f"Page {page}"
+            out.append(f"<h3>{heading} — {len(page_items)} items "
                        f"<button onclick=\"setAll('.{cls} input','approved')\">mark all approve</button>"
                        f"<button onclick=\"setAll('.{cls} input','rejected')\">mark all reject</button></h3>")
             for item in page_items:
                 key = html.escape(item["key"])
-                out.append(f"<div class='item {cls}'><img src='pending/{html.escape(item['image'])}' alt='crop the model read'>"
+                picture = (f"<img src='pending/{html.escape(item['image'])}' alt='crop the model read'>" if item.get("image")
+                           else "<div>Open the link to watch this moment.</div>")
+                out.append(f"<div class='item {cls}'>{picture}"
                            f"<div class='reading'>{_reading(item['candidate'])}<div class='choices'>"
                            f"<label><input type='radio' name='{key}' value='approved'> Approve</label>"
                            f"<label><input type='radio' name='{key}' value='rejected'> Reject</label>"
