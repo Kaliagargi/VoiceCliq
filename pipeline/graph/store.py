@@ -14,8 +14,9 @@ from uuid import uuid4
 from ..contracts import Evidence, PdfLocation, RequestContext, record_dict, require_text
 from ..errors import InputValidationError
 from .build import claims_conflict, validate_relation
+from .integrity import validate_graph as check_graph
 from .schema import (Alias, BuildHandle, ClaimEvidence, Edge, GraphConflictError, GraphError, GraphIntegrityError, GraphManifest, GraphNotFoundError,
-                     GraphRef, GraphSnapshot, ManifestItem, Node, ReviewState, RevisionScope, RevisionSpec, SearchChunk, canonical_json, location_from_dict,
+                     GraphRef, GraphSnapshot, ManifestItem, Node, ReviewState, RevisionScope, RevisionSpec, SearchChunk, ValidationReport, canonical_json, location_from_dict,
                      normalize_label, validate_location)
 
 GRAPH_SCHEMA_VERSION = 1
@@ -139,6 +140,8 @@ class GraphStore(Protocol):
     def index_chunks(self, context: RequestContext, build: BuildHandle, blocks: tuple[SearchChunk, ...]) -> None: ...
     def inspect_build(self, context: RequestContext, build: BuildHandle) -> GraphSnapshot: ...
     def snapshot(self, context: RequestContext, ref: GraphRef) -> GraphSnapshot: ...
+    def validate_graph(self, context: RequestContext, build: BuildHandle) -> ValidationReport: ...
+    def publish_revision(self, context: RequestContext, build: BuildHandle, report: ValidationReport | None = None) -> GraphRef: ...
 
 
 class SQLiteGraphStore:
@@ -600,3 +603,35 @@ class SQLiteGraphStore:
             if row["status"] != "complete":
                 raise GraphNotFoundError("Graph revision has not been published.")
             return self._snapshot(db, ref.scope, row)
+
+    def validate_graph(self, context: RequestContext, build: BuildHandle) -> ValidationReport:
+        """Review a consistent authorised build generation for publication readiness."""
+        return check_graph(self.inspect_build(context, build))
+
+    def publish_revision(self, context: RequestContext, build: BuildHandle,
+                         report: ValidationReport | None = None) -> GraphRef:
+        """Revalidate and atomically activate a complete revision, without superseding newer builds."""
+        if not isinstance(build, BuildHandle):
+            raise InputValidationError("Expected a graph build handle.")
+        self._authorize(context, build.scope)
+        scope = build.scope
+        with self._transaction(write=True) as db:
+            if build.reused:
+                row = self._revision_row(db, scope)
+                if row["status"] != "complete" or row["build_token"] != build.token:
+                    raise GraphConflictError("Reused revision is no longer available.")
+                return GraphRef(scope)
+            row = self._require_build(db, context, build)
+            if not isinstance(report, ValidationReport) or report.scope != scope or report.generation != row["generation"]:
+                raise GraphConflictError("Graph validation report is missing or stale.")
+            current = check_graph(self._snapshot(db, scope, row))
+            if not current.valid or report != current:
+                raise GraphIntegrityError("Graph failed publication integrity validation.")
+            active = db.execute("SELECT revision FROM revisions WHERE owner_scope=? AND lesson_id=? AND active=1",
+                                (scope.owner_scope, scope.lesson_id)).fetchone()
+            if (active["revision"] if active else None) != row["base_revision"]:
+                raise GraphConflictError("Another revision became active during this build.")
+            db.execute("UPDATE revisions SET active=0 WHERE owner_scope=? AND lesson_id=? AND active=1",
+                       (scope.owner_scope, scope.lesson_id))
+            db.execute(f"UPDATE revisions SET status='complete', active=1 WHERE {_SCOPE_WHERE}", scope.key)
+            return GraphRef(scope)
