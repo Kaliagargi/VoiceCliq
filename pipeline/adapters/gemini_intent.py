@@ -147,12 +147,15 @@ class GeminiIntentProvider:
     """IntentPort implementation backed by the Gemini API (google-genai SDK)."""
 
     def __init__(self, model: str, *, api_key: str | None = None, client: object | None = None,
-                 timeout_seconds: int = 30, max_calls: int = 500) -> None:
+                 timeout_seconds: int = 30, max_calls: int = 500, thinking_level: str | None = None) -> None:
         if not isinstance(model, str) or not model.strip():
             raise ConfigurationError("Set DRISHTIAI_INTENT_MODEL to a Gemini model identifier.")
         if type(max_calls) is not int or max_calls <= 0:
             raise ConfigurationError("max_calls must be a positive integer.")
         self.model = model.strip()
+        if thinking_level is not None and thinking_level.upper() not in ("MINIMAL", "LOW", "MEDIUM", "HIGH"):
+            raise ConfigurationError("DRISHTIAI_INTENT_THINKING must be minimal, low, medium or high.")
+        self.thinking_level = thinking_level.upper() if thinking_level else None  # None = model default
         self.timeout_seconds = timeout_seconds
         self.max_calls = max_calls
         self.calls: list[CallRecord] = []
@@ -172,7 +175,11 @@ class GeminiIntentProvider:
 
     @classmethod
     def from_config(cls, config: PipelineConfig, **kwargs) -> "GeminiIntentProvider":
-        """Construct from PipelineConfig.intent_model with explicit startup validation."""
+        """Construct from PipelineConfig.intent_model; DRISHTIAI_INTENT_THINKING optionally sets the thinking level."""
+        if "thinking_level" not in kwargs:
+            import os
+            from .credentials import read_env_file
+            kwargs["thinking_level"] = ({**read_env_file(), **os.environ}.get("DRISHTIAI_INTENT_THINKING") or None)
         return cls(config.intent_model or "", timeout_seconds=config.provider_timeout_seconds, **kwargs)
 
     def _generate(self, request: str):
@@ -183,6 +190,8 @@ class GeminiIntentProvider:
             "temperature": 0,
             "max_output_tokens": 4096,  # thinking tokens share this budget; 1024 truncated JSON
         }
+        if self.thinking_level:
+            config["thinking_config"] = {"thinking_level": self.thinking_level}
         return self._client.models.generate_content(model=self.model, contents=request, config=config)
 
     def _call(self, request: str):

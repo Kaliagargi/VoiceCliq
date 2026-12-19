@@ -71,6 +71,15 @@ class WhisperStreamingASR:
 
     @classmethod
     def from_config(cls, config: PipelineConfig, **kwargs) -> "WhisperStreamingASR":
+        """DRISHTIAI_ASR_BEAM optionally sets the final-pass beam width (default 5)."""
+        if "beam_size" not in kwargs:
+            import os
+            from .credentials import read_env_file
+            beam = {**read_env_file(), **os.environ}.get("DRISHTIAI_ASR_BEAM")
+            if beam:
+                if not beam.isdigit() or not 1 <= int(beam) <= 10:
+                    raise ConfigurationError("DRISHTIAI_ASR_BEAM must be an integer from 1 to 10.")
+                kwargs["beam_size"] = int(beam)
         return cls(config.speech_model or "", **kwargs)
 
     def _decode(self, pcm: bytes, prompt: str, final: bool) -> list[tuple[int, int, str]]:
