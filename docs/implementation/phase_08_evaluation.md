@@ -31,19 +31,21 @@ Date 2026-12-20. All numbers below come from files in `docs/evidence/` produced 
 | Video fact accuracy | 684 model-extracted video facts were bulk-approved without inspection. The 26/26 checks timing and leakage, not whether each fact is true. A 20-fact random spot check is the cheapest next step. |
 | Handwritten PDF (priya.pdf) | 40 OCR lines extracted, none reviewed; not used in any answer. |
 | Held-out accuracy after fixes | No second unseen set. |
-| Real-time partial transcripts | Mode built (`DRISHTIAI_REALTIME`), never run live; 0 partials observed in batch mode. |
 | Semantic scorer, PDF/video pairing | Mock-tested only. |
 
 ## 4. Latency (voice, 14 clips, CPU int8 Whisper small, Docker Desktop)
 
-| Stage | Median | Max |
-|---|---|---|
-| End of speech → answer | 5.9 s | 13.9 s |
-| Whisper final decode | 2.7 s | 11.7 s |
-| Gemini intent call | 3.0 s | 4.5 s |
-| Whisper model load (once) | 3.1 s | — |
+Two live runs. The first fed each recording in one go; the second (owner's run, 2026-12-19 20:54 UTC, `DRISHTIAI_REALTIME=1`) fed audio at real speaking pace, as a microphone would, so partial transcripts can appear while the learner speaks. Both 14/14, WER 6.1%, x 12/12; intent re-run 10/10 alongside.
 
-Target was 5 s; **not met**. Prepared but not run: Gemini thinking level `low`/`minimal` (`DRISHTIAI_INTENT_THINKING`), final beam 1 (`DRISHTIAI_ASR_BEAM`), real-time streaming so most decoding happens while the learner is still speaking.
+| Stage | Batch feed: median / max | Real-time feed: median / max |
+|---|---|---|
+| End of speech → answer | 6.4 s / 13.9 s (Phase 4R) | **5.0 s** / 9.1 s |
+| Whisper final decode | 2.7 s / 11.7 s | 2.3 s / 6.6 s |
+| Gemini intent call | 3.0 s / 4.5 s | 2.9 s / 6.6 s |
+| Partial transcripts | none observed | 21 partials in 10 of 14 clips; first partial median 3.6 s after speech start |
+| Whisper model load (once) | 3.1 s | 3.6 s |
+
+Target was 5 s: **met at the median in real-time mode (5.03 s), not at the tail** (max 9.1 s; half the turns are slower). Not yet tried: Gemini thinking `low`/`minimal` (`DRISHTIAI_INTENT_THINKING`) and final beam 1 (`DRISHTIAI_ASR_BEAM`), which attack the two remaining ~2.5–3 s stages.
 
 Source processing: three PDFs 36–63 s each (first run, model calls); three videos 21–36 s per video for 5–6 two-minute windows. Cached re-runs make no model calls.
 
@@ -73,5 +75,5 @@ Caching (`review_data/vision_cache`, keyed by adapter version and crop/window) m
 |---|---|
 | Real metrics on unseen data | LIVE_VERIFIED (first-run numbers above, small samples) |
 | Held-out confirmation after fixes | NOT_IMPLEMENTED (owner accepted) |
-| Latency target 5 s | NOT met (median 5.9 s) |
+| Latency target 5 s | Met at the median in real-time mode (5.0 s); tail up to 9.1 s |
 | Cost within budget | Met (estimate) |

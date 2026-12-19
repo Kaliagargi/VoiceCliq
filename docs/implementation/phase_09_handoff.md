@@ -68,8 +68,8 @@ Re-run analysis after review: cached crops/windows cost nothing; only approved f
 
 ## 6. Known limitations and open items
 
-1. **Voice latency** median 5.9 s, target 5 s. Untried levers: thinking `low`/`minimal`, beam 1, real-time streaming.
-2. **Real-time partial transcripts** implemented but never measured live.
+1. **Voice latency**: real-time median 5.0 s (target 5 s), tail up to 9.1 s. Untried levers: thinking `low`/`minimal`, final beam 1.
+2. **Partial transcripts** appear in 10 of 14 clips (first after ~3.6 s); very short questions finish before a partial is due.
 3. **Video fact accuracy unmeasured**: 684 facts bulk-approved without inspection. Spot-check 20 at random before relying on video answers.
 4. **Handwritten PDFs**: OCR extracted, unreviewed, unused.
 5. **Development-set scores**: final 100% scores are on the data used for fixing; first-run scores (81–86%) are the honest estimate.
@@ -99,4 +99,4 @@ Owner-approved: `test_audio/` (14 recordings + transcripts), `test_pdfs/` (3 PDF
 
 1. Decide whether to push `pipeline` to origin (and whether `priya.pdf` should go with it).
 2. Spot-check 20 random video facts.
-3. If latency matters, run the latency A/B (one voice run each with `DRISHTIAI_INTENT_THINKING=low` and `DRISHTIAI_ASR_BEAM=1`).
+3. If the latency tail matters, run the A/B (one real-time voice run each with `DRISHTIAI_INTENT_THINKING=low` and `DRISHTIAI_ASR_BEAM=1`).

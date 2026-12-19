@@ -1,0 +1,176 @@
+{
+  "model": "gemini-3.8-flash",
+  "thinking": "MINIMAL",
+  "cases": [
+    {
+      "question": "How far above the solid curve is this one?",
+      "expected": "answered",
+      "required": [
+        "20"
+      ],
+      "status": "failed",
+      "answer": "The question interpretation service returned an invalid or unavailable result.",
+      "clarification": null,
+      "citations": [],
+      "pass": false,
+      "model_candidates": [],
+      "turn_ms": 650,
+      "model_ms": 647,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "question": "and at negative two?",
+      "expected": "answered",
+      "required": [
+        "5"
+      ],
+      "status": "failed",
+      "answer": "The question interpretation service returned an invalid or unavailable result.",
+      "clarification": null,
+      "citations": [],
+      "pass": false,
+      "model_candidates": [],
+      "turn_ms": 263,
+      "model_ms": 259,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "question": "What's the difference between the solid one and this one at x = 0?",
+      "expected": "answered",
+      "required": [
+        "5",
+        "lower"
+      ],
+      "status": "failed",
+      "answer": "The question interpretation service returned an invalid or unavailable result.",
+      "clarification": null,
+      "citations": [],
+      "pass": false,
+      "model_candidates": [],
+      "turn_ms": 292,
+      "model_ms": 291,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "question": "What is the value of the dotted curve at 2.5?",
+      "expected": "answered",
+      "required": [
+        "40.75"
+      ],
+      "status": "failed",
+      "answer": "The question interpretation service returned an invalid or unavailable result.",
+      "clarification": null,
+      "citations": [],
+      "pass": false,
+      "model_candidates": [],
+      "turn_ms": 281,
+      "model_ms": 280,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "question": "Where is the lowest point of this curve?",
+      "expected": "answered",
+      "required": [
+        "4"
+      ],
+      "status": "failed",
+      "answer": "The question interpretation service returned an invalid or unavailable result.",
+      "clarification": null,
+      "citations": [],
+      "pass": false,
+      "model_candidates": [],
+      "turn_ms": 300,
+      "model_ms": 299,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "question": "Compare it with the other one",
+      "expected": "answered",
+      "required": [
+        "20"
+      ],
+      "status": "failed",
+      "answer": "The question interpretation service returned an invalid or unavailable result.",
+      "clarification": null,
+      "citations": [],
+      "pass": false,
+      "model_candidates": [],
+      "turn_ms": 287,
+      "model_ms": 285,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "question": "What is this one at x equals minus three?",
+      "expected": "answered",
+      "required": [
+        "16"
+      ],
+      "status": "failed",
+      "answer": "The question interpretation service returned an invalid or unavailable result.",
+      "clarification": null,
+      "citations": [],
+      "pass": false,
+      "model_candidates": [],
+      "turn_ms": 303,
+      "model_ms": 300,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "question": "is the solid one higher or lower than this at one point five",
+      "expected": "answered",
+      "required": [
+        "31.25",
+        "lower"
+      ],
+      "status": "failed",
+      "answer": "The question interpretation service returned an invalid or unavailable result.",
+      "clarification": null,
+      "citations": [],
+      "pass": false,
+      "model_candidates": [],
+      "turn_ms": 302,
+      "model_ms": 301,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "question": "How much higher is it than the dashed one?",
+      "expected": "not_answered",
+      "required": [],
+      "status": "failed",
+      "answer": "The question interpretation service returned an invalid or unavailable result.",
+      "clarification": null,
+      "citations": [],
+      "pass": true,
+      "model_candidates": [],
+      "turn_ms": 315,
+      "model_ms": 313,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "question": "Who wrote this worksheet?",
+      "expected": "not_answered",
+      "required": [],
+      "status": "failed",
+      "answer": "The question interpretation service returned an invalid or unavailable result.",
+      "clarification": null,
+      "citations": [],
+      "pass": true,
+      "model_candidates": [],
+      "turn_ms": 328,
+      "model_ms": 327,
+      "input_tokens": null,
+      "output_tokens": null
+    }
+  ],
+  "passed": 2,
+  "total": 10
+}

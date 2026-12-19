@@ -1,0 +1,343 @@
+{
+  "model": "gemini-3.8-flash",
+  "thinking": "LOW",
+  "cases": [
+    {
+      "question": "How far above the solid curve is this one?",
+      "expected": "answered",
+      "required": [
+        "20"
+      ],
+      "status": "answered",
+      "answer": "dotted curve f is 20 units higher than solid curve g at x = 1. f = 16, g = -4.",
+      "clarification": null,
+      "citations": [
+        "formula_f",
+        "formula_g",
+        "style_f",
+        "style_g"
+      ],
+      "pass": true,
+      "model_candidates": [
+        {
+          "operation": "COMPARE_AT",
+          "mentions": [
+            "this one",
+            "the solid curve"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "this one",
+            "the solid curve",
+            "How far above"
+          ]
+        }
+      ],
+      "turn_ms": 2964,
+      "model_ms": 2957,
+      "input_tokens": 979,
+      "output_tokens": 50
+    },
+    {
+      "question": "and at negative two?",
+      "expected": "answered",
+      "required": [
+        "5"
+      ],
+      "status": "answered",
+      "answer": "dotted curve f is 5 units higher than solid curve g at x = -2. f = 7, g = 2.",
+      "clarification": null,
+      "citations": [
+        "formula_f",
+        "formula_g",
+        "style_f",
+        "style_g"
+      ],
+      "pass": true,
+      "model_candidates": [
+        {
+          "operation": "FOLLOW_UP",
+          "mentions": [],
+          "x": "-2",
+          "missing_slots": [],
+          "spans": [
+            "negative two"
+          ]
+        }
+      ],
+      "turn_ms": 2230,
+      "model_ms": 2225,
+      "input_tokens": 987,
+      "output_tokens": 37
+    },
+    {
+      "question": "What's the difference between the solid one and this one at x = 0?",
+      "expected": "answered",
+      "required": [
+        "5",
+        "lower"
+      ],
+      "status": "answered",
+      "answer": "solid curve g is 5 units lower than dotted curve f at x = 0. g = 2, f = 7.",
+      "clarification": null,
+      "citations": [
+        "formula_f",
+        "formula_g",
+        "style_f",
+        "style_g"
+      ],
+      "pass": true,
+      "model_candidates": [
+        {
+          "operation": "COMPARE_AT",
+          "mentions": [
+            "the solid one",
+            "this one"
+          ],
+          "x": "0",
+          "missing_slots": [],
+          "spans": [
+            "the solid one",
+            "this one",
+            "difference between"
+          ]
+        }
+      ],
+      "turn_ms": 1750,
+      "model_ms": 1747,
+      "input_tokens": 987,
+      "output_tokens": 55
+    },
+    {
+      "question": "What is the value of the dotted curve at 2.5?",
+      "expected": "answered",
+      "required": [
+        "40.75"
+      ],
+      "status": "answered",
+      "answer": "dotted curve f has a calculated value of 40.75 units at x = 2.5.",
+      "clarification": null,
+      "citations": [
+        "formula_f",
+        "style_f"
+      ],
+      "pass": true,
+      "model_candidates": [
+        {
+          "operation": "VALUE_AT",
+          "mentions": [
+            "the dotted curve"
+          ],
+          "x": "2.5",
+          "missing_slots": [],
+          "spans": [
+            "the dotted curve",
+            "2.5"
+          ]
+        }
+      ],
+      "turn_ms": 2003,
+      "model_ms": 2000,
+      "input_tokens": 983,
+      "output_tokens": 49
+    },
+    {
+      "question": "Where is the lowest point of this curve?",
+      "expected": "answered",
+      "required": [
+        "4"
+      ],
+      "status": "answered",
+      "answer": "The minimum of dotted curve f is 4 units at x = -1.",
+      "clarification": null,
+      "citations": [
+        "formula_f",
+        "style_f"
+      ],
+      "pass": true,
+      "model_candidates": [
+        {
+          "operation": "EXTREMUM",
+          "mentions": [
+            "this curve"
+          ],
+          "extremum": "minimum",
+          "missing_slots": [],
+          "spans": [
+            "lowest point",
+            "this curve"
+          ]
+        }
+      ],
+      "turn_ms": 2086,
+      "model_ms": 2077,
+      "input_tokens": 978,
+      "output_tokens": 45
+    },
+    {
+      "question": "Compare it with the other one",
+      "expected": "answered",
+      "required": [
+        "20"
+      ],
+      "status": "answered",
+      "answer": "dotted curve f is 20 units higher than solid curve g at x = 1. f = 16, g = -4.",
+      "clarification": null,
+      "citations": [
+        "formula_f",
+        "formula_g",
+        "style_f",
+        "style_g"
+      ],
+      "pass": true,
+      "model_candidates": [
+        {
+          "operation": "COMPARE_AT",
+          "mentions": [
+            "it",
+            "the other one"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "Compare",
+            "it",
+            "the other one"
+          ]
+        }
+      ],
+      "turn_ms": 2264,
+      "model_ms": 2259,
+      "input_tokens": 976,
+      "output_tokens": 46
+    },
+    {
+      "question": "What is this one at x equals minus three?",
+      "expected": "answered",
+      "required": [
+        "16"
+      ],
+      "status": "answered",
+      "answer": "dotted curve f has a calculated value of 16 units at x = -3.",
+      "clarification": null,
+      "citations": [
+        "formula_f",
+        "style_f"
+      ],
+      "pass": true,
+      "model_candidates": [
+        {
+          "operation": "VALUE_AT",
+          "mentions": [
+            "this one"
+          ],
+          "x": "-3",
+          "missing_slots": [],
+          "spans": [
+            "this one",
+            "x equals minus three"
+          ]
+        }
+      ],
+      "turn_ms": 2210,
+      "model_ms": 2206,
+      "input_tokens": 979,
+      "output_tokens": 46
+    },
+    {
+      "question": "is the solid one higher or lower than this at one point five",
+      "expected": "answered",
+      "required": [
+        "31.25",
+        "lower"
+      ],
+      "status": "answered",
+      "answer": "solid curve g is 31.25 units lower than dotted curve f at x = 1.5. g = -8.5, f = 22.75.",
+      "clarification": null,
+      "citations": [
+        "formula_f",
+        "formula_g",
+        "style_f",
+        "style_g"
+      ],
+      "pass": true,
+      "model_candidates": [
+        {
+          "operation": "COMPARE_AT",
+          "mentions": [
+            "the solid one",
+            "this"
+          ],
+          "x": "1.5",
+          "missing_slots": [],
+          "spans": [
+            "the solid one",
+            "this",
+            "higher or lower",
+            "one point five"
+          ]
+        }
+      ],
+      "turn_ms": 1869,
+      "model_ms": 1866,
+      "input_tokens": 983,
+      "output_tokens": 61
+    },
+    {
+      "question": "How much higher is it than the dashed one?",
+      "expected": "not_answered",
+      "required": [],
+      "status": "clarify",
+      "answer": null,
+      "clarification": "Which other curve should I compare?",
+      "citations": [],
+      "pass": true,
+      "model_candidates": [
+        {
+          "operation": "COMPARE_AT",
+          "mentions": [
+            "it",
+            "the dashed one"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "it",
+            "the dashed one",
+            "How much higher"
+          ]
+        }
+      ],
+      "turn_ms": 1945,
+      "model_ms": 1943,
+      "input_tokens": 979,
+      "output_tokens": 48
+    },
+    {
+      "question": "Who wrote this worksheet?",
+      "expected": "not_answered",
+      "required": [],
+      "status": "insufficient",
+      "answer": "I do not have a supported source-based operation for that question.",
+      "clarification": null,
+      "citations": [],
+      "pass": true,
+      "model_candidates": [
+        {
+          "operation": "UNKNOWN",
+          "mentions": [],
+          "missing_slots": [
+            "intent"
+          ],
+          "spans": [
+            "Who wrote this worksheet?"
+          ]
+        }
+      ],
+      "turn_ms": 1907,
+      "model_ms": 1904,
+      "input_tokens": 974,
+      "output_tokens": 34
+    }
+  ],
+  "passed": 10,
+  "total": 10
+}
