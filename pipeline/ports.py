@@ -1,12 +1,21 @@
 """Interchangeable live provider interfaces; implementations are injected by callers."""
 
+from __future__ import annotations
+
 from collections.abc import AsyncIterable, AsyncIterator, Callable
 from dataclasses import dataclass
-from typing import Protocol
+from decimal import Decimal
+from typing import TYPE_CHECKING, Protocol
 
 from .config import PipelineConfig
 from .contracts import Answer, AudioSpec, Evidence, Focus, Lesson, RequestContext, TurnMemory, require_text
 from .errors import ConfigurationError
+
+if TYPE_CHECKING:
+    from .graph.search import RetrievalConstraints
+    from .learning.contracts import (AttemptResult, ConceptSelection, ExplanationStyle, Feedback,
+                                     LearningProgress, PairedComparison, PairedRetrieval, PracticeItem, SourcePair)
+    from .voice.contracts import Transcript
 
 ProgressCallback = Callable[[str], None]
 
@@ -95,6 +104,33 @@ class SpeechSynthesisPort(Protocol):
                    config: PipelineConfig) -> AsyncIterator[bytes]: ...
 
 
+class LearningPort(Protocol):
+    """Scoped private-rubric learning and explicitly paired source operations."""
+
+    def select_concept(self, focus: Focus, context: RequestContext, learner_choice: str | None = None) -> ConceptSelection: ...
+
+    def create_practice(self, focus: Focus, context: RequestContext, *, learner_choice: str | None = None,
+                        seed: int = 0, tolerance: Decimal = Decimal(0)) -> PracticeItem: ...
+
+    def grade_attempt(self, item_id: str, version: str, response: str | Transcript, context: RequestContext,
+                      *, attempt_id: str | None = None) -> AttemptResult: ...
+
+    def explain_feedback(self, attempt_id: str, context: RequestContext) -> Feedback: ...
+
+    def get_progress(self, concept: ConceptSelection, context: RequestContext) -> LearningProgress: ...
+
+    def set_explanation_style(self, style: ExplanationStyle, context: RequestContext) -> None: ...
+
+    def pair_sources(self, pdf: Focus, video: Focus, context: RequestContext) -> SourcePair: ...
+
+    def unpair_sources(self, pair_id: str, context: RequestContext) -> None: ...
+
+    def compare_pair(self, pair_id: str, context: RequestContext, *, x: Decimal | None = None) -> PairedComparison: ...
+
+    def retrieve_pair(self, pair_id: str, query: str, context: RequestContext,
+                      constraints: RetrievalConstraints) -> PairedRetrieval: ...
+
+
 @dataclass(frozen=True, slots=True)
 class LivePorts:
     """Required source adapters plus optional ports reserved for later phases."""
@@ -108,6 +144,7 @@ class LivePorts:
     synthesis: SpeechSynthesisPort | None = None
     evidence: EvidenceAccessPort | None = None
     reasoning: ReasoningPort | None = None
+    learning: LearningPort | None = None
 
     def __post_init__(self) -> None:
         """Fail at construction when required or explicitly supplied ports are invalid."""
@@ -117,6 +154,9 @@ class LivePorts:
             (self.intent, "parse_intent", False), (self.speech, "transcribe_stream", False),
             (self.synthesis, "synthesise", False), (self.evidence, "get_evidence", False),
             (self.reasoning, "ask_detailed", False),
+            *((self.learning, method, False) for method in (
+                "select_concept", "create_practice", "grade_attempt", "explain_feedback", "get_progress",
+                "set_explanation_style", "pair_sources", "unpair_sources", "compare_pair", "retrieve_pair")),
         )
         for port, method, required in ports:
             if port is None and not required:

@@ -29,7 +29,8 @@ class PortTests(unittest.TestCase):
         adapter = SourceAdapters()
         self.assertIs(LivePorts(adapter, adapter).pdf, adapter)
         for kwargs in ({"pdf": None, "video": adapter}, {"pdf": Prepared(), "video": adapter},
-                       {"pdf": adapter, "video": None}, {"pdf": adapter, "video": adapter, "intent": object()}):
+                       {"pdf": adapter, "video": None}, {"pdf": adapter, "video": adapter, "intent": object()},
+                       {"pdf": adapter, "video": adapter, "learning": object()}):
             with self.subTest(kwargs=kwargs), self.assertRaises(ConfigurationError):
                 LivePorts(**kwargs)
 

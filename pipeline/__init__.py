@@ -1,16 +1,21 @@
 """Public interface for the DrishtiAI worker."""
 from os import PathLike
 from collections.abc import Mapping
+from decimal import Decimal
 from uuid import uuid4
 from .config import LIVE_SCHEMA_VERSION, PipelineConfig
-from .contracts import Answer, AudioSpec, Evidence, Focus, PdfLocation, RequestContext, VideoLocation, record_dict, require_integer, require_text, require_text_tuple
+from .contracts import Answer, AudioSpec, Evidence, EvidenceLink, Focus, PdfLocation, RequestContext, VideoLocation, record_dict, require_integer, require_text, require_text_tuple
 from .errors import AccessDeniedError, ConfigurationError, FeatureUnavailableError, InputValidationError, OutputValidationError
 from .ports import LivePorts, ProgressCallback, SourceRequest
 from .progress import StageReporter
 from .providers import get_provider, Provider
 from .sources import video_id, read_pdf_source
 from .worker import run, run_live, items
-from .voice.contracts import SpeechOutput, TurnHandle, VoiceEvent, VoicePolicy
+from .graph.search import EvidenceBundle, RetrievalConstraints
+from .learning.contracts import (AttemptResult, ConceptSelection, ExplanationStyle, Feedback, LearningProgress,
+                                 PairedComparison, PairedRetrieval, PracticeItem, SourcePair)
+from .reasoning.errors import InsufficientEvidenceError
+from .voice.contracts import SpeechOutput, Transcript, TurnHandle, VoiceEvent, VoicePolicy
 from .voice.session import VoiceSessionManager
 from .voice.speech import SpeechPreferences, render_spoken, synthesise
 
@@ -113,20 +118,165 @@ class Pipeline:
         result = self.ports.reasoning.ask_detailed(focus, text, session_id, turn_id, self.context)
         if not isinstance(result, Answer) or result.turn_id != turn_id or result.revision != focus.revision:
             raise OutputValidationError("Reasoning adapter returned a mismatched answer.")
-        if result.citations:
-            ids = tuple(link.evidence_id for link in result.citations)
-            if len(set(ids)) != len(ids):
-                raise OutputValidationError("Reasoning adapter returned duplicate citations.")
-            evidence = self.get_evidence(focus.lesson_id, focus.revision, ids)
-            if any(item.review_state != "accepted" or item.location != link.location for item, link in zip(evidence, result.citations)):
-                raise OutputValidationError("Reasoning citations do not match independently reviewed source evidence.")
-            for item in evidence:
-                if type(item.location) is not type(focus.location):
-                    raise OutputValidationError("Reasoning citation belongs to a different source type.")
-                if isinstance(focus.location, VideoLocation) and (item.location.time_ms > focus.location.time_ms
-                        or (item.location.end_ms is not None and item.location.end_ms > focus.location.time_ms)):
-                    raise OutputValidationError("Reasoning citation belongs to a future video state.")
+        self._verify_citations(focus, result.citations)
         return result
+
+    def _verify_citations(self, focus: Focus, citations: tuple[EvidenceLink, ...]) -> tuple[Evidence, ...]:
+        """Independently check reviewed source links and the frozen video horizon."""
+        if not citations:
+            return ()
+        ids = tuple(link.evidence_id for link in citations)
+        if len(set(ids)) != len(ids):
+            raise OutputValidationError("Adapter returned duplicate citations.")
+        evidence = self.get_evidence(focus.lesson_id, focus.revision, ids)
+        if any(item.review_state != "accepted" or item.location != link.location
+               or link.source_revision != focus.revision for item, link in zip(evidence, citations)):
+            raise OutputValidationError("Citations do not match independently reviewed source evidence.")
+        for item in evidence:
+            if type(item.location) is not type(focus.location):
+                raise OutputValidationError("Citation belongs to a different source type.")
+            if isinstance(focus.location, VideoLocation) and (item.location.time_ms > focus.location.time_ms
+                    or (item.location.end_ms is not None and item.location.end_ms > focus.location.time_ms)):
+                raise OutputValidationError("Citation belongs to a future video state.")
+        return evidence
+
+    def _learning_port(self):
+        if self.ports is None or self.context is None or self.ports.learning is None:
+            raise FeatureUnavailableError("Live learning requires a configured learning adapter.")
+        return self.ports.learning
+
+    def _check_learning_focus(self, focus: Focus) -> None:
+        if not isinstance(focus, Focus):
+            raise InputValidationError("Learning requires a pinned Focus.")
+        if self.context is None:
+            raise FeatureUnavailableError("Learning requires a live pipeline.")
+        self.context.require_lesson(focus.lesson_id, self.context.owner_scope)
+
+    def _check_learning_concept(self, focus: Focus, concept: ConceptSelection) -> None:
+        if not isinstance(concept, ConceptSelection) or (
+                concept.focus.lesson_id, concept.focus.revision, concept.focus.selection_epoch
+                ) != (focus.lesson_id, focus.revision, focus.selection_epoch):
+            raise OutputValidationError("Learning concept must remain in the selected source revision.")
+        if type(concept.focus.location) is not type(focus.location) or (
+                isinstance(focus.location, VideoLocation) and concept.focus.location.time_ms > focus.location.time_ms):
+            raise OutputValidationError("Learning concept is outside the selected source state.")
+
+    def retrieve_detailed(self, focus: Focus, query: str,
+                          constraints: RetrievalConstraints = RetrievalConstraints()) -> EvidenceBundle:
+        """Return bounded lexical, semantic (when configured), and graph retrieval results."""
+        self._check_learning_focus(focus)
+        adapter = getattr(self.ports.retrieval, "retrieve_bundle", None) if self.ports else None
+        if not callable(adapter):
+            raise FeatureUnavailableError("Detailed retrieval requires a graph retrieval adapter.")
+        bundle = adapter(focus, query, self.context, constraints)
+        self._verify_bundle(focus, bundle)
+        return bundle
+
+    def _verify_bundle(self, focus: Focus, bundle: EvidenceBundle) -> None:
+        if not isinstance(bundle, EvidenceBundle) or bundle.ref.scope.key != (
+                self.context.owner_scope, focus.lesson_id, focus.revision):
+            raise OutputValidationError("Retrieval returned a mismatched source revision.")
+        node_ids = {node.id for node in bundle.graph.nodes}
+        evidence_ids = {item.id for item in bundle.graph.evidence}
+        if any(node.scope != bundle.ref.scope for node in bundle.graph.nodes) or any(
+                claim.scope != bundle.ref.scope or claim.status != "accepted" or claim.subject_id not in node_ids
+                or (claim.object_id is not None and claim.object_id not in node_ids)
+                or not set(claim.condition_ids) <= node_ids
+                or any(link.evidence_id not in evidence_ids for link in claim.evidence)
+                for claim in bundle.graph.claims):
+            raise OutputValidationError("Retrieval returned graph records from another source revision.")
+        if any(not set(chunk.node_ids) <= node_ids or not set(chunk.evidence_ids) <= evidence_ids
+               for chunk in bundle.chunks):
+            raise OutputValidationError("Retrieval returned unsupported search chunks.")
+        actual = self._verify_citations(focus, tuple(EvidenceLink(item.id, item.location, item.source_revision)
+                                                   for item in bundle.graph.evidence))
+        if actual != bundle.graph.evidence:
+            raise OutputValidationError("Retrieval text or provenance did not match the stored evidence.")
+
+    def select_concept(self, focus: Focus, learner_choice: str | None = None) -> ConceptSelection:
+        """Choose a concept only inside the authorised pinned lesson."""
+        port = self._learning_port()
+        self._check_learning_focus(focus)
+        result = port.select_concept(focus, self.context, learner_choice)
+        self._check_learning_concept(focus, result)
+        return result
+
+    def create_practice(self, focus: Focus, *, learner_choice: str | None = None,
+                        seed: int = 0, tolerance: Decimal = Decimal(0)) -> PracticeItem:
+        """Generate a practice prompt with private evaluator state and verified citations."""
+        port = self._learning_port()
+        self._check_learning_focus(focus)
+        result = port.create_practice(focus, self.context, learner_choice=learner_choice,
+                                      seed=seed, tolerance=tolerance)
+        if not isinstance(result, PracticeItem):
+            raise OutputValidationError("Learning adapter returned an invalid practice item.")
+        self._check_learning_concept(focus, result.concept)
+        self._verify_citations(result.concept.focus, result.citations)
+        return result
+
+    def grade_attempt(self, item_id: str, version: str, response: str | Transcript, *,
+                      attempt_id: str | None = None) -> AttemptResult:
+        """Grade an answer against the stored versioned rubric."""
+        result = self._learning_port().grade_attempt(item_id, version, response, self.context, attempt_id=attempt_id)
+        if not isinstance(result, AttemptResult) or (result.item_id, result.version) != (item_id, version) or (
+                attempt_id is not None and result.attempt_id != attempt_id):
+            raise OutputValidationError("Learning adapter returned a mismatched attempt.")
+        return result
+
+    def explain_feedback(self, attempt_id: str) -> Feedback:
+        """Return personalised checked feedback with a revisit location."""
+        result = self._learning_port().explain_feedback(attempt_id, self.context)
+        if not isinstance(result, Feedback) or result.result.attempt_id != attempt_id:
+            raise OutputValidationError("Learning adapter returned mismatched feedback.")
+        self._check_learning_focus(result.revisit)
+        self._verify_citations(result.revisit, result.citations)
+        return result
+
+    def get_learning_progress(self, concept: ConceptSelection) -> LearningProgress:
+        if not isinstance(concept, ConceptSelection):
+            raise InputValidationError("Expected a learning concept.")
+        self._check_learning_focus(concept.focus)
+        result = self._learning_port().get_progress(concept, self.context)
+        if not isinstance(result, LearningProgress) or result.concept != concept:
+            raise OutputValidationError("Learning adapter returned mismatched progress.")
+        return result
+
+    def set_explanation_style(self, style: ExplanationStyle) -> None:
+        self._learning_port().set_explanation_style(style, self.context)
+
+    def pair_sources(self, pdf: Focus, video: Focus) -> SourcePair:
+        """Explicitly pair one PDF and one YouTube selection owned by this session."""
+        port = self._learning_port()
+        self._check_learning_focus(pdf)
+        self._check_learning_focus(video)
+        pair = port.pair_sources(pdf, video, self.context)
+        if not isinstance(pair, SourcePair) or (pair.pdf, pair.video) != (pdf, video):
+            raise OutputValidationError("Learning adapter returned a mismatched source pair.")
+        return pair
+
+    def unpair_sources(self, pair_id: str) -> None:
+        self._learning_port().unpair_sources(pair_id, self.context)
+
+    def retrieve_pair(self, pair_id: str, query: str,
+                      constraints: RetrievalConstraints = RetrievalConstraints()) -> PairedRetrieval:
+        result = self._learning_port().retrieve_pair(pair_id, query, self.context, constraints)
+        if not isinstance(result, PairedRetrieval) or result.pair.pair_id != pair_id:
+            raise OutputValidationError("Learning adapter returned mismatched paired retrieval.")
+        for focus, bundle in ((result.pair.pdf, result.pdf), (result.pair.video, result.video)):
+            self._check_learning_focus(focus)
+            self._verify_bundle(focus, bundle)
+        return result
+
+    def compare_pair(self, pair_id: str, *, x: Decimal | None = None) -> PairedComparison:
+        """Compare reviewed facts or same-unit checked quantities across an explicit pair."""
+        comparison = self._learning_port().compare_pair(pair_id, self.context, x=x)
+        if not isinstance(comparison, PairedComparison) or comparison.pair.pair_id != pair_id:
+            raise OutputValidationError("Learning adapter returned a mismatched paired comparison.")
+        for focus, reading in ((comparison.pair.pdf, comparison.pdf), (comparison.pair.video, comparison.video)):
+            self._check_learning_focus(focus)
+            if reading is not None:
+                self._verify_citations(focus, reading.citations)
+        return comparison
 
     def _voice_manager(self) -> VoiceSessionManager:
         """Create the session's voice lifecycle on demand with checked live dependencies."""
@@ -254,12 +404,16 @@ class Pipeline:
                 "citations": [location] if answer else []}
 
     def practice(self, lesson: Mapping, item_id: str) -> dict | None:
-        """Return a prepared prompt and private answer key with a valid citation."""
+        """Return prepared practice or a live prompt with a private stored rubric."""
         if not isinstance(lesson, Mapping):
             raise InputValidationError("Expected a lesson mapping.")
         if self.ports is not None:
             self.context.require_lesson(lesson.get("lesson_id"), lesson.get("owner_scope"))
-            raise FeatureUnavailableError("Live practice generation is scheduled for Phase 7.")
+            self._learning_port()
+            try:
+                return record_dict(self.create_practice(self._live_focus(lesson, item_id)))
+            except InsufficientEvidenceError:
+                return None
         item, location = self._resolve(lesson, item_id)
         pair = self.provider.practice(lesson, item)
         if pair is None:
