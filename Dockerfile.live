@@ -2,7 +2,7 @@
 # Secrets are NOT copied into the image (.dockerignore excludes .env); pass them with --env-file at run time.
 FROM python:3.12-slim
 WORKDIR /app
-ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/app
 COPY requirements.txt requirements-live.txt ./
 RUN pip install --no-cache-dir -r requirements-live.txt
 COPY . .
