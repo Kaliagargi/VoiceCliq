@@ -67,7 +67,9 @@ class GroundingTests(unittest.TestCase):
         result = follow_relation(bundle, explain.entities[0], "DEFINED_BY", "outgoing")
         self.assertIn("g(x)", result.text)
         self.assertIn("equation_g", result.evidence_ids)
-        self.assertTrue(explain_claims(bundle, explain).claim_ids)
+        explanation = explain_claims(bundle, explain)
+        self.assertTrue(explanation.claim_ids)
+        self.assertIn("g is defined by g(x)", explanation.text)
 
     def test_table_lookup_zero_blank_and_header_unit(self):
         scope = self.ref.scope

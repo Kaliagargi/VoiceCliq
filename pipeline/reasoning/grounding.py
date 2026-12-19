@@ -207,7 +207,7 @@ def _qualifications(bundle: EvidenceBundle, claim: Edge) -> str:
         raise InsufficientEvidenceError("Claim has an unavailable condition.")
     parts = [nodes[node_id].name for node_id in claim.condition_ids]
     parts.extend(qualifier for qualifier in claim.qualifiers if qualifier != "unitless")
-    return f" (condition: {', '.join(parts)})" if parts else ""
+    return f" (qualification {', '.join(parts)})" if parts else ""
 
 
 def follow_relation(bundle: EvidenceBundle, node_id: str, predicate: str, direction: str) -> Statement:
@@ -227,7 +227,7 @@ def follow_relation(bundle: EvidenceBundle, node_id: str, predicate: str, direct
         labels.append(nodes[target].name + _qualifications(bundle, claim))
     relation = predicate.lower().replace("_", " ")
     prefix = "Outgoing" if direction == "outgoing" else "Incoming"
-    text = f"{prefix} {relation}: " + "; ".join(dict.fromkeys(labels)) + "."
+    text = f"{prefix} {relation} relationships connect to " + ", ".join(dict.fromkeys(labels)) + "."
     return Statement(text, tuple(claim.id for claim in claims), support_ids(bundle, claims))
 
 
@@ -268,11 +268,20 @@ def explain_claims(bundle: EvidenceBundle, bound: BoundIntent) -> Statement:
     if not claims:
         return read_source(bundle, bound)
     sentences = []
+    phrases = {"DEFINED_BY": "is defined by", "HAS_STYLE": "has style", "HAS_UNIT": "uses unit",
+               "EXPRESSION": "has expression", "DERIVED_VERTEX": "has derived vertex", "HAS_SERIES": "contains series",
+               "VALUE": "has value", "COEFFICIENT_A": "has coefficient a", "COEFFICIENT_H": "has coefficient h",
+               "COEFFICIENT_K": "has coefficient k", "DOMAIN_MIN": "has lower domain bound", "DOMAIN_MAX": "has upper domain bound",
+               "PLOT_MIN": "has plotted lower bound", "PLOT_MAX": "has plotted upper bound", "FLOWS_TO": "flows to"}
     for edge in claims:
         subject = nodes[edge.subject_id].name
         target = nodes[edge.object_id].name if edge.object_id is not None else str(edge.literal)
         predicate = edge.predicate.lower().replace("_", " ")
-        sentences.append(f"{subject} {'does not ' if not edge.polarity else ''}{predicate}: {target}{_qualifications(bundle, edge)}.")
+        if edge.polarity and edge.predicate in phrases:
+            statement = f"{subject} {phrases[edge.predicate]} {target}"
+        else:
+            statement = f"The {predicate} relationship from {subject} to {target} is {'affirmed' if edge.polarity else 'negated'}"
+        sentences.append(f"{statement}{_qualifications(bundle, edge)}.")
     return Statement(" ".join(sentences), tuple(edge.id for edge in claims), support_ids(bundle, claims))
 
 
@@ -340,4 +349,4 @@ def table_lookup(bundle: EvidenceBundle, entities: tuple[str, ...], requested_un
         raise InsufficientEvidenceError("Unsupported reviewed table literal.")
     unique = tuple(dict.fromkeys(claims))
     qualifiers = tuple(dict.fromkeys(part for part in (_qualifications(bundle, edge) for edge in unique) if part))
-    return Statement(f"Table cell {nodes[cell_id].name}: {text}{''.join(qualifiers)}.", tuple(edge.id for edge in unique), support_ids(bundle, unique))
+    return Statement(f"Table cell {nodes[cell_id].name} contains {text}{''.join(qualifiers)}.", tuple(edge.id for edge in unique), support_ids(bundle, unique))

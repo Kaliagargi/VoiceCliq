@@ -13,7 +13,3 @@ class InsufficientEvidenceError(ReasoningError):
 
 class PlanValidationError(ReasoningError):
     """A candidate symbolic plan violates the operation or resource contract."""
-
-
-class AmbiguousIntentError(ReasoningError):
-    """A question admits multiple supported meanings."""
