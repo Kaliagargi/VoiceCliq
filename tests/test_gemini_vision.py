@@ -189,5 +189,66 @@ class HumanReviewedPdfWiringTests(unittest.TestCase):
         self.assertIn("4 units higher", answer.answer)
 
 
+class ReviewWorkflowTests(unittest.TestCase):
+    def test_page_import_and_stale_clearing(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        queue = FileReviewQueue(tmp.name)
+        model = vision(lambda *a: {"lines": [{"text": "a = 1", "box_2d": [0, 0, 100, 900]},
+                                            {"text": "b = 2", "box_2d": [500, 0, 400, 900]},  # degenerate box
+                                            {"text": "c = 3", "box_2d": [200, 0, 300, 900]}]})
+        spans = model.extract(CROP, REQUEST)
+        self.assertEqual([s.text for s in spans], ["a = 1", "c = 3"])
+        self.assertEqual(model.skipped_lines, 1)
+        for span in spans:
+            queue.approve(span, CROP, REQUEST)
+        page = (Path(tmp.name) / "review.html")
+        from pipeline.review.html import build_review_page
+        self.assertEqual(build_review_page(queue), page)
+        text = page.read_text(encoding="utf-8")
+        self.assertIn("a = 1", text)
+        self.assertIn("pending/", text)
+        first, second = [item["key"] for item in queue.pending()]
+        decisions = Path(tmp.name) / "review_decisions.json"
+        decisions.write_text(json.dumps({first: "approved", second: "rejected"}), encoding="utf-8")
+        self.assertEqual(review_main(["import", str(decisions), "--reviewer", "tester", "--root", tmp.name]), 0)
+        reloaded = FileReviewQueue(tmp.name)
+        self.assertEqual(sorted(reloaded.approve(s, CROP, REQUEST) for s in spans), [False, True])
+        other = vision(lambda *a: {"lines": [{"text": "stale", "box_2d": [0, 0, 100, 900]}]}).extract(CROP, REQUEST)[0]
+        reloaded.approve(other, CROP, REQUEST)
+        self.assertEqual(reloaded.clear_undecided("lesson"), 1)
+        self.assertEqual(reloaded.pending(), [])
+        self.assertTrue(reloaded.approve(spans[0], CROP, REQUEST) or reloaded.approve(spans[1], CROP, REQUEST))
+
+
+class FunctionLabelTests(unittest.TestCase):
+    def test_series_labelled_with_argument_binds_to_equation_symbol(self):
+        """Live finding: a legend printed 'p(x)' while the equation defined 'p'."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        store = SQLiteGraphStore()
+        self.addCleanup(store.close)
+        model = vision(lambda *a: {"description": "Two parabolas.", "labels": ["f(x)", "g(x)"], "axes": [],
+                                   "series": [{"label": "f(x)", "style": "solid"}, {"label": "g(x)", "style": "dashed"}],
+                                   "series_units": [{"label": "f(x)", "unit": "unitless"}, {"label": "g(x)", "unit": "unitless"}],
+                                   "arrows": [], "cells": []})
+        queue = FileReviewQueue(tmp.name)
+        def run():
+            q = FileReviewQueue(tmp.name)
+            adapter = LivePdfAnalysis(store, vision=model, reviewer=q, provider_version=model.version, review_version=q.version)
+            access = LiveGraphAccess(store)
+            ai = Pipeline.live(CONFIG, CTX, LivePorts(adapter, Mock(), reasoning=ReasoningEngine(store, RuleIntentProvider(), CONFIG),
+                                                      retrieval=access, evidence=access))
+            return ai, ai.pdf(SAMPLE, lesson_id="lesson"), q
+        _, _, q = run()
+        q.decide([i["key"] for i in q.pending()], "approved", "tester")
+        ai, lesson, _ = run()
+        block = next(b for b in lesson["pages"][0]["blocks"] if "g(x): dashed" in (b.get("description") or ""))
+        focus = Focus("lesson", lesson["revision"], block["id"], PdfLocation(1, block["id"]), 0, block["visual_id"], 3)
+        answer = ai.ask_detailed(focus, "How much higher is this one than the solid one?", "session", "turn")
+        self.assertEqual(answer.status, "answered")
+        self.assertIn("4 units higher", answer.answer)
+
+
 if __name__ == "__main__":
     unittest.main()

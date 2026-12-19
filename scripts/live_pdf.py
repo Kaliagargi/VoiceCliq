@@ -50,10 +50,12 @@ def analyze(paths: list[Path], review_root: Path) -> int:
         for path in paths:
             queue = FileReviewQueue(review_root)
             lid = lesson_id(path)
+            stale = queue.clear_undecided(lid)  # items from an older analysis version would never match again
             ctx = RequestContext("owner", "pdf-runner", (lid,), "en", f"analyze-{lid}")
             access = LiveGraphAccess(store)
             calls_before = len(vision.calls)
             errors_before = len(vision.errors)
+            skipped_before = vision.skipped_lines
             pending_before = {item["key"] for item in queue.pending()}
             started = time.monotonic()
             retried_after_provider_failure = False
@@ -89,7 +91,8 @@ def analyze(paths: list[Path], review_root: Path) -> int:
                                 "input_tokens": sum(c.input_tokens or 0 for c in calls),
                                 "output_tokens": sum(c.output_tokens or 0 for c in calls),
                                 "errors": sorted(set(vision.errors[errors_before:]))},
-                "review": {"pending_total": len(pending),
+                "ocr_lines_skipped": vision.skipped_lines - skipped_before,
+                "review": {"stale_cleared": stale, "pending_total": len(pending),
                            "new_pending": len([i for i in pending if i["key"] not in pending_before and i["lesson_id"] == lid])},
             }
             if lesson is not None:

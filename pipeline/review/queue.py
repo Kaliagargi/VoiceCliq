@@ -91,6 +91,18 @@ class FileReviewQueue:
             image.write_bytes(encode_rgb_png(crop.width, crop.height, crop.stride, crop.pixels))
         return False
 
+    def clear_undecided(self, lesson_id: str | None = None) -> int:
+        """Remove stale undecided items (e.g. before re-analysis); recorded decisions are kept."""
+        removed = 0
+        for path in self.pending_dir.glob("*.json"):
+            item = json.loads(path.read_text(encoding="utf-8"))
+            if item["key"] in self._decisions or (lesson_id is not None and item.get("lesson_id") != lesson_id):
+                continue
+            path.unlink()
+            (self.pending_dir / f"{item['key']}.png").unlink(missing_ok=True)  # images are named by key
+            removed += 1
+        return removed
+
     # Used by the CLI -------------------------------------------------------------------------
 
     def pending(self) -> list[dict]:
