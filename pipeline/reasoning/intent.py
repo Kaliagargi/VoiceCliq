@@ -306,6 +306,6 @@ class RuleIntentProvider:
                 normalize_math_number(text.strip(" ?.!,"))
                 operation = "FOLLOW_UP"
             except PlanValidationError:
-                if mentions and memory is not None:
+                if mentions and (memory is not None or normalized.strip(" ?.!,") == mentions[0].casefold()):
                     operation = "FOLLOW_UP"
         return ({"operation": operation, "mentions": list(mentions[:3]), "spans": list(mentions[:3]), **payload},)
