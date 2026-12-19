@@ -35,20 +35,38 @@ def attach(record: dict, visuals: dict[str, dict], source_field: str, source_id:
 
 
 def timeline(key, provider, stage):
+    """Assemble ordered prepared observations after validating provider fields."""
     stage("observe_video")
     observations = provider.observe(key)
+    if not isinstance(observations, list):
+        raise OutputValidationError("Provider observations must be a list.")
+    seen = set()
+    for obs in observations:
+        if not isinstance(obs, dict) or not isinstance(obs.get("id"), str) or not obs["id"].strip():
+            raise OutputValidationError("Provider observation requires an ID.")
+        if obs["id"] in seen:
+            raise OutputValidationError("Duplicate observation ID.")
+        seen.add(obs["id"])
+        if type(obs.get("ms")) is not int or obs["ms"] < 0:
+            raise OutputValidationError("Invalid timestamp.")
+        basis = obs.get("timing_basis", "publisher_chapter")
+        if not isinstance(basis, str) or not basis.strip():
+            raise OutputValidationError("Invalid timing provenance.")
     stage("decide_and_describe")
     moments, skipped, visuals = [], [], {}
     for obs in sorted(observations, key=lambda o:o["ms"]):
-        result = provider.describe(obs)
-        if result["decision"] == "skip":
+        response = provider.describe(deepcopy(obs))
+        if not isinstance(response, dict):
+            raise OutputValidationError("Provider narration decision must be an object.")
+        result = deepcopy(response)
+        if result.get("decision") == "skip":
+            if not isinstance(result.get("reason"), str) or not result["reason"].strip():
+                raise OutputValidationError("Skipped observations require an explanation.")
             skipped.append({"id":obs["id"],"reason":result["reason"]})
             continue
-        if result["decision"] != "on_demand" or not result["description"].strip():
-            raise ValueError("Unsupported narration decision.")
+        if result.get("decision") != "on_demand" or not isinstance(result.get("description"), str) or not result["description"].strip():
+            raise OutputValidationError("Unsupported narration decision.")
         ms = obs["ms"]
-        if type(ms) is not int or ms < 0:
-            raise ValueError("Invalid timestamp.")
         attach(result, visuals, "source_observation_id", obs["id"])
         moments.append({**result,"id":obs["id"],"observed_ms":ms,
                         "observation_id":obs["id"],"category":"graph" if "visual_id" in result else "text",
