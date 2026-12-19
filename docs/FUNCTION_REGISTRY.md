@@ -498,3 +498,15 @@ See the [Phase 3 function catalogue](implementation/phase_03_neurosymbolic_reaso
 | `GeminiIntentProvider.from_config` | `pipeline.adapters.gemini_intent` | 3R | LIVE_VERIFIED | PipelineConfig → adapter or ConfigurationError | PipelineConfig.intent_model | test_gemini_intent, live run | 3ae81ba | none |
 | `anchor_candidates` (deixis set) | `pipeline.graph.search` | 3R | LIVE_VERIFIED | "it", "this line/function/graph" → focused node | GraphSnapshot | test_gemini_intent regression, live case 6 | 2ebf291 | none |
 | `list_gemini_models` script | `scripts/list_gemini_models.py` | 3R | LIVE_VERIFIED | key → model IDs supporting generateContent | google-genai | owner run 2026-12-19 | df43717 | metadata only |
+
+## Phase 4R — live voice
+
+| Function | Module | Phase | Status | Input → output | Dependencies | Tests | Commit | Inference |
+|---|---|---|---|---|---|---|---|---|
+| `WhisperStreamingASR.transcribe_stream` | `pipeline.adapters.whisper_asr` | 4R | LIVE_VERIFIED (final segments); partials LIVE_INTEGRATED | async PCM frames → segment dicts | faster-whisper 1.2.1, av 16.1.0, DRISHTIAI_SPEECH_MODEL | test_whisper_asr (mock), tests_live.test_live_voice 14/14 | 11a3338 | Whisper small, local CPU int8 |
+| `WhisperStreamingASR.from_config` | `pipeline.adapters.whisper_asr` | 4R | LIVE_VERIFIED | PipelineConfig → adapter or ConfigurationError | PipelineConfig.speech_model | unit, live | 11a3338 | model load |
+| `build_prompt` | `pipeline.adapters.whisper_asr` | 4R | LIVE_VERIFIED | glossary → bounded Whisper prompt | — | unit, live | 11a3338 | input to Whisper |
+| `word_error_rate` / `normalise_words` / `number_words` | `pipeline.evaluation.metrics` | 4R | IMPLEMENTED_LOCAL | reference, hypothesis → WER | — | test_whisper_asr | ef07a26 | none |
+| `normalize_math_number` (mixed decimals) | `pipeline.reasoning.intent` | 4R | LIVE_VERIFIED | "point 5", "2 point 75" → Decimal | — | test_math_speech_forms, live clip 08 | 20c58de | none |
+| `extract_x` ("equal to", commas, digit-led, thousands) | `pipeline.reasoning.intent` | 4R | LIVE_VERIFIED | transcript → MathParameter | — | test_math_speech_forms, live clips 02, 03 | 20c58de, d239fdc | none |
+| `GeminiIntentProvider.parse_intent` (verbatim re-quote) | `pipeline.adapters.gemini_intent` | 4R | LIVE_INTEGRATED (not triggered in run 3) | text → candidates, ≤1 corrective request | Gemini | test_gemini_intent | 9a752e5 | gemini-3.8-flash |
