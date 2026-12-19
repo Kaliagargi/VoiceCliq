@@ -64,3 +64,15 @@ class MemoryTests(unittest.TestCase):
         expired = self.store.begin_turn(self.ctx, self.focus, "expired", "f")
         self.assertIsNone(expired.previous)
         self.assertIsNone(expired.memory)
+
+    def test_voice_cancellation_before_reasoning_starts_and_before_delivery(self):
+        first = self.store.begin_turn(self.ctx, self.focus, "first", "compare")
+        self.store.commit_turn(first, self.answer("first"), self.bound)
+        self.assertTrue(self.store.cancel_turn(self.ctx, "not-yet", focus=self.focus))
+        self.assertEqual(self.store.begin_turn(self.ctx, self.focus, "not-yet", "transcript").cached.status, "cancelled")
+        second = self.store.begin_turn(self.ctx, self.focus, "second", "at one")
+        self.store.commit_turn(second, self.answer("second"), replace(self.bound, x=D(1)))
+        self.assertTrue(self.store.cancel_turn(self.ctx, "second", focus=self.focus))
+        self.assertEqual(self.store.begin_turn(self.ctx, self.focus, "second", "at one").cached.status, "cancelled")
+        third = self.store.begin_turn(self.ctx, self.focus, "third", "follow up")
+        self.assertEqual(third.previous.x, D(3))

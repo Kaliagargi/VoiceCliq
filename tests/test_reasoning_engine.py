@@ -140,6 +140,9 @@ class ReasoningEngineTests(unittest.TestCase):
         self.ask("Describe", "t1")
         with self.assertRaises(InputValidationError):
             self.ask("Compare f and g", "t1")
+        self.assertIn("solid curve", self.engine.prepare_focus(self.focus, self.ctx))
+        with self.assertRaises(GraphIntegrityError):
+            self.engine.prepare_focus(replace(self.focus, item_id="p1_curve_1", location=PdfLocation(1, "p1_curve_1")), self.ctx)
 
     def test_provider_timeout_and_cancel_preserve_successful_memory(self):
         adapter = RuleIntentProvider()
