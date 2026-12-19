@@ -122,7 +122,8 @@ def anchor_candidates(snapshot: GraphSnapshot, focus: Focus, mention: str) -> An
         parent = nodes[node_id].parent_id
         if parent is not None:
             local_parents.add(parent)
-    deictic = normalized in {"this", "this one", "this curve", "selected", "selected curve", "current", "here"}
+    deictic = normalized in {"this", "this one", "this curve", "this line", "this function", "this graph", "it",
+                             "selected", "selected curve", "current", "here"}
     candidates = []
     for node in snapshot.nodes:
         if node.id not in available:

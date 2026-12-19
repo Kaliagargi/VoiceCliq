@@ -112,6 +112,19 @@ class GeminiIntentEngineWiringTests(unittest.TestCase):
         # A model-invented x value that the learner never said must not produce an answer.
         self.assertNotEqual(engine.ask_detailed(focus, "What is this one here?", CTX.session_id, "t3", CTX).status, "answered")
 
+    def test_it_refers_to_the_focused_curve(self):
+        """Regression from live run 1: the model returned 'it' for the focused operand, which did not resolve."""
+        store = SQLiteGraphStore()
+        self.addCleanup(store.close)
+        ref = build_prepared_worksheet(store, CTX, "lesson")
+        focus = Focus("lesson", ref.scope.revision, "p1_curve_5", PdfLocation(1, "p1_curve_5"), 0, "curve_5", 3)
+        compare = {"candidates": [{"operation": "COMPARE_AT", "mentions": ["it", "the other one"],
+                                   "missing_slots": [], "spans": ["it", "the other one"]}]}
+        engine = ReasoningEngine(store, provider(compare), PipelineConfig())
+        answer = engine.ask_detailed(focus, "Compare it with the other one", CTX.session_id, "t1", CTX)
+        self.assertEqual(answer.status, "answered")
+        self.assertIn("4 units higher", answer.answer)
+
 
 if __name__ == "__main__":
     unittest.main()
