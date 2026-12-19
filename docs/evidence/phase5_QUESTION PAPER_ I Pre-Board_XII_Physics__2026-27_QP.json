@@ -4,7 +4,7 @@
   "model": "gemini-3.8-flash",
   "review_version": "human-file:f27f809e2eb6fb91",
   "error": null,
-  "elapsed_ms": 25552,
+  "elapsed_ms": 53949,
   "provider_version": "gemini-vision-3740ffd2fa:gemini-3.8-flash",
   "rebuilt_after_cached_provider_failure": false,
   "model_calls": {
@@ -23,7 +23,7 @@
     "pending_total": 40,
     "new_pending": 0
   },
-  "revision": "f8f86cc0154342148a4a7f890848af8a",
+  "revision": "6b73f2f6e89243adb5a33a274534abb1",
   "coverage": 1.0,
   "warnings": [],
   "pages": [
@@ -95,7 +95,7 @@
         },
         {
           "id": "p1_b10",
-          "kind": "table",
+          "kind": "figure",
           "text": null,
           "description": "Axes: horizontal axis; vertical axis. A coordinate grid plotting two quadratic curves: an upward-opening parabola labeled p(x) drawn with a solid line, and a downward-opening parabola labeled q(x) drawn with a dashed line. The curves intersect at two points, and no axis numerical labels or units are printed within the plot.",
           "visual": "verified"
@@ -211,6 +211,20 @@
           "text": "Secondary school worksheet Page 1 of 2",
           "description": "Secondary school worksheet Page 1 of 2",
           "visual": null
+        },
+        {
+          "id": "p1_b10_curve_1",
+          "kind": "figure",
+          "text": null,
+          "description": "Series p(x): solid curve in shared figure.",
+          "visual": "verified"
+        },
+        {
+          "id": "p1_b10_curve_2",
+          "kind": "figure",
+          "text": null,
+          "description": "Series q(x): dashed curve in shared figure.",
+          "visual": "verified"
         }
       ]
     },

@@ -4,7 +4,7 @@
   "model": "gemini-3.8-flash",
   "review_version": "human-file:f27f809e2eb6fb91",
   "error": null,
-  "elapsed_ms": 43156,
+  "elapsed_ms": 63116,
   "provider_version": "gemini-vision-3740ffd2fa:gemini-3.8-flash",
   "rebuilt_after_cached_provider_failure": false,
   "model_calls": {
@@ -23,7 +23,7 @@
     "pending_total": 40,
     "new_pending": 0
   },
-  "revision": "d9a34406741240bd9b8d3522703e0fd4",
+  "revision": "0e1e1f0551ea4fc0b7c689541f0e094b",
   "coverage": 1.0,
   "warnings": [],
   "pages": [
@@ -282,9 +282,9 @@
         },
         {
           "id": "p2_b2",
-          "kind": "table",
+          "kind": "figure",
           "text": null,
-          "description": "Table columns: Temperature (°C) (°C); Bright (bubbles/min) (bubbles/min); Dim (bubbles/min) (bubbles/min). An anatomical diagram illustrating (a) an open stomatal pore and (b) a closed stomatal pore with labelled guard cells, stomatal pore, and chloroplasts, followed by Table 1 showing waterweed bubble production rates under bright and dim light across different temperatures.",
+          "description": "An anatomical diagram illustrating (a) an open stomatal pore and (b) a closed stomatal pore with labelled guard cells, stomatal pore, and chloroplasts, followed by Table 1 showing waterweed bubble production rates under bright and dim light across different temperatures.",
           "visual": "verified"
         },
         {
@@ -333,7 +333,7 @@
           "id": "p2_b9",
           "kind": "table",
           "text": null,
-          "description": "Table columns: Temperature (°C) (°C); Bright (bubbles/min) (bubbles/min); Dim (bubbles/min) (bubbles/min). A table with three columns presenting oxygen-bubble counts from waterweed at various temperatures under bright and dim light conditions. Temperatures range from 10 to 35 °C.",
+          "description": "Table columns: Temperature (°C); Bright (bubbles/min); Dim (bubbles/min). A table with three columns presenting oxygen-bubble counts from waterweed at various temperatures under bright and dim light conditions. Temperatures range from 10 to 35 °C.",
           "visual": "verified"
         },
         {
