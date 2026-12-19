@@ -1,19 +1,35 @@
 """Source-specific pipelines converge on one versioned lesson."""
+from copy import deepcopy
 from .sources import extract_pdf
 from .config import PREPARED_ANALYSIS_VERSION, PREPARED_SCHEMA_VERSION
+from .errors import OutputValidationError
 from .validation import validate_prepared_lesson
 
 
-def attach(record, visuals, source_field, source_id):
+def attach(record: dict, visuals: dict[str, dict], source_field: str, source_id: str) -> None:
+    """Attach a prepared visual, rejecting contradictory duplicate visual identities."""
     visual = record.pop("visual", None)
     if visual is None:
         return
+    if not isinstance(visual, dict):
+        raise OutputValidationError("Provider visual must be an object.")
     if visual.get("review_status") != "verified":
         record["review_status"] = "unclear"
+        record.pop("visual_id", None)
         return
-    v = {k:value for k,value in visual.items() if not k.startswith("source_")}
-    v[source_field] = source_id
+    if not isinstance(visual.get("id"), str) or not visual["id"].strip():
+        raise OutputValidationError("Provider visual requires a stable ID.")
+    if any(not isinstance(name, str) for name in visual):
+        raise OutputValidationError("Visual properties must have string keys.")
+    v = deepcopy({k: value for k, value in visual.items() if not k.startswith("source_")})
     key = v["id"]
+    if "visual_id" in record and record["visual_id"] != key:
+        raise OutputValidationError("Provider supplied conflicting visual IDs.")
+    if key in visuals:
+        existing = {name: value for name, value in visuals[key].items() if not name.startswith("source_")}
+        if existing != v:
+            raise OutputValidationError("Conflicting claims for the same prepared visual ID.")
+    v[source_field] = source_id
     record["visual_id"] = key
     visuals.setdefault(key, v)
 
