@@ -43,6 +43,17 @@ class GraphPublicationTests(unittest.TestCase):
         with self.assertRaises(AccessDeniedError):
             self.store.snapshot(context("other"), ref)
 
+    def test_publication_retry_does_not_reactivate_old_revision(self):
+        build = self.store.begin_revision(self.ctx, "lesson", self.spec)
+        populate(self.store, self.ctx, build)
+        report = self.store.validate_graph(self.ctx, build)
+        first = self.store.publish_revision(self.ctx, build, report)
+        second = self.publish(revision_spec(rule_version="2"))
+        self.assertEqual(self.store.publish_revision(self.ctx, build, report), first)
+        self.assertEqual(self.store.active_ref(self.ctx, "lesson"), second)
+        with self.assertRaises(GraphConflictError):
+            self.store.publish_revision(self.ctx, build, replace(report, generation=0))
+
     def test_stale_report_and_forged_valid_report_cannot_publish(self):
         build = self.store.begin_revision(self.ctx, "lesson", self.spec)
         node = populate(self.store, self.ctx, build)

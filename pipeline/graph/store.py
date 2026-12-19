@@ -518,7 +518,7 @@ class SQLiteGraphStore:
                 positions.append(item.location.page if isinstance(item.location, PdfLocation) else item.location.time_ms)
             if positions != sorted(positions):
                 raise GraphIntegrityError("Manifest items must follow physical page or video order.")
-            all_pages = spec.source_type != "pdf" or set(positions) == set(range(1, spec.page_count + 1))
+            all_pages = spec.source_type != "pdf" or len(set(positions)) == spec.page_count
             if (not manifest.items or not all_pages or manifest.coverage < 1) and not manifest.warnings:
                 raise GraphIntegrityError("Incomplete navigation coverage must include a warning.")
             if (not manifest.items or not all_pages) and manifest.coverage == 1:
@@ -618,10 +618,13 @@ class SQLiteGraphStore:
         self._authorize(context, build.scope)
         scope = build.scope
         with self._transaction(write=True) as db:
-            if build.reused:
-                row = self._revision_row(db, scope)
+            row = self._revision_row(db, scope)
+            if build.reused or row["status"] == "complete":
                 if row["status"] != "complete" or row["build_token"] != build.token:
                     raise GraphConflictError("Reused revision is no longer available.")
+                if not build.reused and (not isinstance(report, ValidationReport) or report.scope != scope
+                                         or report.generation != row["generation"] or not report.valid):
+                    raise GraphConflictError("Completed publication retry requires its original validation report.")
                 return GraphRef(scope)
             row = self._require_build(db, context, build)
             if not isinstance(report, ValidationReport) or report.scope != scope or report.generation != row["generation"]:
