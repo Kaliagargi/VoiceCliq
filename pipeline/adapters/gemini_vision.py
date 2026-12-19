@@ -35,6 +35,8 @@ Return every line of text exactly as printed, top to bottom, left to right, with
 Rules:
 - Copy characters exactly. Keep minus signs, decimal points, brackets and variable names.
 - Write superscript exponents with ^ (x^2), subscripts with _ (x_1). Use the Unicode minus only if printed.
+- Plain text only: never use LaTeX commands such as \\frac or \\rightarrow. Write symbols as Unicode
+  (→, °, λ, ±) and fractions inline, e.g. 0.0591/n.
 - Never correct, complete or guess text from subject knowledge. If part of a line is unreadable,
   write [?] for that part.
 - box_2d is [ymin, xmin, ymax, xmax] on a 0-1000 grid relative to this crop.

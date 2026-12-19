@@ -41,6 +41,27 @@ def candidate_key(candidate: object, crop: CropRef) -> str:
     return digest.hexdigest()[:24]
 
 
+def highlight(crop: CropRef, box: tuple[float, float, float, float], thickness: int = 3) -> bytes:
+    """Copy of the crop with a red rectangle around a box given in 0-1 crop coordinates."""
+    data = bytearray(crop.pixels)
+    x0, y0 = int(box[0] * (crop.width - 1)), int(box[1] * (crop.height - 1))
+    x1, y1 = int(box[2] * (crop.width - 1)), int(box[3] * (crop.height - 1))
+
+    def paint(x: int, y: int) -> None:
+        if 0 <= x < crop.width and 0 <= y < crop.height:
+            i = y * crop.stride + x * 3
+            data[i:i + 3] = b"\xe0\x10\x10"
+
+    for t in range(thickness):
+        for x in range(x0 - t, x1 + t + 1):
+            paint(x, y0 - t)
+            paint(x, y1 + t)
+        for y in range(y0 - t, y1 + t + 1):
+            paint(x0 - t, y)
+            paint(x1 + t, y)
+    return bytes(data)
+
+
 def summarise(candidate: object) -> dict:
     """Readable summary for the reviewer."""
     if isinstance(candidate, Span):
@@ -88,7 +109,10 @@ class FileReviewQueue:
         (self.pending_dir / f"{key}.json").write_text(json.dumps(item, indent=2, ensure_ascii=False), encoding="utf-8")
         image = self.pending_dir / f"{key}.png"
         if not image.exists():
-            image.write_bytes(encode_rgb_png(crop.width, crop.height, crop.stride, crop.pixels))
+            pixels = crop.pixels
+            if isinstance(candidate, Span) and all(0 <= v <= 1 for v in candidate.box):
+                pixels = highlight(crop, candidate.box)  # show exactly which line is being reviewed
+            image.write_bytes(encode_rgb_png(crop.width, crop.height, crop.stride, pixels))
         return False
 
     def clear_undecided(self, lesson_id: str | None = None) -> int:

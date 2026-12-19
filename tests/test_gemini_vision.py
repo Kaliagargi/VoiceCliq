@@ -284,5 +284,29 @@ class VisionCacheTests(unittest.TestCase):
         self.assertEqual(list(Path(tmp.name).glob("*.json")), [])
 
 
+class ReviewabilityTests(unittest.TestCase):
+    """Live finding: reviewers could not tell which OCR fragment ("25") was meant, so all were rejected."""
+
+    def test_ocr_review_image_highlights_the_line(self):
+        from pipeline.review.queue import highlight
+        crop = CropRef(1, (0, 0, 1, 1), 20, 10, 60, bytes([255]) * 600)
+        marked = highlight(crop, (0.25, 0.2, 0.75, 0.8), thickness=1)
+        y0, x0 = int(0.2 * 9), int(0.25 * 19)
+        self.assertEqual(marked[y0 * 60 + x0 * 3:y0 * 60 + x0 * 3 + 3], b"\xe0\x10\x10")
+        self.assertEqual(marked[0:3], b"\xff\xff\xff")
+        self.assertEqual(len(marked), len(crop.pixels))
+
+    def test_native_pages_send_figures_to_vision_only(self):
+        store = SQLiteGraphStore()
+        self.addCleanup(store.close)
+        ocr = Mock()
+        ocr.extract.return_value = ()
+        model = vision(lambda *a: {"description": "Two parabolas.", "labels": [], "axes": [], "series": [],
+                                   "series_units": [], "arrows": [], "cells": []})
+        LivePdfAnalysis(store, ocr=ocr, vision=model, provider_version="v").analyze_pdf(SAMPLE.read_bytes(), REQUEST, lambda s: None)
+        self.assertEqual(ocr.extract.call_count, 0)  # the worksheet has a text layer; its figure goes to vision
+        self.assertEqual(sum(c.kind == "figure" for c in model.calls), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

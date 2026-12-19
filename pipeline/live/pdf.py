@@ -592,6 +592,11 @@ class LivePdfAnalysis:
         for region in initial:
             if route_ocr(region,native) == "native":
                 continue
+            # On a page with a native text layer, figures and tables are read structurally by the vision port;
+            # OCR fragments of their labels and cells would duplicate that reading and cannot be reviewed in
+            # isolation. Image-only pages and unclassified regions still go to OCR.
+            if self.vision is not None and meta.native_chars > 0 and region.kind in ("figure", "table"):
+                continue
             if self.ocr is None:
                 warnings.append(f"Page {number}: region needs OCR.")
                 continue
