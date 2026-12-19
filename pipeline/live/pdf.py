@@ -25,7 +25,7 @@ from ..validation import validate_live_lesson
 
 Box = tuple[float, float, float, float]
 FULL_PAGE: Box = (0., 0., 1., 1.)
-VERSION = "pdf-layout-5"
+VERSION = "pdf-layout-6"
 MAX_OBJECTS = 10_000
 MAX_RENDER_PIXELS = 4_000_000
 MAX_REGION_CANDIDATES = 128
@@ -293,7 +293,8 @@ def detect_regions(spans: tuple[Span, ...], meta: PageMeta) -> tuple[Region, ...
         text = span.text.strip()
         if re.match(r"(?i)^(?:fig(?:ure)?\.?|table)\s+\d+", text):
             kind = "caption"
-        elif "=" in text and re.search(r"\b[xyfg]\b|\^|²", text):
+        elif "=" in text and re.search(r"\b[xyfg]\b|\^|²", text) and len(re.findall(r"[A-Za-z]{3,}", text)) <= 2:
+            # A line with ordinary words ("horizontal except when x = 1.") is prose that mentions a value.
             kind = "equation"
         elif re.match(r"(?i)^(?:note:|\*\s)", text):
             kind = "footnote"
@@ -302,13 +303,51 @@ def detect_regions(spans: tuple[Span, ...], meta: PageMeta) -> tuple[Region, ...
         else:
             kind = "text"
         regions.append(Region(kind, span.box, (span,)))
-    for box in meta.image_boxes:
-        if _area(box) >= .002:
-            regions.append(Region("figure", box))
-    regions.extend(_vector_regions(meta.vector_boxes))
+    visuals = [Region("figure", box) for box in meta.image_boxes if _area(box) >= .002]
+    visuals.extend(_vector_regions(meta.vector_boxes))
+    regions = _group_paragraphs(regions, tuple(v.box for v in visuals))
+    regions.extend(visuals)
     if not regions:
         regions.append(Region("unknown", FULL_PAGE))
     return tuple(regions)
+
+
+def _group_paragraphs(regions: list[Region], visual_boxes: tuple[Box, ...]) -> list[Region]:
+    """Join consecutive prose lines of one paragraph into a single region.
+
+    Lines join when they are both plain text, outside any figure, in the same column, of similar font size and
+    separated by normal line spacing. Headings, captions, equations, footnotes, figure labels and larger
+    paragraph gaps keep their own regions.
+    """
+    def in_visual(region: Region) -> bool:
+        return any(_overlap(region.box, box) >= .5 * _area(region.box) for box in visual_boxes)
+
+    def continues(previous: Region, line: Region) -> bool:
+        last = previous.spans[-1]
+        height = last.box[3] - last.box[1]
+        gap = line.box[1] - last.box[3]
+        sizes = (last.font_size, line.spans[0].font_size)
+        same_size = None in sizes or abs(sizes[0] - sizes[1]) <= .15 * max(sizes)
+        same_column = abs(line.box[0] - previous.box[0]) <= .03 and min(line.box[2], previous.box[2]) > max(line.box[0], previous.box[0])
+        return same_size and same_column and -.25 * height <= gap <= .8 * height
+
+    result, paragraph = [], None
+    for region in sorted(regions, key=lambda r: (r.box[1], r.box[0])):
+        if region.kind == "text" and len(region.spans) == 1 and not in_visual(region):
+            if paragraph is not None and continues(paragraph, region):
+                paragraph = Region("text", _union((paragraph.box, region.box)), paragraph.spans + region.spans)
+                continue
+            if paragraph is not None:
+                result.append(paragraph)
+            paragraph = region
+            continue
+        if paragraph is not None:
+            result.append(paragraph)
+            paragraph = None
+        result.append(region)
+    if paragraph is not None:
+        result.append(paragraph)
+    return result
 
 
 def route_ocr(region: Region, spans: tuple[Span, ...]) -> str:
@@ -803,7 +842,8 @@ def assemble_document(pages: tuple[tuple[_Block, ...], ...], warnings: tuple[str
             page_ids.append(tuple(accepted_ids))
             relation(page_node,"CONTAINS",tuple(accepted_ids),target=graph_node,reviewed=True)
             if text and accepted_ids:
-                exception=re.search(r"(?i)\bexcept when\s+(.+)$",text)
+                # Paragraphs span several lines: search the flattened text and stop at the end of the sentence.
+                exception=re.search(r"(?i)\bexcept when\s+(.+?)(?:[.;](?:\s|$)|$)"," ".join(text.split()))
                 if exception:
                     condition=node("condition",block.id+"_exception",exception.group(1),graph_node,block.id,
                                    attrs={"raw_condition":exception.group(1)})
