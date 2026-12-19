@@ -12,7 +12,7 @@ from .errors import InsufficientEvidenceError, PlanValidationError
 from .grounding import (QuadraticOperand, Statement, explain_claims, follow_relation, quadratic_operand, read_source,
                         support_ids, table_lookup)
 from .resolution import BoundIntent
-from .rules import Comparison, Extremum, Quantity, compare_values, decimal_text, evaluate_extremum, evaluate_quadratic, parse_decimal
+from .rules import Comparison, Extremum, Quantity, canonical_unit, compare_values, decimal_text, evaluate_extremum, evaluate_quadratic, parse_decimal
 
 Action = Literal["EVALUATE_QUADRATIC", "COMPARE_VALUES", "EXTREMUM", "TABLE_LOOKUP", "FOLLOW_RELATION", "READ_SOURCE", "EXPLAIN_CLAIMS"]
 ACTIONS = ("EVALUATE_QUADRATIC", "COMPARE_VALUES", "EXTREMUM", "TABLE_LOOKUP", "FOLLOW_RELATION", "READ_SOURCE", "EXPLAIN_CLAIMS")
@@ -140,7 +140,8 @@ def validate_plan(plan: Plan, support: EvidenceBundle, max_steps: int = 12) -> C
         if len(units) != 1:
             raise InsufficientEvidenceError("Comparison operands have incompatible units.")
         actual = next(iter(units))
-        if _requested_unit(bound.unit, actual) not in (None, actual):
+        requested = _requested_unit(bound.unit, actual)
+        if requested is not None and canonical_unit(requested) != canonical_unit(actual):
             raise InsufficientEvidenceError("Requested mathematical unit conversion is unsupported.")
         for operand in operands:
             coefficients = operand.coefficients

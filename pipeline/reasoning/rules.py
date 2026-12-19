@@ -153,11 +153,37 @@ def evaluate_quadratic(coefficients: Quadratic, x: Decimal) -> Quantity:
     return Quantity(value, coefficients.unit, trace, outside)
 
 
+_UNIT_NAMES = {
+    "m": ("m", "metre", "metres", "meter", "meters"), "cm": ("cm", "centimetre", "centimetres", "centimeter", "centimeters"),
+    "mm": ("mm", "millimetre", "millimetres", "millimeter", "millimeters"), "km": ("km", "kilometre", "kilometres", "kilometer", "kilometers"),
+    "s": ("s", "sec", "secs", "second", "seconds"), "min": ("min", "mins", "minute", "minutes"), "h": ("h", "hr", "hrs", "hour", "hours"),
+    "g": ("g", "gram", "grams", "gramme", "grammes"), "kg": ("kg", "kilogram", "kilograms", "kilogramme", "kilogrammes"),
+    "°C": ("°c", "degc", "deg c", "degree c", "degrees c", "celsius", "degree celsius", "degrees celsius", "degrees centigrade"),
+    "°F": ("°f", "degf", "deg f", "fahrenheit", "degree fahrenheit", "degrees fahrenheit"),
+    "L": ("l", "litre", "litres", "liter", "liters"), "mL": ("ml", "millilitre", "millilitres", "milliliter", "milliliters"),
+    "N": ("n", "newton", "newtons"), "J": ("j", "joule", "joules"), "W": ("w", "watt", "watts"), "Pa": ("pa", "pascal", "pascals"),
+    "unitless": ("unitless", "unit", "units", "no unit", "no units"),
+}
+_UNIT_LOOKUP = {name: canonical for canonical, names in _UNIT_NAMES.items() for name in names}
+
+
+def canonical_unit(unit: str | None) -> str | None:
+    """Normalise spoken or printed unit names for comparison only (never converts between units):
+    "metres" -> "m", "degrees Celsius" -> "°C", "bubbles per minute" -> "bubbles/min"."""
+    if unit is None:
+        return None
+    text = " ".join(unit.replace("º", "°").strip().casefold().split())
+    if " per " in text or "/" in text:
+        parts = [part.strip() for part in re.split(r"\s+per\s+|/", text)]
+        return "/".join(_UNIT_LOOKUP.get(part, part) for part in parts)
+    return _UNIT_LOOKUP.get(text, text)
+
+
 def compare_values(lhs: Quantity, rhs: Quantity, unit: str | None = None) -> Comparison:
     """Subtract the right operand from the left after checking exact unit compatibility."""
     if not isinstance(lhs, Quantity) or not isinstance(rhs, Quantity):
         raise PlanValidationError("Comparison requires two checked quantities.")
-    if lhs.unit != rhs.unit or (unit is not None and unit != lhs.unit):
+    if lhs.unit != rhs.unit or (unit is not None and canonical_unit(unit) != canonical_unit(lhs.unit)):
         raise InsufficientEvidenceError("Comparison requires compatible units; conversion is unsupported.")
     with localcontext() as ctx:
         ctx.prec = 64

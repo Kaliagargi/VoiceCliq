@@ -10,7 +10,7 @@ from ..graph.schema import Edge, GraphSnapshot, Node
 from ..graph.search import EvidenceBundle, RetrievalConstraints, anchor_candidates, evidence_available, traverse, validate_focus
 from .errors import InsufficientEvidenceError, PlanValidationError
 from .resolution import BoundIntent
-from .rules import Quadratic, decimal_text, parse_decimal, parse_vertex_expression
+from .rules import Quadratic, canonical_unit, decimal_text, parse_decimal, parse_vertex_expression
 
 
 @dataclass(frozen=True, slots=True)
@@ -315,11 +315,19 @@ def explain_claims(bundle: EvidenceBundle, bound: BoundIntent) -> Statement:
         subject = nodes[edge.subject_id].name
         target = nodes[edge.object_id].name if edge.object_id is not None else str(edge.literal)
         predicate = edge.predicate.lower().replace("_", " ")
-        if edge.polarity and edge.predicate in phrases:
+        if edge.polarity and edge.predicate == "EXCEPT_WHEN":
+            # Quote the reviewed source sentence that carries the condition instead of paraphrasing the relation.
+            evidence = {item.id: item for item in bundle.graph.evidence}
+            source = " ".join(" ".join((evidence[link.evidence_id].raw_text or "").split())
+                              for link in edge.evidence if link.evidence_id in evidence)
+            sentence = next((part.strip() for part in re.split(r"(?<=[.!?])\s+", source) if "except when" in part.casefold()), None)
+            statement = f'The source says: "{sentence}"' if sentence else f"{subject}, except when {target}"
+        elif edge.polarity and edge.predicate in phrases:
             statement = f"{subject} {phrases[edge.predicate]} {target}"
         else:
             statement = f"The {predicate} relationship from {subject} to {target} is {'affirmed' if edge.polarity else 'negated'}"
-        sentences.append(f"{statement}{_qualifications(bundle, edge)}.")
+        qualified = f"{statement}{_qualifications(bundle, edge)}"
+        sentences.append(qualified if qualified.endswith(('."', '!"', '?"')) else qualified + ".")
     return Statement(" ".join(sentences), tuple(edge.id for edge in claims), support_ids(bundle, claims))
 
 
@@ -382,7 +390,7 @@ def table_lookup(bundle: EvidenceBundle, entities: tuple[str, ...], requested_un
         if len(units) != 1:
             raise InsufficientEvidenceError("The numeric table value has missing or conflicting units.")
         unit = next(iter(units))
-        if requested_unit is not None and requested_unit != unit:
+        if requested_unit is not None and canonical_unit(requested_unit) != canonical_unit(unit):
             raise InsufficientEvidenceError("Requested table unit conversion is unsupported.")
         text = decimal_text(parse_decimal(literal)) + ("" if unit == "unitless" else f" {unit}")
     elif isinstance(literal, str):

@@ -155,7 +155,10 @@ def resolve_mention(snapshot: GraphSnapshot, focus: Focus, mention: str, kinds: 
     # which carries the style and the defining link. Unrelated ties stay ambiguous.
     defined = {edge.object_id for edge in snapshot.edges if edge.predicate == "DEFINED_BY" and edge.status == "accepted"
                and edge.subject_id in tied}
-    collapsed = tuple(node_id for node_id in tied if node_id not in defined)
+    # Likewise a condition ("except when x = 1") qualifies its parent block and is never a separate referent.
+    nodes_by_id = {node.id: node for node in snapshot.nodes}
+    qualifiers = {node_id for node_id in tied if nodes_by_id[node_id].kind == "condition" and nodes_by_id[node_id].parent_id in tied}
+    collapsed = tuple(node_id for node_id in tied if node_id not in defined and node_id not in qualifiers)
     return (collapsed if collapsed else tied), ()
 
 
@@ -304,8 +307,17 @@ def resolve_entities(intent: IntentCandidate, focus: Focus, snapshot: GraphSnaps
             linked = {nodes[node_id].kind for edge in snapshot.edges if edge.predicate == intent.predicate
                       and edge.status == "accepted" for node_id in (edge.subject_id, edge.object_id) if node_id in nodes}
             kinds = linked or kinds
+        mention = mentions[0] if mentions else "this"
+        if operation == "EXPLAIN" and mentions and not resolve_mention(snapshot, focus, mention, kinds)[0]:
+            # "Why is the tangent to q not horizontal?" quotes a phrase of the selected text, not a named item.
+            # Node names are truncated, so also read the selected block's accepted source text.
+            focus_text = " ".join([normalize_label(node.name) for node in snapshot.nodes if node.item_id == focus.item_id]
+                                  + [normalize_label(" ".join((item.raw_text or "").split())) for item in snapshot.evidence
+                                     if item.review_state == "accepted" and getattr(item.location, "block_id", None) == focus.item_id])
+            if normalize_label(mention).removeprefix("the ") in focus_text:
+                mention = "this"
         if operation == "FOLLOW_EDGE" or mentions:
-            bind(mentions[0] if mentions else "this", "entity", kinds)
+            bind(mention, "entity", kinds)
     elif operation in ("FOLLOW_UP", "UNKNOWN"):
         issues.append(ResolutionIssue("intent"))
 
