@@ -2,40 +2,30 @@
   "pdf": "Photosynthesis_Worksheet.pdf",
   "lesson_id": "pdf_photosynthesis_worksheet",
   "model": "gemini-3.8-flash",
-  "review_version": "human-file:5569ab9918d7c6bf",
+  "review_version": "human-file:f27f809e2eb6fb91",
   "error": null,
-  "elapsed_ms": 96102,
-  "provider_version": "gemini-vision-29785105f4:gemini-3.8-flash",
+  "elapsed_ms": 43156,
+  "provider_version": "gemini-vision-3740ffd2fa:gemini-3.8-flash",
   "rebuilt_after_cached_provider_failure": false,
   "model_calls": {
-    "ocr": 3,
-    "figure": 3,
+    "ocr": 0,
+    "figure": 0,
     "failed": 0,
-    "latency_ms": [
-      9797,
-      4988,
-      8016,
-      9716,
-      23558,
-      15180
-    ],
-    "input_tokens": 9327,
-    "output_tokens": 11636,
+    "latency_ms": [],
+    "input_tokens": 0,
+    "output_tokens": 0,
     "errors": []
   },
   "ocr_lines_skipped": 0,
+  "cache_hits": 3,
   "review": {
-    "stale_cleared": 56,
-    "pending_total": 114,
-    "new_pending": 73
+    "stale_cleared": 0,
+    "pending_total": 40,
+    "new_pending": 0
   },
-  "revision": "8d051eb791824a168dc02f10e888f34b",
-  "coverage": 0.8709677419354839,
-  "warnings": [
-    "Page 1: visual claims awaiting review.",
-    "Page 2: unreviewed OCR text withheld.",
-    "Page 2: visual claims awaiting review."
-  ],
+  "revision": "d9a34406741240bd9b8d3522703e0fd4",
+  "coverage": 1.0,
+  "warnings": [],
   "pages": [
     {
       "page": 1,
@@ -107,8 +97,8 @@
           "id": "p1_b10",
           "kind": "figure",
           "text": null,
-          "description": "Visual details unavailable or awaiting review.",
-          "visual": "unclear"
+          "description": "A flowchart diagram illustrating the movement of inputs into photosynthesis and the subsequent uses of its products. Stomata, Sunlight, and Roots (via Xylem) feed into Chloroplasts, which produce Oxygen and Glucose. Glucose then splits into Respiration and Starch.",
+          "visual": "verified"
         },
         {
           "id": "p1_b11",
@@ -294,8 +284,8 @@
           "id": "p2_b2",
           "kind": "table",
           "text": null,
-          "description": "Visual details unavailable or awaiting review.",
-          "visual": "unclear"
+          "description": "Table columns: Temperature (°C) (°C); Bright (bubbles/min) (bubbles/min); Dim (bubbles/min) (bubbles/min). An anatomical diagram illustrating (a) an open stomatal pore and (b) a closed stomatal pore with labelled guard cells, stomatal pore, and chloroplasts, followed by Table 1 showing waterweed bubble production rates under bright and dim light across different temperatures.",
+          "visual": "verified"
         },
         {
           "id": "p2_b3",
@@ -320,160 +310,125 @@
         },
         {
           "id": "p2_b6",
-          "kind": "text",
-          "text": null,
-          "description": "Text reading is uncertain and requires review.",
-          "visual": null
-        },
-        {
-          "id": "p2_b7",
-          "kind": "text",
-          "text": null,
-          "description": "Text reading is uncertain and requires review.",
-          "visual": null
-        },
-        {
-          "id": "p2_b8",
-          "kind": "text",
-          "text": null,
-          "description": "Text reading is uncertain and requires review.",
-          "visual": null
-        },
-        {
-          "id": "p2_b9",
-          "kind": "text",
-          "text": null,
-          "description": "Text reading is uncertain and requires review.",
-          "visual": null
-        },
-        {
-          "id": "p2_b10",
-          "kind": "text",
-          "text": null,
-          "description": "Text reading is uncertain and requires review.",
-          "visual": null
-        },
-        {
-          "id": "p2_b11",
           "kind": "caption",
           "text": "Figure 2: (a) Open and (b) closed stomatal pore.",
           "description": "Figure 2: (a) Open and (b) closed stomatal pore.",
           "visual": null
         },
         {
-          "id": "p2_b12",
+          "id": "p2_b7",
           "kind": "text",
           "text": "Source: NCERT Class 10 Science, Life Processes, Figure 5.3, p. 83 (2026-27).",
           "description": "Source: NCERT Class 10 Science, Life Processes, Figure 5.3, p. 83 (2026-27).",
           "visual": null
         },
         {
-          "id": "p2_b13",
+          "id": "p2_b8",
           "kind": "caption",
           "text": "Table 1",
           "description": "Table 1",
           "visual": null
         },
         {
-          "id": "p2_b14",
+          "id": "p2_b9",
           "kind": "table",
           "text": null,
-          "description": "Visual details unavailable or awaiting review.",
-          "visual": "unclear"
+          "description": "Table columns: Temperature (°C) (°C); Bright (bubbles/min) (bubbles/min); Dim (bubbles/min) (bubbles/min). A table with three columns presenting oxygen-bubble counts from waterweed at various temperatures under bright and dim light conditions. Temperatures range from 10 to 35 °C.",
+          "visual": "verified"
         },
         {
-          "id": "p2_b15",
+          "id": "p2_b10",
           "kind": "text",
           "text": "Temperature (°C) Bright (bubbles/min) Dim (bubbles/min)",
           "description": "Temperature (°C) Bright (bubbles/min) Dim (bubbles/min)",
           "visual": null
         },
         {
-          "id": "p2_b16",
+          "id": "p2_b11",
           "kind": "text",
           "text": "10 3 1",
           "description": "10 3 1",
           "visual": null
         },
         {
-          "id": "p2_b17",
+          "id": "p2_b12",
           "kind": "text",
           "text": "15 7 3",
           "description": "15 7 3",
           "visual": null
         },
         {
-          "id": "p2_b18",
+          "id": "p2_b13",
           "kind": "text",
           "text": "20 14 6",
           "description": "20 14 6",
           "visual": null
         },
         {
-          "id": "p2_b19",
+          "id": "p2_b14",
           "kind": "text",
           "text": "25 22",
           "description": "25 22",
           "visual": null
         },
         {
-          "id": "p2_b20",
+          "id": "p2_b15",
           "kind": "text",
           "text": "30 26 10",
           "description": "30 26 10",
           "visual": null
         },
         {
-          "id": "p2_b21",
+          "id": "p2_b16",
           "kind": "text",
           "text": "35 18* 8",
           "description": "35 18* 8",
           "visual": null
         },
         {
-          "id": "p2_b22",
+          "id": "p2_b17",
           "kind": "footnote",
           "text": "* The bright-light rate at 35 °C is a mean rounded to the nearest whole bubble per minute.",
           "description": "* The bright-light rate at 35 °C is a mean rounded to the nearest whole bubble per minute.",
           "visual": null
         },
         {
-          "id": "p2_b23",
+          "id": "p2_b18",
           "kind": "text",
           "text": "Blank cell: no measurement recorded.",
           "description": "Blank cell: no measurement recorded.",
           "visual": null
         },
         {
-          "id": "p2_b24",
+          "id": "p2_b19",
           "kind": "heading",
           "text": "Comprehension questions",
           "description": "Comprehension questions",
           "visual": null
         },
         {
-          "id": "p2_b25",
+          "id": "p2_b20",
           "kind": "text",
           "text": "1. Which labelled cells control the opening and closing of the pore in Figure 2?",
           "description": "1. Which labelled cells control the opening and closing of the pore in Figure 2?",
           "visual": null
         },
         {
-          "id": "p2_b26",
+          "id": "p2_b21",
           "kind": "text",
           "text": "2. How would closing stomata affect carbon dioxide entry into a leaf?",
           "description": "2. How would closing stomata affect carbon dioxide entry into a leaf?",
           "visual": null
         },
         {
-          "id": "p2_b27",
+          "id": "p2_b22",
           "kind": "text",
           "text": "3. At which recorded temperature is the bright-light bubble rate highest?",
           "description": "3. At which recorded temperature is the bright-light bubble rate highest?",
           "visual": null
         },
         {
-          "id": "p2_b28",
+          "id": "p2_b23",
           "kind": "text",
           "text": "Secondary school worksheet Page 2 of 2",
           "description": "Secondary school worksheet Page 2 of 2",

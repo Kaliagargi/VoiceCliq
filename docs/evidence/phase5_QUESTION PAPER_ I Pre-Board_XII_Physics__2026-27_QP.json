@@ -2,37 +2,30 @@
   "pdf": "QUESTION PAPER_ I Pre-Board_XII_Physics__2026-27_QP.pdf",
   "lesson_id": "pdf_question_paper__i_pre_board_xii_physics__2026_27_qp",
   "model": "gemini-3.8-flash",
-  "review_version": "human-file:5569ab9918d7c6bf",
+  "review_version": "human-file:f27f809e2eb6fb91",
   "error": null,
-  "elapsed_ms": 43293,
-  "provider_version": "gemini-vision-29785105f4:gemini-3.8-flash",
+  "elapsed_ms": 25552,
+  "provider_version": "gemini-vision-3740ffd2fa:gemini-3.8-flash",
   "rebuilt_after_cached_provider_failure": false,
   "model_calls": {
-    "ocr": 2,
-    "figure": 2,
+    "ocr": 0,
+    "figure": 0,
     "failed": 0,
-    "latency_ms": [
-      4929,
-      4798,
-      7390,
-      10609
-    ],
-    "input_tokens": 6176,
-    "output_tokens": 4444,
+    "latency_ms": [],
+    "input_tokens": 0,
+    "output_tokens": 0,
     "errors": []
   },
   "ocr_lines_skipped": 0,
+  "cache_hits": 2,
   "review": {
-    "stale_cleared": 19,
-    "pending_total": 116,
-    "new_pending": 21
+    "stale_cleared": 0,
+    "pending_total": 40,
+    "new_pending": 0
   },
-  "revision": "35e8872a171f40dc82f0d0a36d2e3bcd",
-  "coverage": 0.9574468085106383,
-  "warnings": [
-    "Page 1: visual claims awaiting review.",
-    "Page 2: visual claims awaiting review."
-  ],
+  "revision": "f8f86cc0154342148a4a7f890848af8a",
+  "coverage": 1.0,
+  "warnings": [],
   "pages": [
     {
       "page": 1,
@@ -104,8 +97,8 @@
           "id": "p1_b10",
           "kind": "table",
           "text": null,
-          "description": "Visual details unavailable or awaiting review.",
-          "visual": "unclear"
+          "description": "Axes: horizontal axis; vertical axis. A coordinate grid plotting two quadratic curves: an upward-opening parabola labeled p(x) drawn with a solid line, and a downward-opening parabola labeled q(x) drawn with a dashed line. The curves intersect at two points, and no axis numerical labels or units are printed within the plot.",
+          "visual": "verified"
         },
         {
           "id": "p1_b11",
@@ -263,8 +256,8 @@
           "id": "p2_b6",
           "kind": "table",
           "text": null,
-          "description": "Visual details unavailable or awaiting review.",
-          "visual": "unclear"
+          "description": "Table columns: Time (s); Height (m); Horizontal distance (m). A table consisting of 3 columns and 6 rows (1 header row and 5 data rows) showing the relationship between Time, Height, and Horizontal distance. One data value for horizontal distance at time 3 seconds is blank.",
+          "visual": "verified"
         },
         {
           "id": "p2_b7",

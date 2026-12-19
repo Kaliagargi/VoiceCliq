@@ -2,38 +2,32 @@
   "pdf": "priya.pdf",
   "lesson_id": "pdf_priya",
   "model": "gemini-3.8-flash",
-  "review_version": "human-file:5569ab9918d7c6bf",
+  "review_version": "human-file:f27f809e2eb6fb91",
   "error": null,
-  "elapsed_ms": 130413,
-  "provider_version": "gemini-vision-29785105f4:gemini-3.8-flash",
+  "elapsed_ms": 36465,
+  "provider_version": "gemini-vision-3740ffd2fa:gemini-3.8-flash",
   "rebuilt_after_cached_provider_failure": false,
   "model_calls": {
-    "ocr": 2,
-    "figure": 2,
+    "ocr": 0,
+    "figure": 0,
     "failed": 0,
-    "latency_ms": [
-      15015,
-      15764,
-      51781,
-      14010
-    ],
-    "input_tokens": 6046,
-    "output_tokens": 10328,
+    "latency_ms": [],
+    "input_tokens": 0,
+    "output_tokens": 0,
     "errors": []
   },
   "ocr_lines_skipped": 0,
+  "cache_hits": 4,
   "review": {
-    "stale_cleared": 22,
-    "pending_total": 136,
-    "new_pending": 42
+    "stale_cleared": 40,
+    "pending_total": 40,
+    "new_pending": 40
   },
-  "revision": "c382fa9e1cea4efca5bef201de22958d",
-  "coverage": 0.0,
+  "revision": "e995241cd29e4ec389254d3b6225f64d",
+  "coverage": 0.047619047619047616,
   "warnings": [
     "Page 1: unreviewed OCR text withheld.",
-    "Page 1: visual claims awaiting review.",
-    "Page 2: unreviewed OCR text withheld.",
-    "Page 2: visual claims awaiting review."
+    "Page 2: unreviewed OCR text withheld."
   ],
   "pages": [
     {
@@ -43,8 +37,8 @@
           "id": "p1_b1",
           "kind": "figure",
           "text": null,
-          "description": "Visual details unavailable or awaiting review.",
-          "visual": "unclear"
+          "description": "Handwritten chemistry exam answer sheet on lined notebook paper titled 'SET-A'. It contains written responses to questions Q1, Q14, and Q23 (parts a and b), including step-by-step molar conductivity calculations for acetic acid.",
+          "visual": "verified"
         },
         {
           "id": "p1_b2",
@@ -209,8 +203,8 @@
           "id": "p2_b1",
           "kind": "figure",
           "text": null,
-          "description": "Visual details unavailable or awaiting review.",
-          "visual": "unclear"
+          "description": "Handwritten notes on ruled notebook paper titled 'SET - B', showing answers to chemistry problems numbered Q2, Q14, Q23, and Q29. The content includes electrochemistry calculations using Kohlrausch's law, reasoning questions about copper sulfate solution, cathode and anode identification, the Nernst equation, and functions of a salt bridge.",
+          "visual": "verified"
         },
         {
           "id": "p2_b2",
@@ -242,7 +236,7 @@
         },
         {
           "id": "p2_b6",
-          "kind": "equation",
+          "kind": "text",
           "text": null,
           "description": "Text reading is uncertain and requires review.",
           "visual": null
@@ -305,7 +299,7 @@
         },
         {
           "id": "p2_b15",
-          "kind": "equation",
+          "kind": "text",
           "text": null,
           "description": "Text reading is uncertain and requires review.",
           "visual": null
