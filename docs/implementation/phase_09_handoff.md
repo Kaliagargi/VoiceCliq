@@ -68,7 +68,7 @@ Re-run analysis after review: cached crops/windows cost nothing; only approved f
 
 ## 6. Known limitations and open items
 
-1. **Voice latency**: real-time median 5.0 s (target 5 s), tail up to 9.1 s. Untried levers: thinking `low`/`minimal`, final beam 1.
+1. **Voice latency**: real-time median 5.0 s (target 5 s), tail up to 9.1 s. Set `DRISHTIAI_INTENT_THINKING=low` (10/10, about 1 s faster per question). `minimal` is rejected by the API; final beam 1 gave no speed-up and one misheard clip.
 2. **Partial transcripts** appear in 10 of 14 clips (first after ~3.6 s); very short questions finish before a partial is due.
 3. **Video fact accuracy unmeasured**: 684 facts bulk-approved without inspection. Spot-check 20 at random before relying on video answers.
 4. **Handwritten PDFs**: OCR extracted, unreviewed, unused.
@@ -99,4 +99,5 @@ Owner-approved: `test_audio/` (14 recordings + transcripts), `test_pdfs/` (3 PDF
 
 1. Decide whether to push `pipeline` to origin (and whether `priya.pdf` should go with it).
 2. Spot-check 20 random video facts.
-3. If the latency tail matters, run the A/B (one real-time voice run each with `DRISHTIAI_INTENT_THINKING=low` and `DRISHTIAI_ASR_BEAM=1`).
+3. Re-run the real-time voice test with only `DRISHTIAI_INTENT_THINKING=low` on a quiet machine to confirm the tail.
+4. Do not run the free reviewed tests and a live Docker run that analyses PDFs at the same time against an older checkout: before 2026-12-20 the reviewed tests wrote to `review_data/graph.sqlite`, and two writers caused the "disk I/O error" seen once in the live PDF test. The tests now use a private copy.

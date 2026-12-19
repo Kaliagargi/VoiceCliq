@@ -9,6 +9,8 @@ Run when review_data/ exists:  DRISHTIAI_REVIEWED=1 python -m unittest tests_liv
 
 import os
 import sys
+import shutil
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import Mock
@@ -106,14 +108,22 @@ def select(lesson, selector):
                      "Set DRISHTIAI_REVIEWED=1 with review_data/ present.")
 class ReviewedGraphRegression(unittest.TestCase):
     def setUp(self):
-        self.store = SQLiteGraphStore(REVIEW / "graph.sqlite")
+        # Work on a private copy: the owner's live runs may be writing review_data/graph.sqlite at the same time,
+        # and two writers on a shared mount corrupt SQLite transactions ("disk I/O error"). Decisions are copied
+        # too, so nothing in review_data/ is ever written here; the vision cache is only read.
+        work = Path(tempfile.mkdtemp(prefix="drishti-reviewed-"))
+        self.addCleanup(shutil.rmtree, work, True)
+        shutil.copy2(REVIEW / "graph.sqlite", work / "graph.sqlite")
+        if (REVIEW / "decisions.json").exists():
+            shutil.copy2(REVIEW / "decisions.json", work / "decisions.json")
+        self.store = SQLiteGraphStore(work / "graph.sqlite")
         self.addCleanup(self.store.close)
         self.config = PipelineConfig(mode="live")
         model = _ENV.get("DRISHTIAI_PDF_MODEL") or _ENV.get("DRISHTIAI_INTENT_MODEL") or "gemini-3.8-flash"
         vision = GeminiPdfVision(model, client=NoCallClient(), cache_dir=REVIEW / "vision_cache")
         self.lessons, self.intent = {}, Fixed()
         for pdf in (MATHS, BIOLOGY):
-            queue = FileReviewQueue(REVIEW)
+            queue = FileReviewQueue(work)
             lid = lesson_id(pdf)
             ctx = RequestContext("owner", "regression", (lid,), "en", "regression")
             adapter = LivePdfAnalysis(self.store, ocr=vision, vision=vision, reviewer=queue,

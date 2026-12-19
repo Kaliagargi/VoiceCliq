@@ -45,7 +45,22 @@ Two live runs. The first fed each recording in one go; the second (owner's run, 
 | Partial transcripts | none observed | 21 partials in 10 of 14 clips; first partial median 3.6 s after speech start |
 | Whisper model load (once) | 3.1 s | 3.6 s |
 
-Target was 5 s: **met at the median in real-time mode (5.03 s), not at the tail** (max 9.1 s; half the turns are slower). Not yet tried: Gemini thinking `low`/`minimal` (`DRISHTIAI_INTENT_THINKING`) and final beam 1 (`DRISHTIAI_ASR_BEAM`), which attack the two remaining ~2.5–3 s stages.
+Target was 5 s: **met at the median in real-time mode (5.03 s), not at the tail** (max 9.1 s).
+
+### Latency A/B (owner's runs, 2026-12-19 ~20:55–20:58 UTC)
+
+| Setting | Accuracy | Intent call median / max | End of speech → answer median / max | Evidence |
+|---|---|---|---|---|
+| Intent, thinking = model default | 10/10 | 3.1 s / 4.2 s | — | phase3_live_intent.json |
+| Intent, thinking = `low` | **10/10** | **2.0 s / 3.0 s** | — | latency_intent_low.json |
+| Intent, thinking = `minimal` | 2/10 | 0.3 s (every call rejected by the API, no tokens returned; the 2 "passes" are questions whose expected outcome was a refusal) | — | latency_intent_minimal.json |
+| Voice, real-time, thinking `low` + final beam 1 | 13/14 | 2.4 s / 6.1 s | **4.7 s** / 19.8 s | latency_voice_fast.json |
+
+Reading:
+* `low` thinking keeps accuracy and saves about 1 s per question. **Recommended:** `DRISHTIAI_INTENT_THINKING=low`.
+* `minimal` is not usable with this model: the provider refuses the request. (The evidence file records only the generic failure; the provider's message was not captured.)
+* Beam 1 did not make the final decode faster (median 2.4 s vs 2.3 s at beam 5) and cost one clip: "the solid one" was heard as "the one solid one", so the system asked "Which curve should I compare first?" instead of answering. That is a safe failure, but beam 5 is better. **Keep `DRISHTIAI_ASR_BEAM` at its default (5).**
+* The 19.8 s tail comes from one 13.7 s decode, and the model load took 11 s instead of 3–4 s, so the machine was likely busy during this run. Tail latency needs a quieter re-run before drawing conclusions.
 
 Source processing: three PDFs 36–63 s each (first run, model calls); three videos 21–36 s per video for 5–6 two-minute windows. Cached re-runs make no model calls.
 

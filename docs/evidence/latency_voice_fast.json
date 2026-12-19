@@ -1,0 +1,672 @@
+{
+  "asr_model": "faster-whisper small (cpu, int8, final beam 1)",
+  "intent_model": "gemini-3.8-flash",
+  "intent_thinking": "LOW",
+  "realtime_pacing": true,
+  "asr_model_load_ms": 11126,
+  "corpus_wer": 0.06140350877192982,
+  "corpus_wer_basis": "7 edits / 114 reference words over 12 clips",
+  "x_value_match": "12/12",
+  "passed": 13,
+  "total": 14,
+  "clips": [
+    {
+      "clip": "01_compare",
+      "reference": "How much higher is this one than the solid one?",
+      "final_transcript": "How much higher is this one than the solid one?",
+      "partials": 2,
+      "event_kinds": [
+        "speech_started",
+        "partial_transcript",
+        "partial_transcript",
+        "final_transcript",
+        "answer"
+      ],
+      "wer": 0.0,
+      "edits": 0,
+      "reference_words": 10,
+      "x_match": true,
+      "expected": "answered",
+      "required": [
+        "20",
+        "higher"
+      ],
+      "status": "answered",
+      "answer": "dashed curve f is 20 units higher than solid curve g at x = 1. f = 16, g = -4.",
+      "clarification": null,
+      "pass": true,
+      "finish_to_result_ms": 4042,
+      "model_candidates": [
+        {
+          "operation": "COMPARE_AT",
+          "mentions": [
+            "this one",
+            "the solid one"
+          ],
+          "missing_slots": [],
+          "spans": [
+            "How much higher",
+            "this one",
+            "the solid one"
+          ]
+        }
+      ],
+      "requoted_phrases": [],
+      "asr_final_decode_ms": 1654,
+      "intent_ms": 2368,
+      "audio_ms": 5781,
+      "realtime_pacing": true,
+      "first_partial_after_ms": 4028,
+      "partial_texts": [
+        "How much higher?",
+        "How much higher is this one?"
+      ]
+    },
+    {
+      "clip": "02_followup",
+      "reference": "And at negative two point five?",
+      "final_transcript": "And at negative 2.5,",
+      "partials": 2,
+      "event_kinds": [
+        "speech_started",
+        "partial_transcript",
+        "partial_transcript",
+        "final_transcript",
+        "answer"
+      ],
+      "wer": 0.0,
+      "edits": 0,
+      "reference_words": 6,
+      "x_match": true,
+      "expected": "answered",
+      "required": [
+        "11.25",
+        "higher"
+      ],
+      "status": "answered",
+      "answer": "dashed curve f is 11.25 units higher than solid curve g at x = -2.5. f = 10.75, g = -0.5.",
+      "clarification": null,
+      "pass": true,
+      "finish_to_result_ms": 4525,
+      "model_candidates": [
+        {
+          "operation": "FOLLOW_UP",
+          "mentions": [],
+          "x": "-2.5",
+          "missing_slots": [],
+          "spans": [
+            "And at negative 2.5,"
+          ]
+        }
+      ],
+      "requoted_phrases": [],
+      "asr_final_decode_ms": 2684,
+      "intent_ms": 1826,
+      "audio_ms": 6421,
+      "realtime_pacing": true,
+      "first_partial_after_ms": 3974,
+      "partial_texts": [
+        "And I...",
+        "And at negative 2,"
+      ]
+    },
+    {
+      "clip": "03_minus",
+      "reference": "What is the value of this curve at x equals minus three?",
+      "final_transcript": "What is the value of this curve at x equal to minus 3?",
+      "partials": 3,
+      "event_kinds": [
+        "speech_started",
+        "partial_transcript",
+        "partial_transcript",
+        "partial_transcript",
+        "final_transcript",
+        "answer"
+      ],
+      "wer": 0.16666666666666666,
+      "edits": 2,
+      "reference_words": 12,
+      "x_match": true,
+      "expected": "answered",
+      "required": [
+        "16"
+      ],
+      "status": "answered",
+      "answer": "dashed curve f has a calculated value of 16 units at x = -3.",
+      "clarification": null,
+      "pass": true,
+      "finish_to_result_ms": 4233,
+      "model_candidates": [
+        {
+          "operation": "VALUE_AT",
+          "mentions": [
+            "this curve"
+          ],
+          "x": "-3",
+          "missing_slots": [],
+          "spans": [
+            "this curve",
+            "minus 3"
+          ]
+        }
+      ],
+      "requoted_phrases": [],
+      "asr_final_decode_ms": 2015,
+      "intent_ms": 2209,
+      "audio_ms": 7936,
+      "realtime_pacing": true,
+      "first_partial_after_ms": 3873,
+      "partial_texts": [
+        "What?",
+        "What is the value of this curve?",
+        "What is the value of this curve at x equal to?"
+      ]
+    },
+    {
+      "clip": "04_minimum",
+      "reference": "Where is the minimum of the dashed curve?",
+      "final_transcript": "Where is the minimum of the dashed curve?",
+      "partials": 2,
+      "event_kinds": [
+        "speech_started",
+        "partial_transcript",
+        "partial_transcript",
+        "final_transcript",
+        "answer"
+      ],
+      "wer": 0.0,
+      "edits": 0,
+      "reference_words": 8,
+      "x_match": true,
+      "expected": "answered",
+      "required": [
+        "4",
+        "-1"
+      ],
+      "status": "answered",
+      "answer": "The minimum of dashed curve f is 4 units at x = -1.",
+      "clarification": null,
+      "pass": true,
+      "finish_to_result_ms": 5322,
+      "model_candidates": [
+        {
+          "operation": "EXTREMUM",
+          "mentions": [
+            "the dashed curve"
+          ],
+          "extremum": "minimum",
+          "missing_slots": [],
+          "spans": [
+            "minimum",
+            "the dashed curve"
+          ]
+        }
+      ],
+      "requoted_phrases": [],
+      "asr_final_decode_ms": 3008,
+      "intent_ms": 2301,
+      "audio_ms": 6720,
+      "realtime_pacing": true,
+      "first_partial_after_ms": 3867,
+      "partial_texts": [
+        "Where...",
+        "Where is the minimum?"
+      ]
+    },
+    {
+      "clip": "05_reversed",
+      "reference": "Is the solid one higher or lower than this one at zero point seven five?",
+      "final_transcript": "Is the one solid one higher or lower than this one at 0.75?",
+      "partials": 3,
+      "event_kinds": [
+        "speech_started",
+        "partial_transcript",
+        "partial_transcript",
+        "partial_transcript",
+        "final_transcript",
+        "answer"
+      ],
+      "wer": 0.06666666666666667,
+      "edits": 1,
+      "reference_words": 15,
+      "x_match": true,
+      "expected": "answered",
+      "required": [
+        "15.3125",
+        "lower"
+      ],
+      "status": "clarify",
+      "answer": null,
+      "clarification": "Which curve should I compare first?",
+      "pass": false,
+      "finish_to_result_ms": 4682,
+      "model_candidates": [
+        {
+          "operation": "COMPARE_AT",
+          "mentions": [
+            "the one solid one",
+            "this one"
+          ],
+          "x": "0.75",
+          "missing_slots": [],
+          "spans": [
+            "the one solid one",
+            "this one",
+            "0.75"
+          ]
+        }
+      ],
+      "requoted_phrases": [],
+      "asr_final_decode_ms": 2328,
+      "intent_ms": 2347,
+      "audio_ms": 9813,
+      "realtime_pacing": true,
+      "first_partial_after_ms": 4790,
+      "partial_texts": [
+        "It's...",
+        "Is the one solid one higher?",
+        "Is the one solid one higher or lower than this one?"
+      ]
+    },
+    {
+      "clip": "06_other",
+      "reference": "Compare it with the other one at x equals four.",
+      "final_transcript": "Compare it other one, add x equals 4.",
+      "partials": 2,
+      "event_kinds": [
+        "speech_started",
+        "partial_transcript",
+        "partial_transcript",
+        "final_transcript",
+        "answer"
+      ],
+      "wer": 0.3,
+      "edits": 3,
+      "reference_words": 10,
+      "x_match": true,
+      "expected": "answered",
+      "required": [
+        "125",
+        "higher"
+      ],
+      "status": "answered",
+      "answer": "dashed curve f is 125 units higher than solid curve g at x = 4. f = 79, g = -46.",
+      "clarification": null,
+      "pass": true,
+      "finish_to_result_ms": 4678,
+      "model_candidates": [
+        {
+          "operation": "COMPARE_AT",
+          "mentions": [
+            "it",
+            "other one"
+          ],
+          "x": "4",
+          "missing_slots": [],
+          "spans": [
+            "it",
+            "other one",
+            "x equals 4"
+          ]
+        }
+      ],
+      "requoted_phrases": [],
+      "asr_final_decode_ms": 2418,
+      "intent_ms": 2248,
+      "audio_ms": 6848,
+      "realtime_pacing": true,
+      "first_partial_after_ms": 3563,
+      "partial_texts": [
+        "Compare it.",
+        "Compare it other one."
+      ]
+    },
+    {
+      "clip": "07_for_four",
+      "reference": "What is this one for x equals two?",
+      "final_transcript": "What is this one for x equals 2?",
+      "partials": 1,
+      "event_kinds": [
+        "speech_started",
+        "partial_transcript",
+        "final_transcript",
+        "answer"
+      ],
+      "wer": 0.0,
+      "edits": 0,
+      "reference_words": 8,
+      "x_match": true,
+      "expected": "answered",
+      "required": [
+        "31"
+      ],
+      "status": "answered",
+      "answer": "dashed curve f has a calculated value of 31 units at x = 2.",
+      "clarification": null,
+      "pass": true,
+      "finish_to_result_ms": 5495,
+      "model_candidates": [
+        {
+          "operation": "VALUE_AT",
+          "mentions": [
+            "this one"
+          ],
+          "x": "2",
+          "missing_slots": [],
+          "spans": [
+            "this one",
+            "x equals 2"
+          ]
+        }
+      ],
+      "requoted_phrases": [],
+      "asr_final_decode_ms": 3070,
+      "intent_ms": 2417,
+      "audio_ms": 4117,
+      "realtime_pacing": true,
+      "first_partial_after_ms": 3874,
+      "partial_texts": [
+        "What is this one?"
+      ]
+    },
+    {
+      "clip": "08_point",
+      "reference": "What is the dashed curve at point five?",
+      "final_transcript": "What is the dashed curve at point 5?",
+      "partials": 1,
+      "event_kinds": [
+        "speech_started",
+        "partial_transcript",
+        "final_transcript",
+        "answer"
+      ],
+      "wer": 0.0,
+      "edits": 0,
+      "reference_words": 8,
+      "x_match": true,
+      "expected": "answered",
+      "required": [
+        "10.75"
+      ],
+      "status": "answered",
+      "answer": "dashed curve f has a calculated value of 10.75 units at x = 0.5.",
+      "clarification": null,
+      "pass": true,
+      "finish_to_result_ms": 6072,
+      "model_candidates": [
+        {
+          "operation": "VALUE_AT",
+          "mentions": [
+            "the dashed curve"
+          ],
+          "x": "0.5",
+          "missing_slots": [],
+          "spans": [
+            "the dashed curve",
+            "point 5"
+          ]
+        }
+      ],
+      "requoted_phrases": [],
+      "asr_final_decode_ms": 2410,
+      "intent_ms": 3654,
+      "audio_ms": 4480,
+      "realtime_pacing": true,
+      "first_partial_after_ms": 3559,
+      "partial_texts": [
+        "What is the dashed curve?"
+      ]
+    },
+    {
+      "clip": "09_noise",
+      "reference": "How far above the solid curve is the dashed curve at x equals one?",
+      "final_transcript": "How far above the solid curve is in the dashed curve at x equals 1?",
+      "partials": 4,
+      "event_kinds": [
+        "speech_started",
+        "partial_transcript",
+        "partial_transcript",
+        "partial_transcript",
+        "partial_transcript",
+        "final_transcript",
+        "answer"
+      ],
+      "wer": 0.07142857142857142,
+      "edits": 1,
+      "reference_words": 14,
+      "x_match": true,
+      "expected": "answered",
+      "required": [
+        "20",
+        "higher"
+      ],
+      "status": "answered",
+      "answer": "dashed curve f is 20 units higher than solid curve g at x = 1. f = 16, g = -4.",
+      "clarification": null,
+      "pass": true,
+      "finish_to_result_ms": 6525,
+      "model_candidates": [
+        {
+          "operation": "COMPARE_AT",
+          "mentions": [
+            "the dashed curve",
+            "the solid curve"
+          ],
+          "x": "1",
+          "missing_slots": [],
+          "spans": [
+            "the solid curve",
+            "the dashed curve",
+            "x equals 1"
+          ]
+        }
+      ],
+      "requoted_phrases": [],
+      "asr_final_decode_ms": 4096,
+      "intent_ms": 2419,
+      "audio_ms": 10389,
+      "realtime_pacing": true,
+      "first_partial_after_ms": 3462,
+      "partial_texts": [
+        "How far am I?",
+        "How far above the solid curve is...",
+        "How far above the solid curve is in the dashed curve?",
+        "How far above the solid curve is in the dashed curve at x equals,"
+      ]
+    },
+    {
+      "clip": "10_pause",
+      "reference": "What is the value of this curve at negative one?",
+      "final_transcript": "What is the value of this curve at negative 1?",
+      "partials": 0,
+      "event_kinds": [
+        "speech_started",
+        "final_transcript",
+        "answer"
+      ],
+      "wer": 0.0,
+      "edits": 0,
+      "reference_words": 10,
+      "x_match": true,
+      "expected": "answered",
+      "required": [
+        "4 units"
+      ],
+      "status": "answered",
+      "answer": "dashed curve f has a calculated value of 4 units at x = -1.",
+      "clarification": null,
+      "pass": true,
+      "finish_to_result_ms": 19783,
+      "model_candidates": [
+        {
+          "operation": "VALUE_AT",
+          "mentions": [
+            "this curve"
+          ],
+          "x": "-1",
+          "missing_slots": [],
+          "spans": [
+            "this curve",
+            "value",
+            "negative 1"
+          ]
+        }
+      ],
+      "requoted_phrases": [],
+      "asr_final_decode_ms": 13663,
+      "intent_ms": 6105,
+      "audio_ms": 8234,
+      "realtime_pacing": true,
+      "first_partial_after_ms": null,
+      "partial_texts": []
+    },
+    {
+      "clip": "11_casual",
+      "reference": "Um, so what's the vertex of this one?",
+      "final_transcript": "Um, so what's the vertex of this one?",
+      "partials": 1,
+      "event_kinds": [
+        "speech_started",
+        "partial_transcript",
+        "final_transcript",
+        "answer"
+      ],
+      "wer": 0.0,
+      "edits": 0,
+      "reference_words": 9,
+      "x_match": true,
+      "expected": "answered",
+      "required": [
+        "4",
+        "-1"
+      ],
+      "status": "answered",
+      "answer": "The vertex of dashed curve f is 4 units at x = -1.",
+      "clarification": null,
+      "pass": true,
+      "finish_to_result_ms": 4740,
+      "model_candidates": [
+        {
+          "operation": "EXTREMUM",
+          "mentions": [
+            "this one"
+          ],
+          "extremum": "vertex",
+          "missing_slots": [],
+          "spans": [
+            "vertex",
+            "this one"
+          ]
+        }
+      ],
+      "requoted_phrases": [],
+      "asr_final_decode_ms": 2309,
+      "intent_ms": 2421,
+      "audio_ms": 5120,
+      "realtime_pacing": true,
+      "first_partial_after_ms": 3989,
+      "partial_texts": [
+        "Um, so..."
+      ]
+    },
+    {
+      "clip": "12_offtopic",
+      "reference": "Who made this worksheet?",
+      "final_transcript": "Who made this worksheet?",
+      "partials": 0,
+      "event_kinds": [
+        "speech_started",
+        "final_transcript",
+        "answer"
+      ],
+      "wer": 0.0,
+      "edits": 0,
+      "reference_words": 4,
+      "x_match": true,
+      "expected": "not_answered",
+      "required": [],
+      "status": "insufficient",
+      "answer": "I do not have a supported source-based operation for that question.",
+      "clarification": null,
+      "pass": true,
+      "finish_to_result_ms": 5391,
+      "model_candidates": [
+        {
+          "operation": "UNKNOWN",
+          "mentions": [],
+          "missing_slots": [
+            "intent"
+          ],
+          "spans": [
+            "Who made this worksheet?"
+          ]
+        }
+      ],
+      "requoted_phrases": [],
+      "asr_final_decode_ms": 2036,
+      "intent_ms": 3347,
+      "audio_ms": 3178,
+      "realtime_pacing": true,
+      "first_partial_after_ms": null,
+      "partial_texts": []
+    },
+    {
+      "clip": "13_cancel",
+      "reference": "How much higher is this",
+      "final_transcript": "",
+      "partials": 0,
+      "event_kinds": [
+        "speech_started",
+        "cancelled",
+        "cancelled"
+      ],
+      "wer": 1.0,
+      "edits": 5,
+      "reference_words": 5,
+      "x_match": null,
+      "expected": "cancelled",
+      "required": [],
+      "status": "cancelled",
+      "answer": null,
+      "clarification": null,
+      "pass": true,
+      "finish_to_result_ms": 501,
+      "model_candidates": null,
+      "requoted_phrases": null,
+      "asr_final_decode_ms": null,
+      "intent_ms": null,
+      "audio_ms": 3349,
+      "realtime_pacing": true,
+      "first_partial_after_ms": null,
+      "partial_texts": []
+    },
+    {
+      "clip": "14_silence",
+      "reference": "",
+      "final_transcript": "",
+      "partials": 0,
+      "event_kinds": [
+        "no_speech"
+      ],
+      "wer": null,
+      "edits": null,
+      "reference_words": 0,
+      "x_match": null,
+      "expected": "not_answered",
+      "required": [],
+      "status": "no_speech",
+      "answer": null,
+      "clarification": null,
+      "pass": true,
+      "finish_to_result_ms": 22,
+      "model_candidates": null,
+      "requoted_phrases": null,
+      "asr_final_decode_ms": 20,
+      "intent_ms": null,
+      "audio_ms": 6165,
+      "realtime_pacing": true,
+      "first_partial_after_ms": null,
+      "partial_texts": []
+    }
+  ]
+}
