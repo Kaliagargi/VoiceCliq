@@ -27,15 +27,14 @@
           "missing_slots": [],
           "spans": [
             "this one",
-            "the solid curve",
-            "How far above"
+            "the solid curve"
           ]
         }
       ],
-      "turn_ms": 3560,
-      "model_ms": 3552,
-      "input_tokens": 811,
-      "output_tokens": 342
+      "turn_ms": 2603,
+      "model_ms": 2594,
+      "input_tokens": 866,
+      "output_tokens": 198
     },
     {
       "question": "and at negative two?",
@@ -64,10 +63,10 @@
           ]
         }
       ],
-      "turn_ms": 3272,
-      "model_ms": 3265,
-      "input_tokens": 819,
-      "output_tokens": 244
+      "turn_ms": 2978,
+      "model_ms": 2971,
+      "input_tokens": 874,
+      "output_tokens": 161
     },
     {
       "question": "What's the difference between the solid one and this one at x = 0?",
@@ -98,14 +97,15 @@
           "spans": [
             "the solid one",
             "this one",
-            "0"
+            "difference between",
+            "x = 0"
           ]
         }
       ],
-      "turn_ms": 3579,
-      "model_ms": 3572,
-      "input_tokens": 819,
-      "output_tokens": 146
+      "turn_ms": 1840,
+      "model_ms": 1835,
+      "input_tokens": 874,
+      "output_tokens": 127
     },
     {
       "question": "What is the value of the dotted curve at 2.5?",
@@ -135,10 +135,10 @@
           ]
         }
       ],
-      "turn_ms": 3042,
-      "model_ms": 3038,
-      "input_tokens": 815,
-      "output_tokens": 149
+      "turn_ms": 3295,
+      "model_ms": 3292,
+      "input_tokens": 870,
+      "output_tokens": 109
     },
     {
       "question": "Where is the lowest point of this curve?",
@@ -168,10 +168,10 @@
           ]
         }
       ],
-      "turn_ms": 2903,
-      "model_ms": 2900,
-      "input_tokens": 810,
-      "output_tokens": 164
+      "turn_ms": 2524,
+      "model_ms": 2520,
+      "input_tokens": 865,
+      "output_tokens": 106
     },
     {
       "question": "Compare it with the other one",
@@ -204,10 +204,10 @@
           ]
         }
       ],
-      "turn_ms": 3335,
-      "model_ms": 3331,
-      "input_tokens": 808,
-      "output_tokens": 195
+      "turn_ms": 3893,
+      "model_ms": 3888,
+      "input_tokens": 863,
+      "output_tokens": 328
     },
     {
       "question": "What is this one at x equals minus three?",
@@ -237,10 +237,10 @@
           ]
         }
       ],
-      "turn_ms": 2876,
-      "model_ms": 2873,
-      "input_tokens": 811,
-      "output_tokens": 222
+      "turn_ms": 2553,
+      "model_ms": 2550,
+      "input_tokens": 866,
+      "output_tokens": 104
     },
     {
       "question": "is the solid one higher or lower than this at one point five",
@@ -276,10 +276,10 @@
           ]
         }
       ],
-      "turn_ms": 3383,
-      "model_ms": 3378,
-      "input_tokens": 815,
-      "output_tokens": 205
+      "turn_ms": 3313,
+      "model_ms": 3307,
+      "input_tokens": 870,
+      "output_tokens": 270
     },
     {
       "question": "How much higher is it than the dashed one?",
@@ -305,10 +305,10 @@
           ]
         }
       ],
-      "turn_ms": 3618,
-      "model_ms": 3615,
-      "input_tokens": 811,
-      "output_tokens": 229
+      "turn_ms": 3967,
+      "model_ms": 3964,
+      "input_tokens": 866,
+      "output_tokens": 299
     },
     {
       "question": "Who wrote this worksheet?",
@@ -331,10 +331,10 @@
           ]
         }
       ],
-      "turn_ms": 3007,
-      "model_ms": 3004,
-      "input_tokens": 806,
-      "output_tokens": 200
+      "turn_ms": 3072,
+      "model_ms": 3070,
+      "input_tokens": 861,
+      "output_tokens": 169
     }
   ],
   "passed": 10,
