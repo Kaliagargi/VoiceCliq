@@ -308,5 +308,46 @@ class ReviewabilityTests(unittest.TestCase):
         self.assertEqual(sum(c.kind == "figure" for c in model.calls), 1)
 
 
+class VisualTypeTests(unittest.TestCase):
+    """Live findings on the owner's maths worksheet and photosynthesis worksheet."""
+
+    def test_curves_make_a_figure_even_when_layout_guessed_table(self):
+        from dataclasses import replace
+        from unittest.mock import patch
+        import pipeline.live.pdf as pdf
+        original = pdf.detect_regions
+        def grid_as_table(spans, meta):
+            return tuple(replace(r, kind="table") if r.kind == "figure" else r for r in original(spans, meta))
+        store = SQLiteGraphStore()
+        self.addCleanup(store.close)
+        model = vision(lambda *a: {"description": "Two parabolas.", "labels": ["f", "g"], "axes": [],
+                                   "series": [{"label": "f", "style": "solid"}, {"label": "g", "style": "dashed"}],
+                                   "series_units": [], "arrows": [], "cells": []})
+        with patch.object(pdf, "detect_regions", grid_as_table):
+            lesson = LivePdfAnalysis(store, vision=model, provider_version="v").analyze_pdf(SAMPLE.read_bytes(), REQUEST, lambda s: None)
+        visuals = [b for p in lesson.pages for b in p.blocks if b.visual_id]
+        self.assertTrue(visuals)
+        self.assertTrue(all(b.kind == "figure" for b in visuals))
+
+    def test_contained_duplicate_table_is_kept_once(self):
+        from pipeline.live.pdf import FigureCandidate, Region, TableCell, _Block, _drop_contained_duplicate_tables
+        cells = (TableCell(0, 0, (0.1, 0.5, 0.5, 0.6), "T (s)", column_header=True), TableCell(1, 0, (0.1, 0.6, 0.5, 0.7), "2"))
+        outer = _Block(1, "p1_b1", Region("table", (0.0, 0.0, 1.0, 1.0)), FigureCandidate("Diagram and table.", cells=cells), True)
+        inner = _Block(1, "p1_b2", Region("table", (0.1, 0.5, 0.9, 0.8)), FigureCandidate("Table.", cells=cells), True)
+        other = _Block(1, "p1_b3", Region("table", (0.0, 0.0, 0.05, 0.05)), FigureCandidate("Other.", cells=cells[:1]), True)
+        out, kept, untouched = _drop_contained_duplicate_tables((outer, inner, other))
+        self.assertEqual((out.region.kind, out.figure.cells, out.figure.description), ("figure", (), "Diagram and table."))
+        self.assertEqual(kept.figure.cells, cells)
+        self.assertEqual(untouched.figure.cells, cells[:1])
+
+    def test_header_unit_not_repeated(self):
+        from pipeline.live.pdf import FigureCandidate, Region, TableCell, describe_block
+        cells = (TableCell(0, 0, (0, 0, 1, 1), "Time (s)", unit="s", column_header=True),
+                 TableCell(0, 1, (0, 0, 1, 1), "Height", unit="m", column_header=True))
+        text = describe_block(Region("table", (0, 0, 1, 1)), FigureCandidate("A table.", cells=cells), True)
+        self.assertIn("Time (s); Height (m)", text)
+        self.assertNotIn("(s) (s)", text)
+
+
 if __name__ == "__main__":
     unittest.main()

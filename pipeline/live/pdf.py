@@ -25,7 +25,7 @@ from ..validation import validate_live_lesson
 
 Box = tuple[float, float, float, float]
 FULL_PAGE: Box = (0., 0., 1., 1.)
-VERSION = "pdf-layout-1"
+VERSION = "pdf-layout-2"
 MAX_OBJECTS = 10_000
 MAX_RENDER_PIXELS = 4_000_000
 MAX_REGION_CANDIDATES = 128
@@ -523,7 +523,7 @@ def reconcile_claims(candidate: FigureCandidate, crop: CropRef, request: SourceR
 def describe_block(region: Region, candidate: FigureCandidate | None = None, accepted: bool = False) -> str:
     if candidate is not None and accepted:
         axes = ("Axes: " + "; ".join(candidate.axes) + ". ") if candidate.axes else ""
-        headers=tuple(dict.fromkeys((cell.text+(f" ({cell.unit})" if cell.unit else ""))
+        headers=tuple(dict.fromkeys((cell.text+(f" ({cell.unit})" if cell.unit and f"({cell.unit})" not in cell.text else ""))
                                    for cell in candidate.cells if cell.column_header and cell.text))
         table = ("Table columns: " + "; ".join(headers) + ". ") if headers else ""
         return axes + table + candidate.description
@@ -533,6 +533,30 @@ def describe_block(region: Region, candidate: FigureCandidate | None = None, acc
         return "Text reading is uncertain and requires review."
     text = " ".join(s.text for s in region.spans)
     return parse_equation(text,tuple(g for s in region.spans for g in s.glyphs)).spoken if region.kind == "equation" else text
+
+
+def _cell_grid(candidate: FigureCandidate) -> tuple:
+    return tuple(sorted((c.row, c.column, " ".join(c.text.split())) for c in candidate.cells))
+
+
+def _drop_contained_duplicate_tables(blocks: tuple["_Block", ...]) -> tuple["_Block", ...]:
+    """A visual crop that encloses another visual region can read the same table twice. When a larger region
+    contains a smaller one with an identical cell grid, keep the cells only on the smaller, tighter region and
+    keep the larger region as a figure with its own description."""
+    result = list(blocks)
+    for i, outer in enumerate(blocks):
+        if outer.figure is None or not outer.figure.cells:
+            continue
+        for inner in blocks:
+            if (inner is outer or inner.figure is None or not inner.figure.cells
+                    or _area(inner.region.box) >= _area(outer.region.box)
+                    or _overlap(inner.region.box, outer.region.box) < .9 * _area(inner.region.box)):
+                continue
+            if _cell_grid(inner.figure) == _cell_grid(outer.figure):
+                result[i] = replace(outer, figure=replace(outer.figure, cells=()),
+                                    region=replace(outer.region, kind="figure"))
+                break
+    return tuple(result)
 
 
 def _figure_evidence(candidate: FigureCandidate) -> str:
@@ -632,15 +656,19 @@ class LivePdfAnalysis:
                     approved = reconcile_claims(candidate, crop, request, self.reviewer)
                     if not approved:
                         warnings.append(f"Page {number}: visual claims awaiting review.")
+                    # The structured reading, not grid-like layout, decides the visual type: a plot's grid lines
+                    # can look like table rules, and a table has no curves or arrows.
                     if candidate.cells:
                         region = replace(region, kind="table")
+                    elif candidate.series or candidate.arrows:
+                        region = replace(region, kind="figure")
                 except Exception as exc:
                     warnings.append(f"Page {number}: visual extraction unavailable ({type(exc).__name__}).")
                     candidate, approved = None, False
             elif region.kind in ("figure","table","unknown"):
                 warnings.append(f"Page {number}: visual description unavailable.")
             blocks.append(_Block(number, f"p{number}_b{i+1}", region, candidate, approved, meta))
-        return tuple(blocks)
+        return _drop_contained_duplicate_tables(tuple(blocks))
 
     def analyze_pdf(self, data: bytes, request: SourceRequest, progress: ProgressCallback) -> Lesson:
         """Analyse bounded, authorised source bytes and publish graph+manifest atomically."""
@@ -808,6 +836,9 @@ def assemble_document(pages: tuple[tuple[_Block, ...], ...], warnings: tuple[str
                                  {"logical_anchor":True,"shared_figure":block.id,"bbox":block.region.box})
                     style_node = node("label",f"{block.id}_style_{j}",style,curve)
                     store.add_alias(ctx,build,Alias(curve.id,label))
+                    bare = re.sub(r"\s*\(\s*[A-Za-z]\s*\)$","",label)
+                    if bare and bare != label:
+                        store.add_alias(ctx,build,Alias(curve.id,bare))  # "p(x)" is also referred to as "p"
                     store.add_alias(ctx,build,Alias(curve.id,style+" curve"))
                     curve_ids=source_ids+(style_evidence,)
                     relation(graph_node,"HAS_SERIES",curve_ids,target=curve,reviewed=True)
