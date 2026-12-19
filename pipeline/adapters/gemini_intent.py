@@ -42,8 +42,10 @@ Operations:
 - TABLE_LOOKUP: a value in a table cell. mentions = [row phrase, column phrase], e.g. in "what is the height at
   2 seconds" the row phrase is "2 seconds" and the column phrase is "the height". Add a table phrase first only if
   the question names a table.
-- FOLLOW_EDGE: what comes next/previous or what replaced something. Set "predicate" to FLOWS_TO or SUPERSEDES
-  and "direction" to outgoing (next, replaced by) or incoming (previous).
+- FOLLOW_EDGE: what comes next or before in a diagram, or what changed over time in a video.
+  Diagram flow: predicate FLOWS_TO, direction outgoing for "what comes after/next", incoming for "what comes before".
+  Video change: predicate SUPERSEDES. "What changed (here/now)?" or "what was there before?" -> direction outgoing
+  (the current state replaced an earlier one). "What does this change into / what happens to it later?" -> incoming.
 - READ: read the selected text aloud. DESCRIBE: describe the selected item.
 - EXPLAIN: why/explain questions about the material.
 - FOLLOW_UP: a fragment that only makes sense as a continuation of the previous turn, such as
