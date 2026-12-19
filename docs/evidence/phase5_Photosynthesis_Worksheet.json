@@ -2,32 +2,34 @@
   "pdf": "Photosynthesis_Worksheet.pdf",
   "lesson_id": "pdf_photosynthesis_worksheet",
   "model": "gemini-3.8-flash",
-  "review_version": "human-file:44136fa355b3678a",
+  "review_version": "human-file:5569ab9918d7c6bf",
   "error": null,
-  "elapsed_ms": 113770,
-  "provider_version": "gemini-vision-6709860a3d:gemini-3.8-flash",
+  "elapsed_ms": 96102,
+  "provider_version": "gemini-vision-29785105f4:gemini-3.8-flash",
   "rebuilt_after_cached_provider_failure": false,
   "model_calls": {
     "ocr": 3,
     "figure": 3,
     "failed": 0,
     "latency_ms": [
-      14479,
-      10213,
-      19617,
-      8028,
-      17666,
-      13442
+      9797,
+      4988,
+      8016,
+      9716,
+      23558,
+      15180
     ],
-    "input_tokens": 9210,
-    "output_tokens": 13255,
+    "input_tokens": 9327,
+    "output_tokens": 11636,
     "errors": []
   },
+  "ocr_lines_skipped": 0,
   "review": {
-    "pending_total": 84,
-    "new_pending": 84
+    "stale_cleared": 56,
+    "pending_total": 114,
+    "new_pending": 73
   },
-  "revision": "c91503d81e7440c4a249aa9534308d03",
+  "revision": "8d051eb791824a168dc02f10e888f34b",
   "coverage": 0.8709677419354839,
   "warnings": [
     "Page 1: visual claims awaiting review.",

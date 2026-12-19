@@ -2,30 +2,32 @@
   "pdf": "QUESTION PAPER_ I Pre-Board_XII_Physics__2026-27_QP.pdf",
   "lesson_id": "pdf_question_paper__i_pre_board_xii_physics__2026_27_qp",
   "model": "gemini-3.8-flash",
-  "review_version": "human-file:44136fa355b3678a",
+  "review_version": "human-file:5569ab9918d7c6bf",
   "error": null,
-  "elapsed_ms": 52135,
-  "provider_version": "gemini-vision-6709860a3d:gemini-3.8-flash",
+  "elapsed_ms": 43293,
+  "provider_version": "gemini-vision-29785105f4:gemini-3.8-flash",
   "rebuilt_after_cached_provider_failure": false,
   "model_calls": {
     "ocr": 2,
     "figure": 2,
     "failed": 0,
     "latency_ms": [
-      4629,
-      5766,
-      10263,
-      8910
+      4929,
+      4798,
+      7390,
+      10609
     ],
-    "input_tokens": 6098,
-    "output_tokens": 3921,
+    "input_tokens": 6176,
+    "output_tokens": 4444,
     "errors": []
   },
+  "ocr_lines_skipped": 0,
   "review": {
-    "pending_total": 105,
+    "stale_cleared": 19,
+    "pending_total": 116,
     "new_pending": 21
   },
-  "revision": "0d84650761094e60935b1c09d50d5ebe",
+  "revision": "35e8872a171f40dc82f0d0a36d2e3bcd",
   "coverage": 0.9574468085106383,
   "warnings": [
     "Page 1: visual claims awaiting review.",

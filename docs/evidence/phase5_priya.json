@@ -2,35 +2,37 @@
   "pdf": "priya.pdf",
   "lesson_id": "pdf_priya",
   "model": "gemini-3.8-flash",
-  "review_version": "human-file:44136fa355b3678a",
+  "review_version": "human-file:5569ab9918d7c6bf",
   "error": null,
-  "elapsed_ms": 172747,
-  "provider_version": "gemini-vision-6709860a3d:gemini-3.8-flash",
+  "elapsed_ms": 130413,
+  "provider_version": "gemini-vision-29785105f4:gemini-3.8-flash",
   "rebuilt_after_cached_provider_failure": false,
   "model_calls": {
     "ocr": 2,
     "figure": 2,
     "failed": 0,
     "latency_ms": [
-      27924,
-      30834,
-      67340,
-      25436
+      15015,
+      15764,
+      51781,
+      14010
     ],
-    "input_tokens": 5718,
-    "output_tokens": 11162,
+    "input_tokens": 6046,
+    "output_tokens": 10328,
     "errors": []
   },
+  "ocr_lines_skipped": 0,
   "review": {
-    "pending_total": 128,
-    "new_pending": 23
+    "stale_cleared": 22,
+    "pending_total": 136,
+    "new_pending": 42
   },
-  "revision": "c0c18493ea944e9db0083569eef40eb4",
+  "revision": "c382fa9e1cea4efca5bef201de22958d",
   "coverage": 0.0,
   "warnings": [
     "Page 1: unreviewed OCR text withheld.",
     "Page 1: visual claims awaiting review.",
-    "Page 2: OCR unavailable (OutputValidationError).",
+    "Page 2: unreviewed OCR text withheld.",
     "Page 2: visual claims awaiting review."
   ],
   "pages": [
@@ -158,14 +160,14 @@
         },
         {
           "id": "p1_b18",
-          "kind": "equation",
+          "kind": "text",
           "text": null,
           "description": "Text reading is uncertain and requires review.",
           "visual": null
         },
         {
           "id": "p1_b19",
-          "kind": "text",
+          "kind": "equation",
           "text": null,
           "description": "Text reading is uncertain and requires review.",
           "visual": null
@@ -190,6 +192,13 @@
           "text": null,
           "description": "Text reading is uncertain and requires review.",
           "visual": null
+        },
+        {
+          "id": "p1_b23",
+          "kind": "text",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
         }
       ]
     },
@@ -202,6 +211,132 @@
           "text": null,
           "description": "Visual details unavailable or awaiting review.",
           "visual": "unclear"
+        },
+        {
+          "id": "p2_b2",
+          "kind": "text",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
+        },
+        {
+          "id": "p2_b3",
+          "kind": "text",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
+        },
+        {
+          "id": "p2_b4",
+          "kind": "text",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
+        },
+        {
+          "id": "p2_b5",
+          "kind": "text",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
+        },
+        {
+          "id": "p2_b6",
+          "kind": "equation",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
+        },
+        {
+          "id": "p2_b7",
+          "kind": "text",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
+        },
+        {
+          "id": "p2_b8",
+          "kind": "text",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
+        },
+        {
+          "id": "p2_b9",
+          "kind": "equation",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
+        },
+        {
+          "id": "p2_b10",
+          "kind": "text",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
+        },
+        {
+          "id": "p2_b11",
+          "kind": "text",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
+        },
+        {
+          "id": "p2_b12",
+          "kind": "text",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
+        },
+        {
+          "id": "p2_b13",
+          "kind": "text",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
+        },
+        {
+          "id": "p2_b14",
+          "kind": "text",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
+        },
+        {
+          "id": "p2_b15",
+          "kind": "equation",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
+        },
+        {
+          "id": "p2_b16",
+          "kind": "text",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
+        },
+        {
+          "id": "p2_b17",
+          "kind": "text",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
+        },
+        {
+          "id": "p2_b18",
+          "kind": "text",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
+        },
+        {
+          "id": "p2_b19",
+          "kind": "text",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
         }
       ]
     }
