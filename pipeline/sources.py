@@ -1,6 +1,7 @@
 import re
 from urllib.parse import urlsplit, parse_qs
 from threading import Lock
+from .errors import InputValidationError
 
 
 LIMIT = 20 * 1024 * 1024
@@ -8,7 +9,13 @@ _pdf_lock = Lock()  # PDFium is not thread-safe.
 
 
 def video_id(url: str) -> str:
-    parts = urlsplit(url.strip())
+    """Extract one canonical YouTube ID from an exact supported HTTPS host."""
+    if not isinstance(url, str) or not url.strip():
+        raise InputValidationError("Paste a single HTTPS YouTube watch, Shorts or youtu.be link.")
+    try:
+        parts = urlsplit(url.strip())
+    except ValueError as exc:
+        raise InputValidationError("Malformed YouTube URL.") from exc
     key = ""
     if parts.scheme == "https" and parts.netloc.lower() == "youtu.be":
         key = parts.path.removeprefix("/")
@@ -16,12 +23,12 @@ def video_id(url: str) -> str:
         "youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"
     }:
         if parts.path == "/watch":
-            ids = parse_qs(parts.query).get("v", [])
+            ids = parse_qs(parts.query, keep_blank_values=True).get("v", [])
             key = ids[0] if len(ids) == 1 else ""
         elif parts.path.startswith(("/shorts/", "/embed/")):
             key = parts.path.split("/", 2)[-1]
     if not re.fullmatch("[a-zA-Z0-9_-]{11}", key):
-        raise ValueError("Paste a single HTTPS YouTube watch, Shorts or youtu.be link.")
+        raise InputValidationError("Paste a single HTTPS YouTube watch, Shorts or youtu.be link.")
     return key
 
 
