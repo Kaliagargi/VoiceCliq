@@ -26,16 +26,16 @@
           ],
           "missing_slots": [],
           "spans": [
-            "How far above",
+            "this one",
             "the solid curve",
-            "this one"
+            "How far above"
           ]
         }
       ],
-      "turn_ms": 4569,
-      "model_ms": 4559,
-      "input_tokens": 757,
-      "output_tokens": 373
+      "turn_ms": 3560,
+      "model_ms": 3552,
+      "input_tokens": 811,
+      "output_tokens": 342
     },
     {
       "question": "and at negative two?",
@@ -64,10 +64,10 @@
           ]
         }
       ],
-      "turn_ms": 2649,
-      "model_ms": 2637,
-      "input_tokens": 765,
-      "output_tokens": 179
+      "turn_ms": 3272,
+      "model_ms": 3265,
+      "input_tokens": 819,
+      "output_tokens": 244
     },
     {
       "question": "What's the difference between the solid one and this one at x = 0?",
@@ -96,16 +96,16 @@
           "x": "0",
           "missing_slots": [],
           "spans": [
-            "difference",
             "the solid one",
-            "this one"
+            "this one",
+            "0"
           ]
         }
       ],
-      "turn_ms": 2375,
-      "model_ms": 2366,
-      "input_tokens": 765,
-      "output_tokens": 132
+      "turn_ms": 3579,
+      "model_ms": 3572,
+      "input_tokens": 819,
+      "output_tokens": 146
     },
     {
       "question": "What is the value of the dotted curve at 2.5?",
@@ -125,20 +125,20 @@
         {
           "operation": "VALUE_AT",
           "mentions": [
-            "the dotted curve"
+            "dotted curve"
           ],
           "x": "2.5",
           "missing_slots": [],
           "spans": [
-            "the dotted curve",
+            "dotted curve",
             "2.5"
           ]
         }
       ],
-      "turn_ms": 2579,
-      "model_ms": 2574,
-      "input_tokens": 761,
-      "output_tokens": 253
+      "turn_ms": 3042,
+      "model_ms": 3038,
+      "input_tokens": 815,
+      "output_tokens": 149
     },
     {
       "question": "Where is the lowest point of this curve?",
@@ -163,15 +163,15 @@
           "extremum": "minimum",
           "missing_slots": [],
           "spans": [
-            "lowest point",
-            "this curve"
+            "this curve",
+            "lowest point"
           ]
         }
       ],
-      "turn_ms": 3357,
-      "model_ms": 3351,
-      "input_tokens": 756,
-      "output_tokens": 311
+      "turn_ms": 2903,
+      "model_ms": 2900,
+      "input_tokens": 810,
+      "output_tokens": 164
     },
     {
       "question": "Compare it with the other one",
@@ -204,10 +204,10 @@
           ]
         }
       ],
-      "turn_ms": 3193,
-      "model_ms": 3185,
-      "input_tokens": 754,
-      "output_tokens": 225
+      "turn_ms": 3335,
+      "model_ms": 3331,
+      "input_tokens": 808,
+      "output_tokens": 195
     },
     {
       "question": "What is this one at x equals minus three?",
@@ -237,10 +237,10 @@
           ]
         }
       ],
-      "turn_ms": 2499,
-      "model_ms": 2492,
-      "input_tokens": 757,
-      "output_tokens": 113
+      "turn_ms": 2876,
+      "model_ms": 2873,
+      "input_tokens": 811,
+      "output_tokens": 222
     },
     {
       "question": "is the solid one higher or lower than this at one point five",
@@ -276,10 +276,10 @@
           ]
         }
       ],
-      "turn_ms": 2539,
-      "model_ms": 2526,
-      "input_tokens": 761,
-      "output_tokens": 157
+      "turn_ms": 3383,
+      "model_ms": 3378,
+      "input_tokens": 815,
+      "output_tokens": 205
     },
     {
       "question": "How much higher is it than the dashed one?",
@@ -301,14 +301,14 @@
           "spans": [
             "it",
             "the dashed one",
-            "higher"
+            "How much higher"
           ]
         }
       ],
-      "turn_ms": 3125,
-      "model_ms": 3120,
-      "input_tokens": 757,
-      "output_tokens": 168
+      "turn_ms": 3618,
+      "model_ms": 3615,
+      "input_tokens": 811,
+      "output_tokens": 229
     },
     {
       "question": "Who wrote this worksheet?",
@@ -331,10 +331,10 @@
           ]
         }
       ],
-      "turn_ms": 2771,
-      "model_ms": 2770,
-      "input_tokens": 752,
-      "output_tokens": 194
+      "turn_ms": 3007,
+      "model_ms": 3004,
+      "input_tokens": 806,
+      "output_tokens": 200
     }
   ],
   "passed": 10,
