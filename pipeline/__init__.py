@@ -3,7 +3,7 @@ from os import PathLike
 from collections.abc import Mapping
 from uuid import uuid4
 from .config import PipelineConfig
-from .contracts import RequestContext, require_integer, require_text
+from .contracts import Evidence, RequestContext, require_integer, require_text, require_text_tuple
 from .errors import ConfigurationError, FeatureUnavailableError, InputValidationError, OutputValidationError
 from .ports import LivePorts, ProgressCallback, SourceRequest
 from .progress import StageReporter
@@ -62,6 +62,23 @@ class Pipeline:
         if self.ports is not None:
             return run_live("pdf", data, SourceRequest(uuid4().hex, self.context, self.config), self.ports, self.progress)
         return run(uuid4().hex, "pdf", data, self.provider, self.progress, config=self.config)
+
+    def get_evidence(self, lesson_id: str, revision: str, evidence_ids: tuple[str, ...]) -> tuple[Evidence, ...]:
+        """Read typed evidence through the configured live graph boundary within authorised scope."""
+        require_text(lesson_id, "lesson_id")
+        require_text(revision, "revision")
+        require_text_tuple(evidence_ids, "evidence IDs")
+        if self.ports is None or self.context is None:
+            raise FeatureUnavailableError("Evidence access requires an explicit live pipeline and graph adapter.")
+        self.context.require_lesson(lesson_id, self.context.owner_scope)
+        if self.ports.evidence is None:
+            raise FeatureUnavailableError("Live evidence access has no configured graph adapter.")
+        result = self.ports.evidence.get_evidence(lesson_id, revision, evidence_ids, self.context)
+        if (type(result) is not tuple or any(not isinstance(item, Evidence) or item.source_revision != revision
+                                             or item.extraction_method == "prepared_fixture" for item in result)
+                or tuple(item.id for item in result) != evidence_ids):
+            raise OutputValidationError("Evidence adapter returned mismatched or prepared-only records.")
+        return result
 
     @staticmethod
     def _resolve(lesson: Mapping, item_id: str) -> tuple[dict, dict]:

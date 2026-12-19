@@ -50,6 +50,13 @@ class RetrievalPort(Protocol):
     def retrieve(self, focus: Focus, query: str, context: RequestContext) -> tuple[Evidence, ...]: ...
 
 
+class EvidenceAccessPort(Protocol):
+    """Read authorised immutable source references for a pinned graph revision."""
+
+    def get_evidence(self, lesson_id: str, revision: str, evidence_ids: tuple[str, ...],
+                     context: RequestContext) -> tuple[Evidence, ...]: ...
+
+
 class IntentPort(Protocol):
     """Propose structured intent data; the reasoning layer will validate its schema."""
 
@@ -83,6 +90,7 @@ class LivePorts:
     intent: IntentPort | None = None
     speech: SpeechRecognitionPort | None = None
     synthesis: SpeechSynthesisPort | None = None
+    evidence: EvidenceAccessPort | None = None
 
     def __post_init__(self) -> None:
         """Fail at construction when required or explicitly supplied ports are invalid."""
@@ -90,7 +98,7 @@ class LivePorts:
             (self.pdf, "analyze_pdf", True), (self.video, "analyze_video", True),
             (self.visual, "inspect_visual", False), (self.retrieval, "retrieve", False),
             (self.intent, "parse_intent", False), (self.speech, "transcribe_stream", False),
-            (self.synthesis, "synthesise", False),
+            (self.synthesis, "synthesise", False), (self.evidence, "get_evidence", False),
         )
         for port, method, required in ports:
             if port is None and not required:
