@@ -21,7 +21,7 @@ _SMALL = {word: i for i, word in enumerate(("zero", "one", "two", "three", "four
 _TENS = {word: 10 * i for i, word in enumerate(("twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"), 2)}
 _NUMBER_WORDS = (*_SMALL, *_TENS, "hundred", "thousand", "and", "point", "minus", "negative", "positive", "plus")
 _WORD_PATTERN = "|".join(_NUMBER_WORDS)
-_NUMBER_PHRASE = rf"(?:[+-]?(?:\d+(?:\.\d+)?|\.\d+)|(?:{_WORD_PATTERN})(?:[ -]+(?:{_WORD_PATTERN}|\d+(?:\.\d+)?|\.\d+))*)"
+_NUMBER_PHRASE = rf"(?:(?:[+-]?(?:\d+(?:\.\d+)?|\.\d+)|(?:{_WORD_PATTERN}))(?:[ -]+(?:{_WORD_PATTERN}|\d+(?:\.\d+)?|\.\d+))*)"
 
 
 def _whole_number(words: list[str]) -> int:
@@ -83,11 +83,20 @@ def normalize_math_number(text: str) -> Decimal:
         if words.count("point") != 1:
             raise PlanValidationError("Ambiguous decimal point.")
         index = words.index("point")
-        whole = _whole_number(words[:index]) if index else 0
-        digits = words[index + 1:]
-        if not digits or any(word not in _SMALL or _SMALL[word] > 9 for word in digits):
+        head = words[:index]
+        # Recognisers often mix words and digits ("2 point 5", "point 75"): accept digit strings on either side.
+        whole = int(head[0]) if len(head) == 1 and head[0].isdigit() else _whole_number(head) if head else 0
+        digits = []
+        for word in words[index + 1:]:
+            if word.isdigit():
+                digits.extend(word)
+            elif word in _SMALL and _SMALL[word] <= 9:
+                digits.append(str(_SMALL[word]))
+            else:
+                raise PlanValidationError("Decimal speech requires individual digits.")
+        if not digits:
             raise PlanValidationError("Decimal speech requires individual digits.")
-        number = f"{whole}." + "".join(str(_SMALL[word]) for word in digits)
+        number = f"{whole}." + "".join(digits)
     else:
         number = str(_whole_number(words))
     return parse_decimal(("-" if sign < 0 else "") + number)
@@ -105,8 +114,8 @@ def extract_x(text: str) -> MathParameter:
     require_text(text, "question")
     normalized = normalize_label(text).replace("−", "-")
     patterns = (
-        rf"\bx\s*(?:=|equals?|is)\s*({_NUMBER_PHRASE})\b",
-        rf"\bat\s+(?:x\s*(?:=|equals?|is)?\s*)?({_NUMBER_PHRASE})\b",
+        rf"\bx\s*(?:=|equals?(?:\s+to)?|is(?:\s+equal\s+to)?)\s*({_NUMBER_PHRASE})\b",
+        rf"\bat\s+(?:x\s*(?:=|equals?(?:\s+to)?|is(?:\s+equal\s+to)?)?\s*)?({_NUMBER_PHRASE})\b",
         rf"\b[a-z][a-z0-9_]*\(\s*({_NUMBER_PHRASE})\s*\)",
     )
     values = []
