@@ -147,7 +147,7 @@ class Node:
     attributes_json: str
 
     def __post_init__(self) -> None:
-        if not isinstance(self.scope, RevisionScope) or self.kind not in NODE_KINDS:
+        if not isinstance(self.scope, RevisionScope) or not isinstance(self.kind, str) or self.kind not in NODE_KINDS:
             raise InputValidationError("Invalid graph node kind or scope.")
         for name in ("id", "local_anchor", "name"):
             require_text(getattr(self, name), name)
