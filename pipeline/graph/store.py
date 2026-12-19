@@ -1,18 +1,21 @@
 """Revision-scoped SQLite graph storage with explicit write transactions."""
 
 import json
+import re
 import sqlite3
 from contextlib import contextmanager
+from dataclasses import replace
 from os import PathLike
 from threading import RLock
 from time import time
 from typing import Iterator, Protocol
 from uuid import uuid4
 
-from ..contracts import RequestContext, record_dict, require_text
+from ..contracts import Evidence, RequestContext, record_dict, require_text
 from ..errors import InputValidationError
 from .schema import (Alias, BuildHandle, GraphConflictError, GraphError, GraphIntegrityError, GraphNotFoundError,
-                     GraphRef, Node, RevisionScope, RevisionSpec, canonical_json, normalize_label)
+                     GraphRef, Node, ReviewState, RevisionScope, RevisionSpec, canonical_json, location_from_dict,
+                     normalize_label, validate_location)
 
 GRAPH_SCHEMA_VERSION = 1
 
@@ -126,6 +129,8 @@ class GraphStore(Protocol):
     def fail_revision(self, context: RequestContext, build: BuildHandle) -> None: ...
     def add_node(self, context: RequestContext, build: BuildHandle, node: Node) -> Node: ...
     def add_alias(self, context: RequestContext, build: BuildHandle, alias: Alias) -> Alias: ...
+    def add_evidence(self, context: RequestContext, build: BuildHandle, evidence: Evidence) -> Evidence: ...
+    def review_evidence(self, context: RequestContext, build: BuildHandle, evidence_id: str, state: ReviewState, reviewer: str) -> Evidence: ...
 
 
 class SQLiteGraphStore:
@@ -288,3 +293,69 @@ class SQLiteGraphStore:
             if cursor.rowcount:
                 self._touch(db, build.scope)
             return alias
+
+    @staticmethod
+    def _evidence_from_row(row: sqlite3.Row) -> Evidence:
+        """Restore the typed location and review state from a persisted source record."""
+        value = json.loads(row["record_json"])
+        value["location"] = location_from_dict(value["location"])
+        evidence = Evidence(**value)
+        if evidence.review_state != row["review_state"] or evidence.id != row["evidence_id"]:
+            raise GraphIntegrityError("Stored evidence metadata is inconsistent.")
+        if evidence.review_state != "proposed" and not row["reviewer"]:
+            raise GraphIntegrityError("Reviewed evidence lacks trusted review provenance.")
+        return evidence
+
+    def _evidence(self, db: sqlite3.Connection, scope: RevisionScope, evidence_id: str) -> Evidence:
+        """Load one known evidence ID only from the authorised revision."""
+        require_text(evidence_id, "evidence ID")
+        row = db.execute(f"SELECT * FROM evidence WHERE {_SCOPE_WHERE} AND evidence_id=?", (*scope.key, evidence_id)).fetchone()
+        if row is None:
+            raise GraphNotFoundError("Evidence is unavailable in the graph revision.")
+        return self._evidence_from_row(row)
+
+    def add_evidence(self, context: RequestContext, build: BuildHandle, evidence: Evidence) -> Evidence:
+        """Persist candidate evidence without allowing a provider to approve its own result."""
+        with self._transaction(write=True) as db:
+            revision = self._require_build(db, context, build)
+            scope = build.scope
+            if not isinstance(evidence, Evidence) or evidence.source_revision != scope.revision:
+                raise GraphIntegrityError("Evidence must use the build's source revision.")
+            if evidence.review_state != "proposed":
+                raise GraphIntegrityError("New evidence must be proposed; use separate trusted review.")
+            spec = RevisionSpec(**json.loads(revision["spec_json"]))
+            validate_location(spec, evidence.location)
+            if spec.mode == "live" and evidence.extraction_method == "prepared_fixture":
+                raise GraphIntegrityError("Prepared fixture evidence cannot enter a live revision.")
+            if evidence.crop_ref is not None and not re.fullmatch(r"crop:[a-zA-Z0-9_-]{1,128}", evidence.crop_ref):
+                raise GraphIntegrityError("Crop references must be opaque scoped crop IDs.")
+            row = db.execute(f"SELECT * FROM evidence WHERE {_SCOPE_WHERE} AND evidence_id=?", (*scope.key, evidence.id)).fetchone()
+            if row is not None:
+                existing = self._evidence_from_row(row)
+                if replace(existing, review_state="proposed") != evidence:
+                    raise GraphConflictError("Conflicting content for the same evidence ID.")
+                return existing
+            db.execute("INSERT INTO evidence VALUES(?,?,?,?,?,?,NULL)",
+                       (*scope.key, evidence.id, canonical_json(record_dict(evidence)), evidence.review_state))
+            self._touch(db, scope)
+            return evidence
+
+    def review_evidence(self, context: RequestContext, build: BuildHandle, evidence_id: str,
+                        state: ReviewState, reviewer: str) -> Evidence:
+        """Record a separate trusted review and invalidate affected accepted claims."""
+        require_text(reviewer, "reviewer")
+        if state not in ("accepted", "disputed", "rejected"):
+            raise InputValidationError("Trusted review requires an accepted, disputed or rejected state.")
+        with self._transaction(write=True) as db:
+            self._require_build(db, context, build)
+            scope = build.scope
+            existing = self._evidence(db, scope, evidence_id)
+            revised = replace(existing, review_state=state)
+            db.execute(f"UPDATE evidence SET record_json=?, review_state=?, reviewer=? WHERE {_SCOPE_WHERE} AND evidence_id=?",
+                       (canonical_json(record_dict(revised)), state, reviewer, *scope.key, evidence_id))
+            # A supporting source changed state, or contradictory support became unresolved.
+            db.execute(f"UPDATE edges SET status='disputed', reviewer=NULL WHERE {_SCOPE_WHERE} AND status='accepted' AND edge_id IN "
+                       f"(SELECT edge_id FROM claim_evidence WHERE {_SCOPE_WHERE} AND evidence_id=? AND ((role='supports' AND ?!='accepted') OR (role='contradicts' AND ?!='rejected')))",
+                       (*scope.key, *scope.key, evidence_id, state, state))
+            self._touch(db, scope)
+            return revised

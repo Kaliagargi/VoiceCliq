@@ -53,6 +53,20 @@ def normalize_label(value: str) -> str:
     return " ".join(unicodedata.normalize("NFC", value).casefold().split())
 
 
+def location_from_dict(value: dict) -> Location:
+    """Decode a source location, enforcing one and only one location shape."""
+    if not isinstance(value, dict):
+        raise InputValidationError("Expected a source location object.")
+    if set(value) <= {"page", "block_id", "bbox"} and {"page", "block_id"} <= value.keys():
+        bbox = value.get("bbox")
+        if bbox is not None and not isinstance(bbox, (list, tuple)):
+            raise InputValidationError("PDF bounding box must be an array.")
+        return PdfLocation(value["page"], value["block_id"], tuple(bbox) if bbox is not None else None)
+    if set(value) <= {"time_ms", "end_ms"} and "time_ms" in value:
+        return VideoLocation(value["time_ms"], value.get("end_ms"))
+    raise InputValidationError("Location must be exclusively PDF or video.")
+
+
 @dataclass(frozen=True, slots=True)
 class RevisionScope:
     """Composite key for every revision-scoped graph row."""
@@ -105,6 +119,16 @@ class RevisionSpec:
     def fingerprint(self) -> str:
         """Return the cache identity including every version and mode field."""
         return stable_id(*(getattr(self, name) for name in self.__dataclass_fields__))
+
+
+def validate_location(spec: RevisionSpec, location: Location) -> None:
+    """Check a typed location against the revision's source type and physical bounds."""
+    if spec.source_type == "pdf" and isinstance(location, PdfLocation) and location.page <= spec.page_count:
+        return
+    if spec.source_type == "youtube" and isinstance(location, VideoLocation):
+        if location.time_ms < spec.duration_ms and (location.end_ms is None or location.end_ms <= spec.duration_ms):
+            return
+    raise GraphIntegrityError("Source location is outside the revision's physical bounds.")
 
 
 @dataclass(frozen=True, slots=True)
