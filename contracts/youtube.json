@@ -1,0 +1,49 @@
+{
+  "schema_version": "2.0",
+  "analysis_version": "demo-1",
+  "language": "en",
+  "mode": "prepared",
+  "lesson_id": "yt_demo",
+  "source_type": "youtube",
+  "video_id": "OU3XJsNX6HI",
+  "duration_ms": null,
+  "moments": [
+    {
+      "id": "plot",
+      "observation_id": "chapter_plot",
+      "observed_ms": 120000,
+      "timing_basis": "publisher_chapter",
+      "concept_id": "vertex",
+      "category": "graph",
+      "decision": "on_demand",
+      "description": "Explore the curve. Move right from x equals zero and listen for the lowest point.",
+      "evidence": "Publisher lists plotting at 02:00. The equation comes from the title.",
+      "schedule": {
+        "start_ms": 120000,
+        "gap_end_ms": null,
+        "estimated_speech_ms": null,
+        "policy": "pause_video"
+      },
+      "visual_id": "curve_1"
+    }
+  ],
+  "visuals": [
+    {
+      "id": "curve_1",
+      "kind": "function",
+      "review_status": "verified",
+      "expression": "(x-2)^2-3",
+      "coefficients": {
+        "a": 1,
+        "h": 2,
+        "k": -3
+      },
+      "x_range": [
+        0,
+        4
+      ],
+      "step": 1,
+      "source_observation_id": "chapter_plot"
+    }
+  ]
+}

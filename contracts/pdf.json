@@ -1,0 +1,75 @@
+{
+  "schema_version": "2.0",
+  "analysis_version": "demo-1",
+  "language": "en",
+  "mode": "prepared",
+  "lesson_id": "pdf_demo",
+  "source_type": "pdf",
+  "page_count": 16,
+  "pages": [
+    {
+      "page": 9,
+      "blocks": [
+        {
+          "id": "p9_e7",
+          "kind": "equation",
+          "text": "Example seven. The vertex is two, negative three. The symmetry line is x equals two."
+        },
+        {
+          "id": "p9_e8_1",
+          "kind": "figure",
+          "concept_id": "vertex",
+          "description": "Example eight. Coefficient 1. Compare at the same x position.",
+          "evidence": "Page 9, Example 8, equation f",
+          "visual_id": "curve_1",
+          "review_status": "verified"
+        },
+        {
+          "id": "p9_e8_5",
+          "kind": "figure",
+          "concept_id": "vertex",
+          "description": "Example eight. Coefficient 5. Compare at the same x position.",
+          "evidence": "Page 9, Example 8, equation g",
+          "visual_id": "curve_5",
+          "review_status": "verified"
+        }
+      ]
+    }
+  ],
+  "visuals": [
+    {
+      "id": "curve_1",
+      "kind": "function",
+      "review_status": "verified",
+      "expression": "(x-2)^2-3",
+      "coefficients": {
+        "a": 1,
+        "h": 2,
+        "k": -3
+      },
+      "x_range": [
+        0,
+        4
+      ],
+      "step": 1,
+      "source_block_id": "p9_e8_1"
+    },
+    {
+      "id": "curve_5",
+      "kind": "function",
+      "review_status": "verified",
+      "expression": "5*(x-2)^2-3",
+      "coefficients": {
+        "a": 5,
+        "h": 2,
+        "k": -3
+      },
+      "x_range": [
+        0,
+        4
+      ],
+      "step": 1,
+      "source_block_id": "p9_e8_5"
+    }
+  ]
+}

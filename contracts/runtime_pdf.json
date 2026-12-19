@@ -1,0 +1,72 @@
+{
+  "schema_version": "2.0",
+  "analysis_version": "pipeline-1",
+  "language": "en",
+  "mode": "prepared",
+  "lesson_id": "example_pdf",
+  "source_type": "pdf",
+  "page_count": 1,
+  "pages": [
+    {
+      "page": 1,
+      "blocks": [
+        {
+          "id": "p1_text",
+          "kind": "text",
+          "text": "A shared minimum\r\nf(x) = (x - 2)^2 - 3\r\ng(x) = 5(x - 2)^2 - 3\r\nWhich curve rises more quickly away from the vertex?\r\n0 1 2 3 4\r\n-3\r\n2\r\n7\r\n12\r\n17\r\nf\r\ng\r\nTry x = 2 and x = 3. Compare the heights at each position.\r\nVoiceClicq / Practice sheet 01"
+        },
+        {
+          "id": "p1_curve_1",
+          "kind": "figure",
+          "description": "Solid curve f rises one unit when moving from x equals two to three.",
+          "evidence": "Practice sheet, page 1, plotted equations",
+          "visual_id": "curve_1"
+        },
+        {
+          "id": "p1_curve_5",
+          "kind": "figure",
+          "description": "Dashed curve g rises five units when moving from x equals two to three.",
+          "evidence": "Practice sheet, page 1, plotted equations",
+          "visual_id": "curve_5"
+        }
+      ]
+    }
+  ],
+  "visuals": [
+    {
+      "id": "curve_1",
+      "kind": "function",
+      "review_status": "verified",
+      "expression": "(x-2)^2-3",
+      "coefficients": {
+        "a": 1,
+        "h": 2,
+        "k": -3
+      },
+      "x_range": [
+        0,
+        4
+      ],
+      "step": 1,
+      "source_block_id": "p1_curve_1"
+    },
+    {
+      "id": "curve_5",
+      "kind": "function",
+      "review_status": "verified",
+      "expression": "5*(x-2)^2-3",
+      "coefficients": {
+        "a": 5,
+        "h": 2,
+        "k": -3
+      },
+      "x_range": [
+        0,
+        4
+      ],
+      "step": 1,
+      "source_block_id": "p1_curve_5"
+    }
+  ],
+  "notice": ""
+}
