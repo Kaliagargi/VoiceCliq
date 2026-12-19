@@ -55,7 +55,7 @@ class Pipeline:
         data = read_pdf_source(source, self.config.max_pdf_bytes)
         if self.ports is not None:
             return run_live("pdf", data, SourceRequest(uuid4().hex, self.context, self.config), self.ports, self.progress)
-        return run(uuid4().hex, "pdf", data, self.provider, self.progress)
+        return run(uuid4().hex, "pdf", data, self.provider, self.progress, config=self.config)
 
     @staticmethod
     def _resolve(lesson: Mapping, item_id: str) -> tuple[dict, dict]:

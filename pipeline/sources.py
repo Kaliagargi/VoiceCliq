@@ -51,24 +51,27 @@ def read_pdf_source(source: str | PathLike[str] | bytes, max_bytes: int = LIMIT)
     return data
 
 
-def extract_pdf(data: bytes) -> list[dict]:
+def extract_pdf(data: bytes, *, max_bytes: int = LIMIT, max_pages: int = MAX_PDF_PAGES,
+                max_page_chars: int = MAX_PAGE_CHARS) -> list[dict]:
     """Extract native text from the bounded prepared-mode PDF, one page at a time."""
     if not isinstance(data, bytes):
         raise InputValidationError("PDF extraction requires bytes.")
-    read_pdf_source(data)
+    if type(max_pages) is not int or max_pages <= 0 or type(max_page_chars) is not int or max_page_chars <= 0:
+        raise InputValidationError("PDF page and character limits must be positive integers.")
+    read_pdf_source(data, max_bytes)
     import pypdfium2 as pdfium
     with _pdf_lock:
         try:
             with pdfium.PdfDocument(data) as doc:
-                if not 1 <= len(doc) <= MAX_PDF_PAGES:
-                    raise InputValidationError(f"Use a PDF with 1 to {MAX_PDF_PAGES} pages.")
+                if not 1 <= len(doc) <= max_pages:
+                    raise InputValidationError(f"Use a PDF with 1 to {max_pages} pages.")
                 pages = []
                 for i in range(len(doc)):
                     page = doc[i]
                     try:
                         text = page.get_textpage()
                         try:
-                            if text.count_chars() > MAX_PAGE_CHARS:
+                            if text.count_chars() > max_page_chars:
                                 raise InputValidationError("This page exceeds the demo text limit.")
                             content = text.get_text_bounded().strip()
                         finally:

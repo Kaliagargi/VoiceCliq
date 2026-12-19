@@ -5,7 +5,7 @@ import re
 from time import perf_counter
 from typing import Literal
 from .sources import extract_pdf
-from .config import PREPARED_ANALYSIS_VERSION, PREPARED_SCHEMA_VERSION
+from .config import PREPARED_ANALYSIS_VERSION, PREPARED_SCHEMA_VERSION, PipelineConfig
 from .errors import InputValidationError, OutputValidationError, PipelineError, ProviderError, ProviderTimeoutError
 from .ports import LivePorts, ProgressCallback, SourceRequest
 from .validation import validate_live_lesson, validate_prepared_lesson
@@ -85,10 +85,11 @@ def timeline(key, provider, stage):
             "notice":"" if moments else "No prepared analysis for this link."}
 
 
-def document(data, provider, stage):
+def document(data, provider, stage, *, config: PipelineConfig = PipelineConfig()):
     """Assemble native prepared pages from independently owned provider block data."""
     stage("extract_native_text")
-    raw = extract_pdf(data)
+    raw = extract_pdf(data, max_bytes=config.max_pdf_bytes, max_pages=config.max_pdf_pages,
+                      max_page_chars=config.max_page_chars)
     stage("inspect_figures_and_scans")
     pages, visuals = [], {}
     for page in raw:
@@ -119,9 +120,9 @@ def items(lesson):
     return [b for p in lesson["pages"] for b in p["blocks"]]
 
 
-def run(uid, kind, source, provider, stage):
+def run(uid, kind, source, provider, stage, *, config: PipelineConfig = PipelineConfig()):
     if kind == "pdf":
-        payload = document(source,provider,stage)
+        payload = document(source, provider, stage, config=config)
     elif kind == "youtube":
         payload = timeline(source,provider,stage)
     else:
