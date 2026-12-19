@@ -6,8 +6,9 @@ from time import perf_counter
 from typing import Literal
 from .sources import extract_pdf
 from .config import PREPARED_ANALYSIS_VERSION, PREPARED_SCHEMA_VERSION, PipelineConfig
-from .errors import InputValidationError, OutputValidationError, PipelineError, ProviderError, ProviderTimeoutError
+from .errors import ConfigurationError, InputValidationError, OutputValidationError, PipelineError, ProviderError, ProviderTimeoutError
 from .ports import LivePorts, ProgressCallback, SourceRequest
+from .providers import Provider
 from .validation import validate_live_lesson, validate_prepared_lesson
 
 logger = logging.getLogger("pipeline.worker")
@@ -41,7 +42,7 @@ def attach(record: dict, visuals: dict[str, dict], source_field: str, source_id:
     visuals.setdefault(key, v)
 
 
-def timeline(key, provider, stage):
+def timeline(key: str, provider: Provider, stage: ProgressCallback) -> dict:
     """Assemble ordered prepared observations after validating provider fields."""
     stage("observe_video")
     observations = provider.observe(key)
@@ -85,7 +86,7 @@ def timeline(key, provider, stage):
             "notice":"" if moments else "No prepared analysis for this link."}
 
 
-def document(data, provider, stage, *, config: PipelineConfig = PipelineConfig()):
+def document(data: bytes, provider: Provider, stage: ProgressCallback, *, config: PipelineConfig = PipelineConfig()) -> dict:
     """Assemble native prepared pages from independently owned provider block data."""
     stage("extract_native_text")
     raw = extract_pdf(data, max_bytes=config.max_pdf_bytes, max_pages=config.max_pdf_pages,
@@ -120,13 +121,17 @@ def items(lesson):
     return [b for p in lesson["pages"] for b in p["blocks"]]
 
 
-def run(uid, kind, source, provider, stage, *, config: PipelineConfig = PipelineConfig()):
-    if kind == "pdf":
+def run(uid: str, kind: Literal["pdf", "youtube"], source: bytes | str, provider: Provider,
+        stage: ProgressCallback, *, config: PipelineConfig = PipelineConfig()) -> dict:
+    """Dispatch prepared work and validate the assembled schema 2.0 lesson."""
+    if config.mode != "prepared":
+        raise ConfigurationError("Prepared worker requires prepared configuration.")
+    if kind == "pdf" and isinstance(source, bytes):
         payload = document(source, provider, stage, config=config)
-    elif kind == "youtube":
+    elif kind == "youtube" and isinstance(source, str):
         payload = timeline(source,provider,stage)
     else:
-        raise ValueError("Unsupported source.")
+        raise InputValidationError("Unsupported source or source type.")
     stage("validate_lesson")
     lesson = dict(schema_version=PREPARED_SCHEMA_VERSION, analysis_version=PREPARED_ANALYSIS_VERSION, language="en",
                   mode=provider.mode, lesson_id=uid, source_type=kind, **payload)

@@ -3,9 +3,11 @@ import json
 import unittest
 
 from pipeline import Pipeline
-from pipeline.errors import OutputValidationError
+from pipeline.config import PipelineConfig
+from pipeline.errors import ConfigurationError, InputValidationError, OutputValidationError
 from pipeline.providers import ROOT, Prepared
 from pipeline.validation import validate_prepared_lesson
+from pipeline.worker import run
 
 
 class OutputValidationTests(unittest.TestCase):
@@ -51,3 +53,9 @@ class OutputValidationTests(unittest.TestCase):
 
         with self.assertRaises(OutputValidationError):
             Pipeline(Duplicate()).pdf(ROOT / "examples/curves.pdf")
+
+    def test_prepared_worker_rejects_live_config_and_wrong_source(self):
+        with self.assertRaises(ConfigurationError):
+            run("l", "youtube", "abcdefghijk", Prepared(), lambda stage: None, config=PipelineConfig(mode="live"))
+        with self.assertRaises(InputValidationError):
+            run("l", "pdf", "not-bytes", Prepared(), lambda stage: None)
