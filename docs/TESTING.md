@@ -73,3 +73,13 @@ python -m unittest discover -s tests -v
 ```
 
 The PDF suite covers document bounds, native glyph/object geometry, rotated crop transforms, OCR review and conflicts, reading order, table grid and cell geometry, mathematical notation, actual worksheet comparison, persisted source reuse, partial failure and retry, continued captions and conditions. The video suite covers canonical source metadata and permissions, bounded windows including overlap, estimated interval alignment, reviewed speech/visual facts, verified silence scheduling, atomic timeline publication, exact reuse and temporal questions. The cross-source tests run PDF and YouTube processing concurrently through a shared scoped graph and exercise the bundled PDF release question through controlled speech and visual review. All 201 tests passed, including previous phases. Real provider accuracy and live device behavior remain pending. See [Phase 5](implementation/phase_05_live_pdf.md#h-test-report) and [Phase 6](implementation/phase_06_live_youtube.md#h-test-report).
+
+## Phase 7 learning and retrieval tests
+
+```powershell
+python -m unittest discover -s tests -p test_graph_search.py -v
+python -m unittest discover -s tests -p 'test_learning*.py' -v
+python -m unittest discover -s tests -v
+```
+
+The retrieval tests cover scoped semantic candidates, disputed/future exclusion, ranking, invalid-score fallback and complete chunks under node caps. The learning tests cover explicit concept choice, checked seeded variation and private prompt fields, exact numeric and rational equivalents, tolerance and unit mismatches, final transcript alternatives, idempotent concurrent grading, scoped progress and explanation preferences, unsupported claims, revision deletion, TTL and source pairing/revocation. Integrated tests use actual native worksheet extraction and controlled video evidence, table zero and blank, video recall, compatible paired numerical quantities and incompatible units. Full regression passed 216 tests. See the [Phase 7 report](implementation/phase_07_learning_intelligence.md#h-test-report).

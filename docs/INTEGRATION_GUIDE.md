@@ -126,3 +126,28 @@ timeline = ai.youtube("https://www.youtube.com/watch?v=AbCdEfGhI_j", lesson_id="
 The adapter variables refer to application-injected providers. A PDF can also use LivePdfAnalysis(store) for native extraction, geometry and explicit unreadable visual fallback. For a partial PDF analysis, recreate the adapter with a distinct retry_tag such as "attempt-2" and reuse the same authorised lesson ID. The prior revision remains queryable. Use an authorised pinned lesson revision and exact navigation item from the returned manifest when constructing a Focus. Both source analyzers keep a typed published lesson alongside reviewed graph evidence, and matching revisions are replayable across process reopen.
 
 For video, the injected metadata/observation adapter confirms public permission, source version, duration and clipping support; it returns relative estimates for the requested window. The independent reviewer promotes individual visible and spoken facts. A separate SilenceVerificationPort is optional. The application renders on-demand/pause hints or a verified-gap schedule and retains ownership of playback. Real providers and network timing remain to be integrated.
+
+## Phase 7 learning and paired source integration
+
+Inject LearningEngine with the same store and config as ReasoningEngine. Optionally configure a SemanticScorer on both LiveGraphAccess and LearningEngine for detailed and paired retrieval. A scorer implements score(query, candidates, context) and returns a dictionary of candidate IDs to finite scores in [0, 1]. The local retrieval layer filters candidates before invoking it.
+
+```python
+from pipeline.learning.engine import LearningEngine
+from pipeline.graph.access import LiveGraphAccess
+from pipeline.ports import LivePorts
+
+learning = LearningEngine(store, config)
+access = LiveGraphAccess(store)
+ai = Pipeline.live(config, ctx, LivePorts(pdf, video, retrieval=access, evidence=access,
+                                        reasoning=engine, learning=learning))
+concept = ai.select_concept(focus, learner_choice="dashed curve")
+item = ai.create_practice(focus, learner_choice="dashed curve", seed=1)
+result = ai.grade_attempt(item.item_id, item.version, "four", attempt_id="response-1")
+feedback = ai.explain_feedback(result.attempt_id)
+progress = ai.get_learning_progress(concept)
+ai.set_explanation_style("brief")  # auto, brief or guided
+```
+
+The example response is illustrative. The expected answer depends on the generated seed and verified source equation. Keep the private LearningEngine state server-side and return only the public item to the application. Store item_id, version and a unique attempt ID for retry. A clarify result requests confirmation without updating graded progress. Reuse a finalized Transcript from the speech boundary for spoken practice responses. On graded feedback, navigate to feedback.revisit and display the checked citations. Private rubrics, pairing and preference state have a default 30-minute TTL and are process-local.
+
+Use ai.retrieve_detailed(focus, query) for bounded reviewed lexical/semantic and graph evidence. Explicitly pair two authorized independent source selections with ai.pair_sources(pdf_focus, video_focus), then call ai.retrieve_pair(pair.pair_id, query) or ai.compare_pair(pair.pair_id). The optional x argument compares two independently verified quadratic values when compatible units exist. Each result identifies its own pinned source and restrictions. On unpairing, ai.unpair_sources(pair.pair_id) revokes that session pairing. No automatic access or graph cross-link arises from shared wording.

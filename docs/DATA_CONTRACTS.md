@@ -91,3 +91,18 @@ Events include speech_started, partial_transcript, endpoint, final_transcript, a
 | GraphManifest.lesson | Optional immutable typed Lesson persisted in the same graph revision; must match owner, lesson/revision, source type, physical bounds, coverage and navigation |
 
 The public `Pipeline.pdf(source, lesson_id=...)` and `Pipeline.youtube(url, lesson_id=...)` accept a caller-authorised lesson identity. The existing prepared and mock calls remain compatible. Real graph-publishing adapters require a lesson ID in RequestContext.allowed_lesson_ids. Published source manifests store raw typed records for exact round-trip reuse. The JSON-facing Lesson.to_dict keeps schema 2.1 and the existing pause schedule by default.
+
+## Phase 7 learning records
+
+| Record / interface | Invariant |
+|---|---|
+| SemanticScorer | Optional relevance scores for the bounded eligible SearchChunks, finite values in [0, 1] keyed by submitted IDs |
+| ConceptSelection | Pinned Focus, scoped node ID, label and kind |
+| PracticeItem | Opaque item/version, concept, public prompt and reviewed EvidenceLinks; private rubric resides in LearningState |
+| AttemptResult | Attempt ID, item ID, version, correct/incorrect/clarify; clarification only for unresolved response |
+| LearningProgress | Concept-scoped graded and correct attempt counts and last graded status |
+| Feedback | Attempt, grounded correction, optional derivation, reviewed citations and revisit Focus, brief/guided style; clarification does not reveal rubric |
+| SourcePair | Explicit same-session pairing of distinct PDF and YouTube lesson selections |
+| PairedRetrieval / SourceReading / PairedComparison | Separate pinned source bundles and citations, status, literal shared facts or compatible checked numerical comparison |
+
+The live Pipeline.practice projection contains public PracticeItem fields and no answer key. The typed create_practice API reports unsupported evidence explicitly. The existing prepared practice result remains compatible. Grade accepts typed text or the existing finalized Transcript, preserves alternatives and returns clarify when plausible answers differ. Exact numeric evaluation supports decimals, signed English numbers and rational equivalents with an explicit nonnegative tolerance. Source-specific identifiers and video horizons remain checked on retrieval and feedback.

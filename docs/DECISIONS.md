@@ -78,3 +78,15 @@ No additional runtime dependency or external inference was used. A persistent co
 | Bounded public YouTube window analysis | Canonical IDs, explicit permission metadata, clipping capability and overlap-aware budgets constrain provider work. |
 | Conservative timing and separate silence verification | Estimated intervals are never frame-exact. A state becomes navigable after its evidence completes; narration defaults to pause, and automatic timing needs verified margins. |
 | Independent source graph revisions | No cross-lesson relationship or data access is inferred from a shared equation, visual or topic. |
+
+## Phase 7 learning and retrieval
+
+| Decision | Rationale |
+|---|---|
+| Optional bounded semantic reranking | Lexical and graph retrieval remain available. Send only authorized eligible candidates and validate scores, then use reviewed evidence for reasoning. |
+| Explicit source pairing | PDF and video graph identities stay independent. An authorized learner pairs exact pinned selections, and either source must meet its own evidence/time checks. |
+| Checked evaluator generates private rubrics | Practice variations use accepted source equations, table values or source text. Public practice has an opaque version without the expected response. |
+| Exact numeric grading and explicit unit/tolerance handling | Accept equivalent rational forms and supported spoken numbers without executing learner input. |
+| Separate clarification result | Competing final transcript alternatives do not count as incorrect and do not expose the solution. |
+| Bounded session learning memory | Idempotent attempt IDs, concept counts, preferences and pair registration remain owner/session scoped, with expiry and no raw learner response retained. |
+| Personalized feedback from checked evidence | Learner-selected explanation style overrides automatic guidance and revisits the pinned source. |
