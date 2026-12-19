@@ -1,0 +1,375 @@
+{
+  "pdf": "QUESTION PAPER_ I Pre-Board_XII_Physics__2026-27_QP.pdf",
+  "lesson_id": "pdf_question_paper__i_pre_board_xii_physics__2026_27_qp",
+  "model": "gemini-3.8-flash",
+  "review_version": "human-file:44136fa355b3678a",
+  "error": null,
+  "elapsed_ms": 52135,
+  "provider_version": "gemini-vision-6709860a3d:gemini-3.8-flash",
+  "rebuilt_after_cached_provider_failure": false,
+  "model_calls": {
+    "ocr": 2,
+    "figure": 2,
+    "failed": 0,
+    "latency_ms": [
+      4629,
+      5766,
+      10263,
+      8910
+    ],
+    "input_tokens": 6098,
+    "output_tokens": 3921,
+    "errors": []
+  },
+  "review": {
+    "pending_total": 105,
+    "new_pending": 21
+  },
+  "revision": "0d84650761094e60935b1c09d50d5ebe",
+  "coverage": 0.9574468085106383,
+  "warnings": [
+    "Page 1: visual claims awaiting review.",
+    "Page 2: visual claims awaiting review."
+  ],
+  "pages": [
+    {
+      "page": 1,
+      "blocks": [
+        {
+          "id": "p1_b1",
+          "kind": "text",
+          "text": "MATHEMATICS Name: _________________________",
+          "description": "MATHEMATICS Name: _________________________",
+          "visual": null
+        },
+        {
+          "id": "p1_b2",
+          "kind": "heading",
+          "text": "Quadratic functions",
+          "description": "Quadratic functions",
+          "visual": null
+        },
+        {
+          "id": "p1_b3",
+          "kind": "text",
+          "text": "A quadratic in vertex form reveals the turning point (h, k) directly. The coefficient a determines",
+          "description": "A quadratic in vertex form reveals the turning point (h, k) directly. The coefficient a determines",
+          "visual": null
+        },
+        {
+          "id": "p1_b4",
+          "kind": "text",
+          "text": "whether the parabola opens upward or downward, and how wide it is. The tangent to q is not",
+          "description": "whether the parabola opens upward or downward, and how wide it is. The tangent to q is not",
+          "visual": null
+        },
+        {
+          "id": "p1_b5",
+          "kind": "equation",
+          "text": "horizontal except when x = 1.",
+          "description": "horizontal except when x equals 1.",
+          "visual": null
+        },
+        {
+          "id": "p1_b6",
+          "kind": "text",
+          "text": "Explore the three functions",
+          "description": "Explore the three functions",
+          "visual": null
+        },
+        {
+          "id": "p1_b7",
+          "kind": "equation",
+          "text": "p(x) = 0.5(x + 2)² − 4",
+          "description": "p open parenthesis x close parenthesis equals 0.5 open parenthesis x + 2 close parenthesis squared minus 4",
+          "visual": null
+        },
+        {
+          "id": "p1_b8",
+          "kind": "equation",
+          "text": "q(x) = −1(x − 1)² + 9",
+          "description": "q open parenthesis x close parenthesis equals negative 1 open parenthesis x minus 1 close parenthesis squared + 9",
+          "visual": null
+        },
+        {
+          "id": "p1_b9",
+          "kind": "equation",
+          "text": "r(x) = 1.25(x − 3)² − 7",
+          "description": "r open parenthesis x close parenthesis equals 1.25 open parenthesis x minus 3 close parenthesis squared minus 7",
+          "visual": null
+        },
+        {
+          "id": "p1_b10",
+          "kind": "table",
+          "text": null,
+          "description": "Visual details unavailable or awaiting review.",
+          "visual": "unclear"
+        },
+        {
+          "id": "p1_b11",
+          "kind": "text",
+          "text": "20",
+          "description": "20",
+          "visual": null
+        },
+        {
+          "id": "p1_b12",
+          "kind": "text",
+          "text": "p(x)",
+          "description": "p(x)",
+          "visual": null
+        },
+        {
+          "id": "p1_b13",
+          "kind": "text",
+          "text": "16",
+          "description": "16",
+          "visual": null
+        },
+        {
+          "id": "p1_b14",
+          "kind": "text",
+          "text": "12",
+          "description": "12",
+          "visual": null
+        },
+        {
+          "id": "p1_b15",
+          "kind": "text",
+          "text": "8",
+          "description": "8",
+          "visual": null
+        },
+        {
+          "id": "p1_b16",
+          "kind": "text",
+          "text": "y",
+          "description": "y",
+          "visual": null
+        },
+        {
+          "id": "p1_b17",
+          "kind": "text",
+          "text": "q(x)",
+          "description": "q(x)",
+          "visual": null
+        },
+        {
+          "id": "p1_b18",
+          "kind": "text",
+          "text": "4",
+          "description": "4",
+          "visual": null
+        },
+        {
+          "id": "p1_b19",
+          "kind": "text",
+          "text": "0",
+          "description": "0",
+          "visual": null
+        },
+        {
+          "id": "p1_b20",
+          "kind": "text",
+          "text": "-4",
+          "description": "-4",
+          "visual": null
+        },
+        {
+          "id": "p1_b21",
+          "kind": "text",
+          "text": "-8",
+          "description": "-8",
+          "visual": null
+        },
+        {
+          "id": "p1_b22",
+          "kind": "text",
+          "text": "-3 -2 -1 0 1 2 3 4 5",
+          "description": "-3 -2 -1 0 1 2 3 4 5",
+          "visual": null
+        },
+        {
+          "id": "p1_b23",
+          "kind": "text",
+          "text": "x",
+          "description": "x",
+          "visual": null
+        },
+        {
+          "id": "p1_b24",
+          "kind": "text",
+          "text": "p(x) q(x)",
+          "description": "p(x) q(x)",
+          "visual": null
+        },
+        {
+          "id": "p1_b25",
+          "kind": "caption",
+          "text": "Figure 1: Graphs of p(x) (solid) and q(x) (dashed), drawn on the same axes.",
+          "description": "Figure 1: Graphs of p(x) (solid) and q(x) (dashed), drawn on the same axes.",
+          "visual": null
+        },
+        {
+          "id": "p1_b26",
+          "kind": "text",
+          "text": "Secondary school worksheet Page 1 of 2",
+          "description": "Secondary school worksheet Page 1 of 2",
+          "visual": null
+        }
+      ]
+    },
+    {
+      "page": 2,
+      "blocks": [
+        {
+          "id": "p2_b1",
+          "kind": "text",
+          "text": "MATHEMATICS Name: _________________________",
+          "description": "MATHEMATICS Name: _________________________",
+          "visual": null
+        },
+        {
+          "id": "p2_b2",
+          "kind": "heading",
+          "text": "Apply the model",
+          "description": "Apply the model",
+          "visual": null
+        },
+        {
+          "id": "p2_b3",
+          "kind": "text",
+          "text": "A moving object has height q(t) metres after t seconds. Its horizontal distance is measured from",
+          "description": "A moving object has height q(t) metres after t seconds. Its horizontal distance is measured from",
+          "visual": null
+        },
+        {
+          "id": "p2_b4",
+          "kind": "text",
+          "text": "the starting point. Use Figure 1 and Table 1 to investigate the model.",
+          "description": "the starting point. Use Figure 1 and Table 1 to investigate the model.",
+          "visual": null
+        },
+        {
+          "id": "p2_b5",
+          "kind": "caption",
+          "text": "Table 1",
+          "description": "Table 1",
+          "visual": null
+        },
+        {
+          "id": "p2_b6",
+          "kind": "table",
+          "text": null,
+          "description": "Visual details unavailable or awaiting review.",
+          "visual": "unclear"
+        },
+        {
+          "id": "p2_b7",
+          "kind": "text",
+          "text": "Time (s) Height (m) Horizontal distance (m)",
+          "description": "Time (s) Height (m) Horizontal distance (m)",
+          "visual": null
+        },
+        {
+          "id": "p2_b8",
+          "kind": "text",
+          "text": "0 8 0",
+          "description": "0 8 0",
+          "visual": null
+        },
+        {
+          "id": "p2_b9",
+          "kind": "text",
+          "text": "1 9 2",
+          "description": "1 9 2",
+          "visual": null
+        },
+        {
+          "id": "p2_b10",
+          "kind": "text",
+          "text": "2 8 4",
+          "description": "2 8 4",
+          "visual": null
+        },
+        {
+          "id": "p2_b11",
+          "kind": "text",
+          "text": "3 5",
+          "description": "3 5",
+          "visual": null
+        },
+        {
+          "id": "p2_b12",
+          "kind": "text",
+          "text": "4 0* 8",
+          "description": "4 0* 8",
+          "visual": null
+        },
+        {
+          "id": "p2_b13",
+          "kind": "footnote",
+          "text": "* The height at 4 s is the modelled ground-contact value.",
+          "description": "* The height at 4 s is the modelled ground-contact value.",
+          "visual": null
+        },
+        {
+          "id": "p2_b14",
+          "kind": "heading",
+          "text": "Practice questions",
+          "description": "Practice questions",
+          "visual": null
+        },
+        {
+          "id": "p2_b15",
+          "kind": "text",
+          "text": "1. Using Figure 1, state the coordinates of the vertex of p and describe whether it is a maximum or",
+          "description": "1. Using Figure 1, state the coordinates of the vertex of p and describe whether it is a maximum or",
+          "visual": null
+        },
+        {
+          "id": "p2_b16",
+          "kind": "text",
+          "text": "minimum.",
+          "description": "minimum.",
+          "visual": null
+        },
+        {
+          "id": "p2_b17",
+          "kind": "text",
+          "text": "2. Compare the two x-intercepts of q in Figure 1. Which one corresponds to the final time in Table 1?",
+          "description": "2. Compare the two x-intercepts of q in Figure 1. Which one corresponds to the final time in Table 1?",
+          "visual": null
+        },
+        {
+          "id": "p2_b18",
+          "kind": "text",
+          "text": "3. Use the pattern in Table 1 to calculate the missing horizontal distance. Explain your method.",
+          "description": "3. Use the pattern in Table 1 to calculate the missing horizontal distance. Explain your method.",
+          "visual": null
+        },
+        {
+          "id": "p2_b19",
+          "kind": "text",
+          "text": "4. Using the graph and Table 1, determine the interval of time for which the height falls, and explain",
+          "description": "4. Using the graph and Table 1, determine the interval of time for which the height falls, and explain",
+          "visual": null
+        },
+        {
+          "id": "p2_b20",
+          "kind": "text",
+          "text": "why.",
+          "description": "why.",
+          "visual": null
+        },
+        {
+          "id": "p2_b21",
+          "kind": "text",
+          "text": "Secondary school worksheet Page 2 of 2",
+          "description": "Secondary school worksheet Page 2 of 2",
+          "visual": null
+        }
+      ]
+    }
+  ]
+}

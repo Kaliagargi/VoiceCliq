@@ -1,0 +1,483 @@
+{
+  "pdf": "Photosynthesis_Worksheet.pdf",
+  "lesson_id": "pdf_photosynthesis_worksheet",
+  "model": "gemini-3.8-flash",
+  "review_version": "human-file:44136fa355b3678a",
+  "error": null,
+  "elapsed_ms": 113770,
+  "provider_version": "gemini-vision-6709860a3d:gemini-3.8-flash",
+  "rebuilt_after_cached_provider_failure": false,
+  "model_calls": {
+    "ocr": 3,
+    "figure": 3,
+    "failed": 0,
+    "latency_ms": [
+      14479,
+      10213,
+      19617,
+      8028,
+      17666,
+      13442
+    ],
+    "input_tokens": 9210,
+    "output_tokens": 13255,
+    "errors": []
+  },
+  "review": {
+    "pending_total": 84,
+    "new_pending": 84
+  },
+  "revision": "c91503d81e7440c4a249aa9534308d03",
+  "coverage": 0.8709677419354839,
+  "warnings": [
+    "Page 1: visual claims awaiting review.",
+    "Page 2: unreviewed OCR text withheld.",
+    "Page 2: visual claims awaiting review."
+  ],
+  "pages": [
+    {
+      "page": 1,
+      "blocks": [
+        {
+          "id": "p1_b1",
+          "kind": "text",
+          "text": "BIOLOGY Name: _________________________",
+          "description": "BIOLOGY Name: _________________________",
+          "visual": null
+        },
+        {
+          "id": "p1_b2",
+          "kind": "heading",
+          "text": "Photosynthesis in plants",
+          "description": "Photosynthesis in plants",
+          "visual": null
+        },
+        {
+          "id": "p1_b3",
+          "kind": "text",
+          "text": "Plants make glucose by using light energy to combine carbon dioxide and water in chloroplasts.",
+          "description": "Plants make glucose by using light energy to combine carbon dioxide and water in chloroplasts.",
+          "visual": null
+        },
+        {
+          "id": "p1_b4",
+          "kind": "text",
+          "text": "Carbon dioxide enters through stomata in leaves, while roots absorb water that moves upward via",
+          "description": "Carbon dioxide enters through stomata in leaves, while roots absorb water that moves upward via",
+          "visual": null
+        },
+        {
+          "id": "p1_b5",
+          "kind": "text",
+          "text": "the xylem.",
+          "description": "the xylem.",
+          "visual": null
+        },
+        {
+          "id": "p1_b6",
+          "kind": "text",
+          "text": "Stomata allow carbon dioxide to diffuse into leaves during daylight except when they close, for",
+          "description": "Stomata allow carbon dioxide to diffuse into leaves during daylight except when they close, for",
+          "visual": null
+        },
+        {
+          "id": "p1_b7",
+          "kind": "text",
+          "text": "example during water stress. Oxygen is released during photosynthesis; the glucose can be used",
+          "description": "example during water stress. Oxygen is released during photosynthesis; the glucose can be used",
+          "visual": null
+        },
+        {
+          "id": "p1_b8",
+          "kind": "text",
+          "text": "in respiration or stored as starch.",
+          "description": "in respiration or stored as starch.",
+          "visual": null
+        },
+        {
+          "id": "p1_b9",
+          "kind": "text",
+          "text": "The pathway of materials",
+          "description": "The pathway of materials",
+          "visual": null
+        },
+        {
+          "id": "p1_b10",
+          "kind": "figure",
+          "text": null,
+          "description": "Visual details unavailable or awaiting review.",
+          "visual": "unclear"
+        },
+        {
+          "id": "p1_b11",
+          "kind": "text",
+          "text": "Stomata",
+          "description": "Stomata",
+          "visual": null
+        },
+        {
+          "id": "p1_b12",
+          "kind": "text",
+          "text": "Sunlight",
+          "description": "Sunlight",
+          "visual": null
+        },
+        {
+          "id": "p1_b13",
+          "kind": "text",
+          "text": "Roots",
+          "description": "Roots",
+          "visual": null
+        },
+        {
+          "id": "p1_b14",
+          "kind": "text",
+          "text": "Carbon dioxide",
+          "description": "Carbon dioxide",
+          "visual": null
+        },
+        {
+          "id": "p1_b15",
+          "kind": "text",
+          "text": "Absorb water",
+          "description": "Absorb water",
+          "visual": null
+        },
+        {
+          "id": "p1_b16",
+          "kind": "text",
+          "text": "Provides energy",
+          "description": "Provides energy",
+          "visual": null
+        },
+        {
+          "id": "p1_b17",
+          "kind": "text",
+          "text": "enters leaf",
+          "description": "enters leaf",
+          "visual": null
+        },
+        {
+          "id": "p1_b18",
+          "kind": "text",
+          "text": "from soil",
+          "description": "from soil",
+          "visual": null
+        },
+        {
+          "id": "p1_b19",
+          "kind": "text",
+          "text": "to chlorophyll",
+          "description": "to chlorophyll",
+          "visual": null
+        },
+        {
+          "id": "p1_b20",
+          "kind": "text",
+          "text": "Xylem",
+          "description": "Xylem",
+          "visual": null
+        },
+        {
+          "id": "p1_b21",
+          "kind": "text",
+          "text": "Carries water upward",
+          "description": "Carries water upward",
+          "visual": null
+        },
+        {
+          "id": "p1_b22",
+          "kind": "text",
+          "text": "Chloroplasts",
+          "description": "Chloroplasts",
+          "visual": null
+        },
+        {
+          "id": "p1_b23",
+          "kind": "text",
+          "text": "Photosynthesis",
+          "description": "Photosynthesis",
+          "visual": null
+        },
+        {
+          "id": "p1_b24",
+          "kind": "text",
+          "text": "makes glucose and oxygen",
+          "description": "makes glucose and oxygen",
+          "visual": null
+        },
+        {
+          "id": "p1_b25",
+          "kind": "text",
+          "text": "Oxygen",
+          "description": "Oxygen",
+          "visual": null
+        },
+        {
+          "id": "p1_b26",
+          "kind": "text",
+          "text": "Glucose",
+          "description": "Glucose",
+          "visual": null
+        },
+        {
+          "id": "p1_b27",
+          "kind": "text",
+          "text": "Diffuses out of leaf",
+          "description": "Diffuses out of leaf",
+          "visual": null
+        },
+        {
+          "id": "p1_b28",
+          "kind": "text",
+          "text": "Used or stored",
+          "description": "Used or stored",
+          "visual": null
+        },
+        {
+          "id": "p1_b29",
+          "kind": "text",
+          "text": "Starch",
+          "description": "Starch",
+          "visual": null
+        },
+        {
+          "id": "p1_b30",
+          "kind": "text",
+          "text": "Respiration",
+          "description": "Respiration",
+          "visual": null
+        },
+        {
+          "id": "p1_b31",
+          "kind": "text",
+          "text": "Stored carbohydrate",
+          "description": "Stored carbohydrate",
+          "visual": null
+        },
+        {
+          "id": "p1_b32",
+          "kind": "text",
+          "text": "Releases energy",
+          "description": "Releases energy",
+          "visual": null
+        },
+        {
+          "id": "p1_b33",
+          "kind": "caption",
+          "text": "Figure 1: Movement of materials into photosynthesis and the branching uses of its products.",
+          "description": "Figure 1: Movement of materials into photosynthesis and the branching uses of its products.",
+          "visual": null
+        },
+        {
+          "id": "p1_b34",
+          "kind": "text",
+          "text": "Secondary school worksheet Page 1 of 2",
+          "description": "Secondary school worksheet Page 1 of 2",
+          "visual": null
+        }
+      ]
+    },
+    {
+      "page": 2,
+      "blocks": [
+        {
+          "id": "p2_b1",
+          "kind": "text",
+          "text": "BIOLOGY Name: _________________________",
+          "description": "BIOLOGY Name: _________________________",
+          "visual": null
+        },
+        {
+          "id": "p2_b2",
+          "kind": "table",
+          "text": null,
+          "description": "Visual details unavailable or awaiting review.",
+          "visual": "unclear"
+        },
+        {
+          "id": "p2_b3",
+          "kind": "heading",
+          "text": "Stomata and photosynthesis",
+          "description": "Stomata and photosynthesis",
+          "visual": null
+        },
+        {
+          "id": "p2_b4",
+          "kind": "text",
+          "text": "Study the two states of the stomatal pore in Figure 2. Then examine the illustrative oxygen-bubble",
+          "description": "Study the two states of the stomatal pore in Figure 2. Then examine the illustrative oxygen-bubble",
+          "visual": null
+        },
+        {
+          "id": "p2_b5",
+          "kind": "text",
+          "text": "counts from waterweed under two light levels in Table 1.",
+          "description": "counts from waterweed under two light levels in Table 1.",
+          "visual": null
+        },
+        {
+          "id": "p2_b6",
+          "kind": "text",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
+        },
+        {
+          "id": "p2_b7",
+          "kind": "text",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
+        },
+        {
+          "id": "p2_b8",
+          "kind": "text",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
+        },
+        {
+          "id": "p2_b9",
+          "kind": "text",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
+        },
+        {
+          "id": "p2_b10",
+          "kind": "text",
+          "text": null,
+          "description": "Text reading is uncertain and requires review.",
+          "visual": null
+        },
+        {
+          "id": "p2_b11",
+          "kind": "caption",
+          "text": "Figure 2: (a) Open and (b) closed stomatal pore.",
+          "description": "Figure 2: (a) Open and (b) closed stomatal pore.",
+          "visual": null
+        },
+        {
+          "id": "p2_b12",
+          "kind": "text",
+          "text": "Source: NCERT Class 10 Science, Life Processes, Figure 5.3, p. 83 (2026-27).",
+          "description": "Source: NCERT Class 10 Science, Life Processes, Figure 5.3, p. 83 (2026-27).",
+          "visual": null
+        },
+        {
+          "id": "p2_b13",
+          "kind": "caption",
+          "text": "Table 1",
+          "description": "Table 1",
+          "visual": null
+        },
+        {
+          "id": "p2_b14",
+          "kind": "table",
+          "text": null,
+          "description": "Visual details unavailable or awaiting review.",
+          "visual": "unclear"
+        },
+        {
+          "id": "p2_b15",
+          "kind": "text",
+          "text": "Temperature (°C) Bright (bubbles/min) Dim (bubbles/min)",
+          "description": "Temperature (°C) Bright (bubbles/min) Dim (bubbles/min)",
+          "visual": null
+        },
+        {
+          "id": "p2_b16",
+          "kind": "text",
+          "text": "10 3 1",
+          "description": "10 3 1",
+          "visual": null
+        },
+        {
+          "id": "p2_b17",
+          "kind": "text",
+          "text": "15 7 3",
+          "description": "15 7 3",
+          "visual": null
+        },
+        {
+          "id": "p2_b18",
+          "kind": "text",
+          "text": "20 14 6",
+          "description": "20 14 6",
+          "visual": null
+        },
+        {
+          "id": "p2_b19",
+          "kind": "text",
+          "text": "25 22",
+          "description": "25 22",
+          "visual": null
+        },
+        {
+          "id": "p2_b20",
+          "kind": "text",
+          "text": "30 26 10",
+          "description": "30 26 10",
+          "visual": null
+        },
+        {
+          "id": "p2_b21",
+          "kind": "text",
+          "text": "35 18* 8",
+          "description": "35 18* 8",
+          "visual": null
+        },
+        {
+          "id": "p2_b22",
+          "kind": "footnote",
+          "text": "* The bright-light rate at 35 °C is a mean rounded to the nearest whole bubble per minute.",
+          "description": "* The bright-light rate at 35 °C is a mean rounded to the nearest whole bubble per minute.",
+          "visual": null
+        },
+        {
+          "id": "p2_b23",
+          "kind": "text",
+          "text": "Blank cell: no measurement recorded.",
+          "description": "Blank cell: no measurement recorded.",
+          "visual": null
+        },
+        {
+          "id": "p2_b24",
+          "kind": "heading",
+          "text": "Comprehension questions",
+          "description": "Comprehension questions",
+          "visual": null
+        },
+        {
+          "id": "p2_b25",
+          "kind": "text",
+          "text": "1. Which labelled cells control the opening and closing of the pore in Figure 2?",
+          "description": "1. Which labelled cells control the opening and closing of the pore in Figure 2?",
+          "visual": null
+        },
+        {
+          "id": "p2_b26",
+          "kind": "text",
+          "text": "2. How would closing stomata affect carbon dioxide entry into a leaf?",
+          "description": "2. How would closing stomata affect carbon dioxide entry into a leaf?",
+          "visual": null
+        },
+        {
+          "id": "p2_b27",
+          "kind": "text",
+          "text": "3. At which recorded temperature is the bright-light bubble rate highest?",
+          "description": "3. At which recorded temperature is the bright-light bubble rate highest?",
+          "visual": null
+        },
+        {
+          "id": "p2_b28",
+          "kind": "text",
+          "text": "Secondary school worksheet Page 2 of 2",
+          "description": "Secondary school worksheet Page 2 of 2",
+          "visual": null
+        }
+      ]
+    }
+  ]
+}
