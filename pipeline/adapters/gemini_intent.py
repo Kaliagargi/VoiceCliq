@@ -147,6 +147,7 @@ class GeminiIntentProvider:
         self.timeout_seconds = timeout_seconds
         self.max_calls = max_calls
         self.calls: list[CallRecord] = []
+        self.last_candidates: tuple[dict, ...] = ()  # in-memory only, for evaluation evidence
         if client is None:
             key = api_key or require_secret("GEMINI_API_KEY")
             try:
@@ -203,6 +204,7 @@ class GeminiIntentProvider:
             except (TypeError, ValueError) as exc:
                 raise OutputValidationError("Intent model returned malformed JSON.") from exc
             result = sanitise_candidates(payload)
+            self.last_candidates = result
         finally:
             usage = getattr(response, "usage_metadata", None)
             self.calls.append(CallRecord(self.model, int((time.monotonic() - started) * 1000),

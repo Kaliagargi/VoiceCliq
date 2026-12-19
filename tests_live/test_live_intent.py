@@ -67,6 +67,7 @@ class LiveIntentTests(unittest.TestCase):
             records.append({"question": question, "expected": expected, "required": list(needles), "status": answer.status,
                             "answer": answer.answer, "clarification": answer.clarification,
                             "citations": sorted({c.evidence_id for c in answer.citations}), "pass": ok,
+                            "model_candidates": list(intent.last_candidates),
                             "turn_ms": int((time.monotonic() - started) * 1000), "model_ms": call.latency_ms,
                             "input_tokens": call.input_tokens, "output_tokens": call.output_tokens})
             if not ok:
