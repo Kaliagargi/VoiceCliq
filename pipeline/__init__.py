@@ -1,8 +1,9 @@
 """Public interface for the DrishtiAI worker."""
 from os import PathLike
+from collections.abc import Mapping
 from uuid import uuid4
 from .config import PipelineConfig
-from .contracts import RequestContext
+from .contracts import RequestContext, require_integer, require_text
 from .errors import ConfigurationError, FeatureUnavailableError, InputValidationError
 from .ports import LivePorts, ProgressCallback, SourceRequest
 from .progress import StageReporter
@@ -57,21 +58,35 @@ class Pipeline:
         return run(uuid4().hex, "pdf", data, self.provider, self.progress)
 
     @staticmethod
-    def _resolve(lesson, item_id):
-        item = next((i for i in items(lesson) if i["id"] == item_id), None)
-        if item is None:
-            raise ValueError("Unknown lesson item")
-        if lesson["source_type"] == "youtube":
-            return item, {"time_ms": item["observed_ms"]}
-        page = next(p["page"] for p in lesson["pages"] if item in p["blocks"])
-        return item, {"page": page, "block_id": item_id}
+    def _resolve(lesson: Mapping, item_id: str) -> tuple[dict, dict]:
+        """Resolve exactly one prepared item and validate its physical location."""
+        require_text(item_id, "item_id")
+        if not isinstance(lesson, Mapping):
+            raise InputValidationError("Expected a lesson mapping.")
+        if lesson.get("mode") == "live" or lesson.get("schema_version") == "2.1":
+            raise InputValidationError("Use a live pipeline for a live lesson.")
+        if lesson.get("source_type") not in ("pdf", "youtube"):
+            raise InputValidationError("Unsupported lesson source type.")
+        try:
+            matches = [item for item in items(lesson) if item["id"] == item_id]
+            if len(matches) != 1:
+                raise InputValidationError("Unknown or ambiguous lesson item.")
+            item = matches[0]
+            if not isinstance(item, dict):
+                raise InputValidationError("Lesson item must be an object.")
+            if lesson["source_type"] == "youtube":
+                require_integer(item.get("observed_ms"), "observed_ms")
+                return item, {"time_ms": item["observed_ms"]}
+            page = next(p["page"] for p in lesson["pages"] if item in p["blocks"])
+            require_integer(page, "page", 1)
+            return item, {"page": page, "block_id": item_id}
+        except (KeyError, TypeError, StopIteration) as exc:
+            raise InputValidationError("Invalid lesson selection structure.") from exc
 
     def ask(self, lesson, item_id, question):
         if self.ports is not None:
             self.context.require_lesson(lesson.get("lesson_id"), lesson.get("owner_scope"))
             raise FeatureUnavailableError("Live question reasoning is scheduled for Phase 3.")
-        if isinstance(lesson, dict) and (lesson.get("mode") == "live" or lesson.get("schema_version") == "2.1"):
-            raise InputValidationError("Use a live pipeline for a live lesson.")
         item, location = self._resolve(lesson, item_id)
         answer = self.provider.tutor(lesson, item, question)
         return {"answer": answer, "uncertain": not answer,
@@ -81,8 +96,6 @@ class Pipeline:
         if self.ports is not None:
             self.context.require_lesson(lesson.get("lesson_id"), lesson.get("owner_scope"))
             raise FeatureUnavailableError("Live practice generation is scheduled for Phase 7.")
-        if isinstance(lesson, dict) and (lesson.get("mode") == "live" or lesson.get("schema_version") == "2.1"):
-            raise InputValidationError("Use a live pipeline for a live lesson.")
         item, location = self._resolve(lesson, item_id)
         pair = self.provider.practice(lesson, item)
         if pair is None:
