@@ -18,6 +18,10 @@ from .resolution import BoundIntent, build_glossary, choose_clarification, resol
 
 logger = logging.getLogger("pipeline.reasoning")
 
+_OPERATION_WORDS = {"VALUE_AT": "a function value", "COMPARE_AT": "a comparison of two curves",
+                    "EXTREMUM": "a minimum or maximum", "TABLE_LOOKUP": "a table value", "FOLLOW_EDGE": "what comes next",
+                    "READ": "reading the text", "DESCRIBE": "a description", "EXPLAIN": "an explanation"}
+
 
 class ReasoningEngine:
     """Scoped graph-backed question engine with replaceable intent interpretation."""
@@ -69,8 +73,15 @@ class ReasoningEngine:
             glossary = build_glossary(snapshot, focus)
             candidates = parse_intent(text, glossary, lease.memory, context, self.config, self.intent)
             meanings = tuple(dict.fromkeys(resolve_followup(candidate, focus, snapshot, lease.previous) for candidate in candidates))
+            viable = tuple(meaning for meaning in meanings if meaning.ready and meaning.operation != "UNKNOWN")
+            if len(meanings) > 1 and len(viable) == 1:
+                # Several readings were proposed but only one binds to this material: use it, never guess between two.
+                meanings = viable
             if len(meanings) > 1:
-                question = "Which interpretation did you mean? Please specify the operation and entities."
+                kinds = tuple(dict.fromkeys(_OPERATION_WORDS.get(meaning.operation, "something else")
+                                            for meaning in (viable or meanings)))
+                question = ("Do you mean " + " or ".join(kinds) + "?" if len(kinds) > 1
+                            else "Which interpretation did you mean? Please specify the operation and entities.")
                 answer = Answer(turn_id, "clarify", None, question, True, (), (), focus.revision, question)
             else:
                 bound = meanings[0]

@@ -77,6 +77,28 @@ class GraphNamingTests(unittest.TestCase):
             self.assertEqual(answer.status, "answered", mentions)
             self.assertIn("8", answer.answer)
 
+    def test_only_the_reading_that_binds_is_used(self):
+        """Live finding: 'the height at 2 seconds' was read both as a table lookup and as a function value."""
+        store = SQLiteGraphStore()
+        self.addCleanup(store.close)
+
+        class TwoReadings:
+            def parse_intent(self, *args):
+                return ({"operation": "TABLE_LOOKUP", "mentions": ["2 seconds", "the height"], "missing_slots": [], "spans": []},
+                        {"operation": "VALUE_AT", "mentions": ["the height"], "x": "2", "missing_slots": [], "spans": []})
+
+        access = LiveGraphAccess(store)
+        ai = Pipeline.live(CONFIG, CTX, LivePorts(LivePdfAnalysis(store, vision=Reading(TABLE), reviewer=Approve(),
+                                                                  provider_version="v", review_version="r"),
+                                                  Mock(), reasoning=ReasoningEngine(store, TwoReadings(), CONFIG),
+                                                  retrieval=access, evidence=access))
+        lesson = ai.pdf(image_pdf(), lesson_id="lesson")
+        block = next(b for b in lesson["pages"][0]["blocks"] if b.get("visual_id"))
+        focus = Focus("lesson", lesson["revision"], block["id"], PdfLocation(1, block["id"]), 0, block["visual_id"], None)
+        answer = ai.ask_detailed(focus, "What is the height at 2 seconds?", "session", "turn")
+        self.assertEqual(answer.status, "answered")
+        self.assertIn("Height for Time 2 s is 8 m", answer.answer)
+
     def test_blank_cell_is_not_reported_as_a_number(self):
         answer = self.ask(None, TABLE, "What is the distance at 3 seconds?",
                           {"operation": "TABLE_LOOKUP", "mentions": ["3 seconds", "the distance"], "missing_slots": [], "spans": []})
