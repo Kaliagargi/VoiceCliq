@@ -11,11 +11,11 @@ from time import time
 from typing import Iterator, Protocol
 from uuid import uuid4
 
-from ..contracts import Evidence, RequestContext, record_dict, require_text
+from ..contracts import Evidence, PdfLocation, RequestContext, record_dict, require_text
 from ..errors import InputValidationError
 from .build import claims_conflict, validate_relation
-from .schema import (Alias, BuildHandle, ClaimEvidence, Edge, GraphConflictError, GraphError, GraphIntegrityError, GraphNotFoundError,
-                     GraphRef, Node, ReviewState, RevisionScope, RevisionSpec, canonical_json, location_from_dict,
+from .schema import (Alias, BuildHandle, ClaimEvidence, Edge, GraphConflictError, GraphError, GraphIntegrityError, GraphManifest, GraphNotFoundError,
+                     GraphRef, ManifestItem, Node, ReviewState, RevisionScope, RevisionSpec, SearchChunk, canonical_json, location_from_dict,
                      normalize_label, validate_location)
 
 GRAPH_SCHEMA_VERSION = 1
@@ -135,6 +135,8 @@ class GraphStore(Protocol):
     def add_claim(self, context: RequestContext, build: BuildHandle, edge: Edge) -> Edge: ...
     def attach_evidence(self, context: RequestContext, build: BuildHandle, edge_id: str, links: tuple[ClaimEvidence, ...]) -> Edge: ...
     def review_claim(self, context: RequestContext, build: BuildHandle, edge_id: str, state: ReviewState, reviewer: str) -> Edge: ...
+    def set_manifest(self, context: RequestContext, build: BuildHandle, manifest: GraphManifest) -> None: ...
+    def index_chunks(self, context: RequestContext, build: BuildHandle, blocks: tuple[SearchChunk, ...]) -> None: ...
 
 
 class SQLiteGraphStore:
@@ -485,3 +487,82 @@ class SQLiteGraphStore:
                        (state, reviewer, *scope.key, edge_id))
             self._touch(db, scope)
             return self._edge(db, scope, edge_id)
+
+    @staticmethod
+    def _manifest_from_row(row: sqlite3.Row) -> GraphManifest | None:
+        """Restore the typed navigation manifest from a revision row."""
+        if row["manifest_json"] is None:
+            return None
+        value = json.loads(row["manifest_json"])
+        items = tuple(ManifestItem(item["id"], location_from_dict(item["location"]), item["visual_id"])
+                      for item in value["items"])
+        return GraphManifest(items, value["coverage"], tuple(value["warnings"]))
+
+    def set_manifest(self, context: RequestContext, build: BuildHandle, manifest: GraphManifest) -> None:
+        """Stage a source-specific ordered navigation manifest for atomic publication."""
+        if not isinstance(manifest, GraphManifest):
+            raise InputValidationError("Expected a typed graph manifest.")
+        with self._transaction(write=True) as db:
+            row = self._require_build(db, context, build)
+            spec = RevisionSpec(**json.loads(row["spec_json"]))
+            positions = []
+            for item in manifest.items:
+                validate_location(spec, item.location)
+                positions.append(item.location.page if isinstance(item.location, PdfLocation) else item.location.time_ms)
+            if positions != sorted(positions):
+                raise GraphIntegrityError("Manifest items must follow physical page or video order.")
+            all_pages = spec.source_type != "pdf" or set(positions) == set(range(1, spec.page_count + 1))
+            if (not manifest.items or not all_pages or manifest.coverage < 1) and not manifest.warnings:
+                raise GraphIntegrityError("Incomplete navigation coverage must include a warning.")
+            if (not manifest.items or not all_pages) and manifest.coverage == 1:
+                raise GraphIntegrityError("Incomplete navigation cannot declare full coverage.")
+            encoded = canonical_json(record_dict(manifest))
+            if row["manifest_json"] != encoded:
+                db.execute(f"UPDATE revisions SET manifest_json=? WHERE {_SCOPE_WHERE}", (encoded, *build.scope.key))
+                self._touch(db, build.scope)
+
+    @staticmethod
+    def _chunk_from_row(db: sqlite3.Connection, scope: RevisionScope, row: sqlite3.Row) -> SearchChunk:
+        """Decode an indexed complete text group and its scoped relation links."""
+        nodes = db.execute(f"SELECT node_id FROM chunk_nodes WHERE {_SCOPE_WHERE} AND chunk_id=? ORDER BY node_id",
+                           (*scope.key, row["chunk_id"])).fetchall()
+        evidence = db.execute(f"SELECT evidence_id FROM chunk_evidence WHERE {_SCOPE_WHERE} AND chunk_id=? ORDER BY evidence_id",
+                              (*scope.key, row["chunk_id"])).fetchall()
+        return SearchChunk(row["chunk_id"], row["text"], tuple(json.loads(row["heading_path_json"])),
+                           tuple(json.loads(row["item_ids_json"])), tuple(item["node_id"] for item in nodes),
+                           tuple(item["evidence_id"] for item in evidence))
+
+    def index_chunks(self, context: RequestContext, build: BuildHandle, blocks: tuple[SearchChunk, ...]) -> None:
+        """Index intact source groups, rejecting dangling references or conflicting IDs atomically."""
+        if type(blocks) is not tuple or any(not isinstance(block, SearchChunk) for block in blocks):
+            raise InputValidationError("Expected typed search chunks.")
+        with self._transaction(write=True) as db:
+            row = self._require_build(db, context, build)
+            scope = build.scope
+            manifest = self._manifest_from_row(row)
+            if manifest is None:
+                raise GraphIntegrityError("Set the navigation manifest before indexing chunks.")
+            item_ids = {item.id for item in manifest.items}
+            changed = False
+            for chunk in blocks:
+                if not set(chunk.item_ids) <= item_ids:
+                    raise GraphIntegrityError("Search chunk references an unknown navigation item.")
+                for node_id in chunk.node_ids:
+                    self._node(db, scope, node_id)
+                for evidence_id in chunk.evidence_ids:
+                    self._evidence(db, scope, evidence_id)
+                previous = db.execute(f"SELECT * FROM search_chunks WHERE {_SCOPE_WHERE} AND chunk_id=?", (*scope.key, chunk.id)).fetchone()
+                normalized = replace(chunk, node_ids=tuple(sorted(chunk.node_ids)), evidence_ids=tuple(sorted(chunk.evidence_ids)))
+                if previous is not None:
+                    if self._chunk_from_row(db, scope, previous) != normalized:
+                        raise GraphConflictError("Conflicting content for the same search chunk ID.")
+                    continue
+                db.execute("INSERT INTO search_chunks VALUES(?,?,?,?,?,?,?)",
+                           (*scope.key, chunk.id, chunk.text, canonical_json(chunk.heading_path), canonical_json(chunk.item_ids)))
+                db.executemany("INSERT INTO chunk_nodes VALUES(?,?,?,?,?)",
+                               [(*scope.key, chunk.id, node_id) for node_id in chunk.node_ids])
+                db.executemany("INSERT INTO chunk_evidence VALUES(?,?,?,?,?)",
+                               [(*scope.key, chunk.id, evidence_id) for evidence_id in chunk.evidence_ids])
+                changed = True
+            if changed:
+                self._touch(db, scope)

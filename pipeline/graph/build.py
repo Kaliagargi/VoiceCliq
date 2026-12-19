@@ -3,9 +3,10 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from ..contracts import require_text, require_text_tuple
+from ..contracts import Lesson, PdfLocation, VideoLocation, require_text, require_text_tuple
 from ..errors import InputValidationError
-from .schema import (ClaimEvidence, Edge, GraphIntegrityError, LiteralValue, NODE_KINDS, Node,
+from ..validation import validate_prepared_lesson
+from .schema import (ClaimEvidence, Edge, GraphIntegrityError, GraphManifest, LiteralValue, ManifestItem, NODE_KINDS, Node,
                      RevisionScope, canonical_json, stable_id)
 
 
@@ -106,3 +107,26 @@ def claims_conflict(left: Edge, right: Edge) -> bool:
     if same_object:
         return left.polarity != right.polarity
     return left.polarity and right.polarity and relation_rule(left.predicate).single_value
+
+
+def manifest_from_lesson(lesson: Lesson | dict, *, coverage: float | None = None,
+                         warnings: tuple[str, ...] = ()) -> GraphManifest:
+    """Project a typed live or prepared runtime lesson into revision navigation anchors."""
+    if isinstance(lesson, Lesson):
+        data = lesson.to_dict()
+        coverage = lesson.coverage if coverage is None else coverage
+        warnings = lesson.warnings + warnings
+    elif isinstance(lesson, dict) and lesson.get("mode") == "prepared":
+        validate_prepared_lesson(lesson)
+        data = lesson
+        if coverage is None:
+            raise InputValidationError("Prepared graph manifests require declared fixture coverage.")
+    else:
+        raise InputValidationError("Expected a typed live lesson or prepared runtime lesson.")
+    if data["source_type"] == "pdf":
+        items = tuple(ManifestItem(block["id"], PdfLocation(page["page"], block["id"]), block.get("visual_id"))
+                      for page in data["pages"] for block in page["blocks"])
+    else:
+        items = tuple(ManifestItem(moment["id"], VideoLocation(moment["observed_ms"], moment.get("end_ms")), moment.get("visual_id"))
+                      for moment in data["moments"])
+    return GraphManifest(items, coverage, warnings)
