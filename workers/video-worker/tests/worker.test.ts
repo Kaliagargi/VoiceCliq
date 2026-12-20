@@ -1,7 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { deduplicateAndCapFrames, parseShowinfoTimestamps } from "../src/processors/frame.processor";
-import { buildManifest } from "../src/processors/manifest.processor";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { buildManifest, contentTypeFor } from "../src/processors/manifest.processor";
+import { PermanentJobError, waitForTranscript } from "../src/index";
 
 describe("video-worker processors", () => {
   it("parses accurate timestamps from FFmpeg showinfo stderr output", () => {
@@ -57,9 +60,72 @@ describe("video-worker processors", () => {
       extractedCount: 10,
       deduplicatedCount: 2,
     });
-    assert.equal(manifest.schemaVersion, "1.0");
+    assert.equal(manifest.schemaVersion, "1.1");
+    assert.deepEqual(manifest.source, {
+      objectKey: "uploads/dev/usr_1/vid_1/original.mp4",
+      contentType: "video/mp4",
+    });
     assert.equal(manifest.frames.length, 1);
     assert.equal(manifest.metadata.resolution, "1920x1080");
     assert.equal(manifest.metadata.hasAudio, true);
+  });
+});
+
+describe("worker to backend transcription handshake", () => {
+  async function withBackend(
+    replies: Array<{ status: number; body: unknown }>,
+    run: (calls: Array<{ path?: string; key?: string; body: unknown }>) => Promise<void>
+  ) {
+    const calls: Array<{ path?: string; key?: string; body: unknown }> = [];
+    const server = createServer((req, res) => {
+      let raw = "";
+      req.on("data", (c) => (raw += c));
+      req.on("end", () => {
+        calls.push({ path: req.url, key: req.headers["x-internal-api-key"] as string, body: JSON.parse(raw) });
+        const reply = replies[Math.min(calls.length - 1, replies.length - 1)];
+        res.writeHead(reply.status, { "Content-Type": "application/json" });
+        res.end(JSON.stringify(reply.body));
+      });
+    });
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    process.env.BACKEND_CALLBACK_URL = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/internal`;
+    process.env.INTERNAL_API_KEY = "test-internal-key";
+    try {
+      await run(calls);
+    } finally {
+      server.close();
+    }
+  }
+
+  it("polls until the transcript is ready and authenticates every call", async () => {
+    await withBackend(
+      [
+        { status: 200, body: { data: { status: "IN_PROGRESS" } } },
+        { status: 200, body: { data: { status: "COMPLETED", transcriptObjectKey: "processed/t.json" } } },
+      ],
+      async (calls) => {
+        const key = await waitForTranscript("job_1", "processed/a.wav", async () => {});
+        assert.equal(key, "processed/t.json");
+        assert.equal(calls.length, 2);
+        assert.equal(calls[0].path, "/api/internal/pipeline/transcription");
+        assert.equal(calls[0].key, "test-internal-key");
+        assert.deepEqual(calls[0].body, { jobId: "job_1", audioObjectKey: "processed/a.wav" });
+      }
+    );
+  });
+
+  it("treats a failed transcription as permanent and backend errors as retryable", async () => {
+    await withBackend([{ status: 200, body: { data: { status: "FAILED", errorMessage: "bad audio" } } }], async () => {
+      await assert.rejects(waitForTranscript("job_1", undefined, async () => {}), PermanentJobError);
+    });
+    await withBackend([{ status: 503, body: { error: { code: "X", message: "down" } } }], async () => {
+      await assert.rejects(waitForTranscript("job_1", undefined, async () => {}), /down/);
+    });
+  });
+
+  it("maps container extensions to analysis content types", () => {
+    assert.equal(contentTypeFor("a/b/original.webm"), "video/webm");
+    assert.equal(contentTypeFor("a/b/original.MOV"), "video/quicktime");
+    assert.equal(contentTypeFor("a/b/original.mp4"), "video/mp4");
   });
 });

@@ -33,13 +33,14 @@ export interface ExtractedFrame {
 }
 
 export interface VideoAnalysisManifest {
-  schemaVersion: "1.0";
+  schemaVersion: "1.1";
   jobId: string;
   videoId: string;
   duration: number;
   language: string;
   topic?: string;
   transcriptObjectKey: string;
+  source: { objectKey: string; contentType: "video/mp4" | "video/webm" | "video/quicktime" };
   frames: Array<{
     timestamp: number;
     objectKey: string;

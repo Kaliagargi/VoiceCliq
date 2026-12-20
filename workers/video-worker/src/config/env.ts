@@ -18,6 +18,10 @@ export interface WorkerConfig {
   tempBaseDir: string;
   workerMode: "job" | "sqs";
   pollWaitSeconds: number;
+  maxVideoDurationSeconds: number;
+  transcriptionTimeoutSeconds: number;
+  transcriptionPollSeconds: number;
+  analysisTimeoutSeconds: number;
 }
 
 function intEnv(key: string, fallback: number): number {
@@ -37,7 +41,8 @@ export function getWorkerConfig(): WorkerConfig {
     awsS3Bucket: process.env.AWS_S3_BUCKET ?? "drishtiai-media-dev",
     sqsQueueUrl: process.env.SQS_PROCESSING_QUEUE_URL ?? "",
     backendCallbackUrl: (process.env.BACKEND_CALLBACK_URL ?? "http://localhost:4000/api/internal").replace(/\/+$/, ""),
-    internalApiKey: process.env.INTERNAL_API_KEY ?? "local-dev-internal-key",
+    internalApiKey:
+      process.env.INTERNAL_API_KEY ?? (process.env.NODE_ENV === "production" ? "" : "local-dev-internal-key"),
     maxFrames: intEnv("WORKER_MAX_FRAMES", 60),
     sceneThreshold: floatEnv("WORKER_SCENE_THRESHOLD", 0.28),
     fallbackIntervalSeconds: intEnv("WORKER_FALLBACK_INTERVAL_SECONDS", 15),
@@ -47,5 +52,9 @@ export function getWorkerConfig(): WorkerConfig {
     tempBaseDir: process.env.WORKER_TEMP_DIR ?? "/tmp/drishtiai-worker",
     workerMode: process.env.WORKER_MODE === "sqs" ? "sqs" : "job",
     pollWaitSeconds: intEnv("SQS_POLL_WAIT_SECONDS", 20),
+    maxVideoDurationSeconds: intEnv("MAX_VIDEO_DURATION_SECONDS", 900),
+    transcriptionTimeoutSeconds: intEnv("WORKER_TRANSCRIPTION_TIMEOUT_SECONDS", 1800),
+    transcriptionPollSeconds: intEnv("WORKER_TRANSCRIPTION_POLL_SECONDS", 10),
+    analysisTimeoutSeconds: intEnv("WORKER_ANALYSIS_TIMEOUT_SECONDS", 1200),
   };
 }

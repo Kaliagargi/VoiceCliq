@@ -6,16 +6,48 @@ import { extractRepresentativeFrames } from "./processors/frame.processor";
 import { buildManifest } from "./processors/manifest.processor";
 import { probeVideo } from "./processors/probe.processor";
 import { generateThumbnail } from "./processors/thumbnail.processor";
-import { reportProgress } from "./services/callback.service";
+import { callInternal, reportProgress } from "./services/callback.service";
 import { downloadObjectToFile, uploadFileToS3, uploadJsonToS3 } from "./services/s3.service";
 import type { ProcessingJobMessage } from "./types/manifest";
 import { workerLogger } from "./utils/logger";
 import { withTempDir } from "./utils/tempDir";
 
+/** Failures that retrying cannot fix (too long, unreadable); the job is marked failed with this code. */
+export class PermanentJobError extends Error {
+  constructor(
+    readonly code: string,
+    message: string
+  ) {
+    super(message);
+    this.name = "PermanentJobError";
+  }
+}
+
+export async function waitForTranscript(
+  jobId: string,
+  audioObjectKey: string | undefined,
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))
+): Promise<string> {
+  const config = getWorkerConfig();
+  const deadline = Date.now() + config.transcriptionTimeoutSeconds * 1000;
+  for (;;) {
+    const state = await callInternal<{
+      status: "IN_PROGRESS" | "COMPLETED" | "FAILED";
+      transcriptObjectKey?: string;
+      errorMessage?: string;
+    }>("/pipeline/transcription", { jobId, ...(audioObjectKey ? { audioObjectKey } : {}) });
+    if (state.status === "COMPLETED" && state.transcriptObjectKey) return state.transcriptObjectKey;
+    if (state.status === "FAILED") {
+      throw new PermanentJobError("TRANSCRIPTION_FAILED", state.errorMessage ?? "Transcription failed");
+    }
+    if (Date.now() > deadline) throw new Error("Transcription did not finish in time");
+    await sleep(config.transcriptionPollSeconds * 1000);
+  }
+}
+
 export async function processVideoJob(job: ProcessingJobMessage): Promise<string> {
   const config = getWorkerConfig();
   const processedPrefix = `processed/${config.environment}/${job.userId}/${job.videoId}`;
-  const transcriptObjectKey = `${processedPrefix}/transcript.json`;
   const manifestObjectKey = `${processedPrefix}/manifest.json`;
 
   workerLogger.info("Starting video processing job", { jobId: job.jobId, videoId: job.videoId });
@@ -34,6 +66,12 @@ export async function processVideoJob(job: ProcessingJobMessage): Promise<string
       await downloadObjectToFile(job.originalObjectKey, localVideoPath);
 
       const probe = await probeVideo(localVideoPath);
+      if (probe.duration > config.maxVideoDurationSeconds) {
+        throw new PermanentJobError(
+          "VIDEO_TOO_LONG",
+          `Video is ${Math.round(probe.duration)} s; the limit is ${config.maxVideoDurationSeconds} s.`
+        );
+      }
       workerLogger.info("FFprobe metadata extracted", {
         jobId: job.jobId,
         duration: probe.duration,
@@ -81,19 +119,6 @@ export async function processVideoJob(job: ProcessingJobMessage): Promise<string
         frame.objectKey = key;
       }
 
-      const manifest = buildManifest({
-        job,
-        probe,
-        transcriptObjectKey,
-        frames,
-        audioObjectKey,
-        thumbnailObjectKey,
-        extractedCount,
-        deduplicatedCount,
-      });
-
-      await uploadJsonToS3(manifestObjectKey, manifest);
-
       await reportProgress({
         jobId: job.jobId,
         status: "transcribing",
@@ -104,16 +129,38 @@ export async function processVideoJob(job: ProcessingJobMessage): Promise<string
         height: probe.height,
         thumbnailObjectKey,
         audioObjectKey,
-        manifestObjectKey,
       });
 
-      workerLogger.info("Video extraction completed", {
+      const transcriptObjectKey = await waitForTranscript(job.jobId, audioObjectKey);
+
+      const manifest = buildManifest({
+        job,
+        probe,
+        transcriptObjectKey,
+        frames,
+        audioObjectKey,
+        thumbnailObjectKey,
+        extractedCount,
+        deduplicatedCount,
+      });
+      await uploadJsonToS3(manifestObjectKey, manifest);
+
+      workerLogger.info("Media extraction and transcription completed; requesting AI analysis", {
         jobId: job.jobId,
         videoId: job.videoId,
         framesUploaded: frames.length,
         deduplicatedCount,
         manifestObjectKey,
       });
+
+      // The backend calls the AI service, validates the contract, synthesises speech and persists
+      // results. It ignores duplicate calls for a completed job, so retries are safe.
+      const result = await callInternal<{ descriptionCount: number; synthesizedCount: number }>(
+        "/pipeline/analyze-and-synthesize",
+        manifest,
+        config.analysisTimeoutSeconds
+      );
+      workerLogger.info("Video processing job completed", { jobId: job.jobId, ...result });
 
       return manifestObjectKey;
     } catch (error) {
@@ -128,7 +175,7 @@ export async function processVideoJob(job: ProcessingJobMessage): Promise<string
         status: "failed",
         currentStage: "failed",
         progressPercent: 0,
-        errorCode: "WORKER_PROCESSING_ERROR",
+        errorCode: error instanceof PermanentJobError ? error.code : "WORKER_PROCESSING_ERROR",
         errorMessage,
       });
       throw error;
@@ -157,7 +204,14 @@ async function runSqsLoop(): Promise<void> {
     const messages = res.Messages ?? [];
     for (const msg of messages) {
       if (!msg.Body || !msg.ReceiptHandle) continue;
-      const job = JSON.parse(msg.Body) as ProcessingJobMessage;
+      let job: ProcessingJobMessage;
+      try {
+        job = JSON.parse(msg.Body) as ProcessingJobMessage;
+      } catch {
+        workerLogger.error("Discarding malformed queue message");
+        await sqs.send(new DeleteMessageCommand({ QueueUrl: config.sqsQueueUrl, ReceiptHandle: msg.ReceiptHandle }));
+        continue;
+      }
       try {
         await processVideoJob(job);
         await sqs.send(
@@ -166,8 +220,12 @@ async function runSqsLoop(): Promise<void> {
             ReceiptHandle: msg.ReceiptHandle,
           })
         );
-      } catch {
-        // Leave message on queue so SQS visibility timeout + DLQ redrive handles retries
+      } catch (error) {
+        if (error instanceof PermanentJobError) {
+          // Retrying cannot help; the job is already marked failed.
+          await sqs.send(new DeleteMessageCommand({ QueueUrl: config.sqsQueueUrl, ReceiptHandle: msg.ReceiptHandle }));
+        }
+        // Otherwise leave the message: visibility timeout + DLQ redrive handle retries.
       }
     }
   }

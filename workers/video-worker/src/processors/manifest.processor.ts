@@ -16,13 +16,14 @@ export function buildManifest(params: {
   deduplicatedCount: number;
 }): VideoAnalysisManifest {
   return {
-    schemaVersion: "1.0",
+    schemaVersion: "1.1",
     jobId: params.job.jobId,
     videoId: params.job.videoId,
     duration: params.probe.duration,
     language: params.job.language || "en-US",
     ...(params.job.topic ? { topic: params.job.topic } : {}),
     transcriptObjectKey: params.transcriptObjectKey,
+    source: { objectKey: params.job.originalObjectKey, contentType: contentTypeFor(params.job.originalObjectKey) },
     frames: params.frames
       .filter((f): f is ExtractedFrame & { objectKey: string } => Boolean(f.objectKey))
       .map((f) => ({
@@ -50,4 +51,11 @@ export function buildManifest(params: {
       deduplicatedFrameCount: params.deduplicatedCount,
     },
   };
+}
+
+export function contentTypeFor(objectKey: string): "video/mp4" | "video/webm" | "video/quicktime" {
+  const ext = objectKey.split(".").pop()?.toLowerCase();
+  if (ext === "webm") return "video/webm";
+  if (ext === "mov") return "video/quicktime";
+  return "video/mp4";
 }
