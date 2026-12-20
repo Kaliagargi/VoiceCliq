@@ -4,6 +4,7 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 
 process.env.NODE_ENV = "test";
+process.env.APP_ENV = "test";
 process.env.AUTH_MODE = "mock";
 process.env.USE_MOCK_AWS = "true";
 process.env.USE_MOCK_AI = "true";

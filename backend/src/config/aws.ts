@@ -26,7 +26,12 @@ function baseClientConfig() {
 
 export function getS3Client(): S3Client {
   if (!s3Client) {
-    s3Client = new S3Client(baseClientConfig());
+    // WHEN_REQUIRED: stops the SDK adding checksum params to presigned URLs, which browsers can't satisfy.
+    s3Client = new S3Client({
+      ...baseClientConfig(),
+      requestChecksumCalculation: "WHEN_REQUIRED",
+      responseChecksumValidation: "WHEN_REQUIRED",
+    });
   }
   return s3Client;
 }

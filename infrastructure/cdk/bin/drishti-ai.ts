@@ -14,6 +14,16 @@ const frontendOrigin =
   process.env.FRONTEND_ORIGIN ??
   "http://localhost:3000";
 
+// ECR repository + tag for the workers/video-worker image (see docs/AWS_SETUP.md)
+const workerRepositoryName =
+  (app.node.tryGetContext("workerRepositoryName") as string | undefined) ??
+  process.env.WORKER_REPOSITORY_NAME ??
+  "drishtiai/video-worker";
+const workerImageTag =
+  (app.node.tryGetContext("workerImageTag") as string | undefined) ??
+  process.env.WORKER_IMAGE_TAG ??
+  "latest";
+
 const env: cdk.Environment = {
   account: process.env.CDK_DEFAULT_ACCOUNT,
   region: process.env.CDK_DEFAULT_REGION ?? "ap-south-1",
@@ -38,6 +48,8 @@ const processing = new ProcessingStack(app, `${prefix}-Processing`, {
   workerSecurityGroup: network.workerSecurityGroup,
   mediaBucket: storage.mediaBucket,
   table: database.table,
+  workerRepositoryName,
+  workerImageTag,
 });
 
 for (const stack of [network, storage, database, auth, processing]) {

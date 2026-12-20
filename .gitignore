@@ -87,3 +87,7 @@ tmp/
 temp/
 *.tmp
 *.bak
+
+/env
+/frontend/test-results/
+/frontend/playwright-report/

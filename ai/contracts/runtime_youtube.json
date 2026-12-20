@@ -1,0 +1,89 @@
+{
+  "schema_version": "2.0",
+  "analysis_version": "pipeline-1",
+  "language": "en",
+  "mode": "prepared",
+  "lesson_id": "example_youtube",
+  "source_type": "youtube",
+  "video_id": "OU3XJsNX6HI",
+  "duration_ms": null,
+  "moments": [
+    {
+      "decision": "on_demand",
+      "description": "For x from zero to four, the heights are one, negative two, negative three, negative two and one.",
+      "evidence": "Calculated from the title equation. Chapter time from the publisher.",
+      "visual_id": "curve_1",
+      "id": "plot",
+      "observed_ms": 120000,
+      "observation_id": "plot",
+      "category": "graph",
+      "timing_basis": "publisher_chapter",
+      "schedule": {
+        "start_ms": 120000,
+        "policy": "pause_video",
+        "gap_end_ms": null,
+        "estimated_speech_ms": null
+      }
+    },
+    {
+      "decision": "on_demand",
+      "description": "The curve falls toward x equals two, then rises symmetrically.",
+      "evidence": "Calculated from the title equation. Chapter time from the publisher.",
+      "visual_id": "curve_1",
+      "id": "draw",
+      "observed_ms": 165000,
+      "observation_id": "draw",
+      "category": "graph",
+      "timing_basis": "publisher_chapter",
+      "schedule": {
+        "start_ms": 165000,
+        "policy": "pause_video",
+        "gap_end_ms": null,
+        "estimated_speech_ms": null
+      }
+    },
+    {
+      "decision": "on_demand",
+      "description": "The minimum is at two, negative three. The vertical symmetry line is x equals two.",
+      "evidence": "Calculated from the title equation. Chapter time from the publisher.",
+      "visual_id": "curve_1",
+      "id": "features",
+      "observed_ms": 210000,
+      "observation_id": "features",
+      "category": "graph",
+      "timing_basis": "publisher_chapter",
+      "schedule": {
+        "start_ms": 210000,
+        "policy": "pause_video",
+        "gap_end_ms": null,
+        "estimated_speech_ms": null
+      }
+    }
+  ],
+  "skipped": [
+    {
+      "id": "table",
+      "reason": "Illustrative suppression of a redundant cue"
+    }
+  ],
+  "visuals": [
+    {
+      "id": "curve_1",
+      "kind": "function",
+      "review_status": "verified",
+      "expression": "(x-2)^2-3",
+      "coefficients": {
+        "a": 1,
+        "h": 2,
+        "k": -3
+      },
+      "x_range": [
+        0,
+        4
+      ],
+      "step": 1,
+      "source_observation_id": "plot"
+    }
+  ],
+  "notice": ""
+}

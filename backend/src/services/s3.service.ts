@@ -58,7 +58,8 @@ export async function generateUploadUrl(params: {
     Bucket: config.awsS3Bucket,
     Key: objectKey,
     ContentType: params.contentType,
-    ServerSideEncryption: "AES256",
+    // No ServerSideEncryption here: it would become a signed header the browser doesn't send (403).
+    // The bucket already encrypts every object with S3-managed keys by default.
   });
 
   const uploadUrl = await getSignedUrl(getS3Client(), command, {

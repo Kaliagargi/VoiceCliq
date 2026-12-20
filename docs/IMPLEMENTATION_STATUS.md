@@ -49,5 +49,5 @@
 1. Real AWS credentials / SSO profile to switch `AUTH_MODE=cognito` and `USE_MOCK_AWS=false`.
 2. User cost review & approval before running `cdk deploy --all`.
 3. Teammate's FastAPI service URL & shared key (`AI_SERVICE_URL`, `AI_SERVICE_API_KEY`, `USE_MOCK_AI=false`).
-4. Optional: Build & push `workers/video-worker` Docker image to ECR and update container image in `ProcessingStack`.
+4. Build & push `workers/video-worker` to ECR with `workers/video-worker/scripts/publish-image.sh`. `ProcessingStack` now references the ECR repo/tag (`workerRepositoryName` / `workerImageTag`); the push itself still has to be run with your AWS credentials.
 5. Optional: Run `npx playwright install` to execute browser E2E suite against running frontend.

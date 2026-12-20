@@ -22,6 +22,19 @@ npm run typecheck
 npx cdk synth --context env=development
 ```
 
+## Publish the video-worker image (before deploying the Processing stack)
+The Processing stack runs the real worker image from a private ECR repository (default `drishtiai/video-worker`, same region as the stacks).
+```bash
+cd workers/video-worker
+AWS_REGION=ap-south-1 ./scripts/publish-image.sh        # tag defaults to the git short SHA
+```
+The script creates the repo if missing, builds `linux/amd64`, pushes, and prints the exact deploy command. Then deploy with the tag it printed:
+```bash
+cd infrastructure/cdk
+npx cdk deploy DrishtiAI-development-Processing --context env=development --context workerImageTag=<tag>
+```
+Override the repo with `--context workerRepositoryName=...` or `WORKER_REPOSITORY_NAME`.
+
 ## Deployment (Requires Approval)
 ```bash
 npx cdk bootstrap aws://<ACCOUNT_ID>/<REGION>

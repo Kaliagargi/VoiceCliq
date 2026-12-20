@@ -5,10 +5,10 @@ test.describe("DrishtiAI public routes", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: /learn without limitations/i })).toBeVisible();
     await expect(page.getByText("Accessible Videos")).toBeVisible();
-    await expect(page.getByText("Audio Descriptions")).toBeVisible();
-    await expect(page.getByText("Interactive Learning")).toBeVisible();
-    await expect(page.getByText("Contextual Learning")).toBeVisible();
-    await expect(page.getByText("Personalized Experience")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Audio Descriptions", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Interactive Learning", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Contextual Learning", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Personalized Experience", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: /start learning free/i })).toBeVisible();
   });
 

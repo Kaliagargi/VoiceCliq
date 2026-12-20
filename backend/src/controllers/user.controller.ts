@@ -15,7 +15,8 @@ function requireUser(req: Request) {
 }
 
 export async function getMe(req: Request, res: Response): Promise<void> {
-  const user = await getOrCreateCurrentUser(requireUser(req));
+  const actor = requireUser(req);
+  const user = { ...(await getOrCreateCurrentUser(actor)), role: actor.role };
   sendSuccess(res, { user }, "User profile retrieved");
 }
 

@@ -1,6 +1,7 @@
 import * as cdk from "aws-cdk-lib";
 import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
 import * as ec2 from "aws-cdk-lib/aws-ec2";
+import * as ecr from "aws-cdk-lib/aws-ecr";
 import * as ecs from "aws-cdk-lib/aws-ecs";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as logs from "aws-cdk-lib/aws-logs";
@@ -17,6 +18,10 @@ export interface ProcessingStackProps extends cdk.StackProps {
   workerSecurityGroup: ec2.SecurityGroup;
   mediaBucket: s3.Bucket;
   table: dynamodb.Table;
+  /** Name of the ECR repository holding the video-worker image (created outside CDK). */
+  workerRepositoryName: string;
+  /** Image tag to run. Use an immutable tag (e.g. git SHA) for real deployments. */
+  workerImageTag: string;
 }
 
 /**
@@ -99,8 +104,16 @@ export class ProcessingStack extends cdk.Stack {
       })
     );
 
+    // Real worker image (Node + FFmpeg + compiled worker code) from the private ECR repository.
+    // fromEcrRepository also grants the task execution role permission to pull it.
+    const workerRepository = ecr.Repository.fromRepositoryName(
+      this,
+      "VideoWorkerRepository",
+      props.workerRepositoryName
+    );
+
     const container = taskDefinition.addContainer("VideoWorkerContainer", {
-      image: ecs.ContainerImage.fromRegistry("public.ecr.aws/docker/library/node:22-alpine"),
+      image: ecs.ContainerImage.fromEcrRepository(workerRepository, props.workerImageTag),
       logging: ecs.LogDrivers.awsLogs({ streamPrefix: "worker", logGroup: workerLogGroup }),
       environment: {
         APP_ENV: props.environmentName,
@@ -184,5 +197,8 @@ export class ProcessingStack extends cdk.Stack {
     new cdk.CfnOutput(this, "StateMachineArn", { value: this.stateMachine.stateMachineArn });
     new cdk.CfnOutput(this, "ExternalAiSecretArn", { value: externalAiSecret.secretArn });
     new cdk.CfnOutput(this, "EcsClusterName", { value: cluster.clusterName });
+    new cdk.CfnOutput(this, "VideoWorkerImage", {
+      value: `${workerRepository.repositoryUri}:${props.workerImageTag}`,
+    });
   }
 }

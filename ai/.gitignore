@@ -1,0 +1,8 @@
+__pycache__/
+.venv/
+.env
+handoff/
+.pytest_cache/
+*.sqlite*
+/review_data/
+/.cache/

@@ -187,13 +187,14 @@ export default function UploadPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
-        <h1 className="font-display text-3xl font-bold tracking-tight">Upload Video</h1>
+        <h1 className="font-display text-3xl font-bold tracking-tight">Upload a lesson</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Videos are uploaded privately to encrypted S3 storage using presigned URLs (automatic
           multipart upload for files above 25 MB).
         </p>
       </div>
 
+      <Link className="block font-semibold underline" href="/dashboard/lessons">Upload PDF, paste a YouTube link or review lessons</Link>
       <Card className="p-6 sm:p-8">
         {/* Drop Zone */}
         <div

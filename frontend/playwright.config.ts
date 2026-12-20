@@ -6,12 +6,13 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL || "http://localhost:3000",
+    channel: process.env.PLAYWRIGHT_CHANNEL,
     trace: "on-first-retry",
   },
   webServer: process.env.CI
     ? undefined
     : {
-        command: "npm run dev",
+        command: process.env.PLAYWRIGHT_START || "npm run dev",
         url: "http://localhost:3000",
         reuseExistingServer: true,
         timeout: 60_000,
