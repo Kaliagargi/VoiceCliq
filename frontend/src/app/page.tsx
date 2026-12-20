@@ -117,6 +117,9 @@ export default function LandingPage() {
             <a href="#accessibility" className="text-muted-foreground transition-colors hover:text-foreground">
               Accessibility
             </a>
+            <Link href="/demo" className="font-semibold text-primary transition-colors hover:underline">
+              Try it
+            </Link>
             <Link href="/health" className="text-muted-foreground transition-colors hover:text-foreground">
               System Status
             </Link>
@@ -167,17 +170,20 @@ export default function LandingPage() {
                 </p>
 
                 <div className="mt-8 flex flex-wrap items-center gap-4">
-                  <Link href="/register">
+                  <Link href="/demo">
                     <Button variant="gradient" size="lg">
+                      <Play className="h-4 w-4" aria-hidden="true" />
+                      Try it now
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                  </Link>
+                  <Link href="/register">
+                    <Button variant="outline" size="lg">
                       Start learning free
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </Link>
-                  <Link href="/dashboard">
-                    <Button variant="outline" size="lg">
-                      Open workspace
-                    </Button>
-                  </Link>
+                  <Link href="/dashboard" className="text-sm font-semibold text-primary hover:underline">Open workspace</Link>
                 </div>
 
                 <ul className="mt-8 grid gap-2.5 text-sm text-muted-foreground sm:grid-cols-2">
@@ -417,8 +423,14 @@ export default function LandingPage() {
               tailor your listening experience.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-4">
-              <Link href="/register">
+              <Link href="/demo">
                 <Button size="lg" className="bg-white text-indigo-700 hover:bg-indigo-50">
+                  Try the cached lesson
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </Link>
+              <Link href="/register">
+                <Button size="lg" variant="outline" className="border-white/30 bg-white/10 text-white hover:bg-white/20">
                   Get started
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Button>

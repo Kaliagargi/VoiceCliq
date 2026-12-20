@@ -1,0 +1,442 @@
+{
+  "videoId": "ASVHu_uSxqo",
+  "durationMs": 440000,
+  "coverage": 0.7613636363636364,
+  "title": "Game Theory Explained: Analyzing a Payoff Matrix",
+  "moments": [
+    {
+      "id": "moment-1",
+      "observed_ms": 15000,
+      "description": "GAME THEORY EXPLAINED. Analyzing a Payoff Matrix. MICROECONOMICS. Jacob Clifford introduces a definitive game theory breakdown video to help struggling students.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-2",
+      "observed_ms": 18000,
+      "description": "PAYOFF MATRIX. 2 by 2 grid with white outlines on blue background. Photo avatar representing player 1 on the left. Female emoji avatar representing player 2 on top.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-3",
+      "observed_ms": 23000,
+      "description": "Columns labeled: Choice A, Choice B. Rows labeled: Choice A, Choice B.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-4",
+      "observed_ms": 28000,
+      "description": "Top-left cell: Outcome 1. Bottom-left cell: Outcome 2. Top-right cell: Outcome 3. Bottom-right cell: Outcome 4.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-5",
+      "observed_ms": 36000,
+      "description": "Speaker presenting to camera.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-6",
+      "observed_ms": 47000,
+      "description": "A hand covers the first column (Choice A, Outcomes 1 and 2). Only column Choice B (Outcomes 3 and 4) remains exposed.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-7",
+      "observed_ms": 58000,
+      "description": "Choice B row label dims. Second hand covers the bottom row (Choice B, Outcome 4). Only Outcome 3 remains uncovered.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-8",
+      "observed_ms": 58000,
+      "description": "PAYOFF MATRIX. Column labels: Choice B. Row labels: Choice A. Upper right cell contains Outcome 3. Two hands pointing to trace row and column meeting at Outcome 3.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-9",
+      "observed_ms": 60000,
+      "description": "BIG IDEA #1. THE FINAL OUTCOME IS DETERMINED BY THE DECISIONS OF BO.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-10",
+      "observed_ms": 64000,
+      "description": "BIG IDEA #1. THE FINAL OUTCOME IS DETERMINED BY THE DECISIONS OF BOTH PLAYERS.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-11",
+      "observed_ms": 68000,
+      "description": "BIG IDEA #2. PLAYERS PREFER THE OUTCOME THAT IS BETTER FOR THEM.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-12",
+      "observed_ms": 72000,
+      "description": "Speaker talking directly to camera.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-13",
+      "observed_ms": 79000,
+      "description": "PAYOFF MATRIX. Columns: Choice A, Choice B. Rows: Choice A, Choice B. Top-left cell: $100. Bottom-left cell: $200 (circled).",
+      "category": "graph"
+    },
+    {
+      "id": "moment-14",
+      "observed_ms": 85000,
+      "description": "Top-left cell: $100 $100. Bottom-left cell: $200 (circled) $900.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-15",
+      "observed_ms": 96000,
+      "description": "Row choices cycle through: Increase Price / Decrease Price, Advertise / Not Advertise, Choice A / Choice B, Read / Don't Read, Watch / Don't Watch. Top-left cell shows $100. Bottom-left cell shows $200 (circled).",
+      "category": "graph"
+    },
+    {
+      "id": "moment-16",
+      "observed_ms": 99000,
+      "description": "Speaker talking directly to camera.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-17",
+      "observed_ms": 107000,
+      "description": "BIG IDEA #3. A PLAYER HAS A DOMINANT STRATEGY IF ONE CHOICE ALWAYS RESULTS IN THE BETTER OUTCOME, NO MATTER WHAT THE OTHER PLAYER CHOOSES.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-18",
+      "observed_ms": 111000,
+      "description": "PAYOFF MATRIX. Choice A. Dominant Strategy. Choice B. Choice A (top). Choice B (top). Outcome 1. Outcome 2. Outcome 3. Outcome 4.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-19",
+      "observed_ms": 112000,
+      "description": "PAYOFF MATRIX. Choice A. Choice B. Dominant Strategy. Outcome 1. Outcome 2. Outcome 3. Outcome 4.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-20",
+      "observed_ms": 115000,
+      "description": "PAYOFF MATRIX. Cells show Outcome 1, Outcome 2, Outcome 3, Outcome 4. Row labels sequentially annotated: 'Choice A Dominant Strategy', 'Choice B Dominant Strategy', 'No Dominant Strategy'.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-21",
+      "observed_ms": 117000,
+      "description": "PAYOFF MATRIX. No Dominant Strategy. Choice A. Choice B. Outcome 1. Outcome 2. Outcome 3. Outcome 4.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-22",
+      "observed_ms": 122000,
+      "description": "BIG IDEA #4. TO FIGURE OUT A PLAYER'S DOMINANT STRATEGY, SEE WHAT HAPPENS IF THE OTHER PLAYER MAKES THE FIRST MOVE.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-23",
+      "observed_ms": 128000,
+      "description": "PAYOFF MATRIX. Choice A (top). Choice B (top). Choice A (left). Choice B (left). Outcome 1. Outcome 2. Outcome 3. Outcome 4.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-24",
+      "observed_ms": 133000,
+      "description": "Hand covering Choice B column. Choice A column showing Outcome 1 and Outcome 2.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-25",
+      "observed_ms": 147000,
+      "description": "Choice A: $200 (circled). Choice B: $100. Hand covering Choice B column.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-26",
+      "observed_ms": 152000,
+      "description": "Hand covering Choice A column. Choice B column visible.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-27",
+      "observed_ms": 159000,
+      "description": "Choice A: $200 (circled), $400 (circled). Choice B: $100, $300. Choice A Dominant Strategy.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-28",
+      "observed_ms": 166000,
+      "description": "Choice A: $200 (circled), $100. Choice B: $100, $300 (circled). No Dominant Strategy.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-29",
+      "observed_ms": 167000,
+      "description": "PAYOFF MATRIX. Choice A (top): $200, $100. Choice B (top): $100, $300. Left labels: Choice A, Choice B. No Dominant Strategy next to circular avatar.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-30",
+      "observed_ms": 170000,
+      "description": "Presenter holding up three fingers.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-31",
+      "observed_ms": 181000,
+      "description": "Okay, now let's practice. I'm going to give you three different matrices. The numbers in the boxes represent each player's daily profit, and the numbers on the left represent the player on the left. For each one, pause the video and figure out each player's dominant strategy, then start the video back up again and I'll go over the answers.",
+      "category": "text"
+    },
+    {
+      "id": "moment-32",
+      "observed_ms": 185000,
+      "description": "Identify the dominant strategy for each player. PAUSE button in upper right corner. Example #1. Columns: Choice A, Choice B (Cameron avatar). Rows: Choice A, Choice B (Ferris avatar). Row 1: $400, $800 | $500, $700. Row 2: $700, $600 | $600, $500.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-33",
+      "observed_ms": 188000,
+      "description": "Identify the dominant strategy for each player. PAUSE button in upper right corner. Example #2. Columns: Price High, Price Low (Ted avatar). Rows: Price High, Price Low (Bill avatar). Row 1: $600, $400 | $700, $600. Row 2: $500, $700 | $300, $400.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-34",
+      "observed_ms": 192000,
+      "description": "Identify the dominant strategy for each player. PAUSE button in upper right corner. Example #3. Columns: Advertise, Not Avertise [sic] (Gus avatar). Rows: Advertise, Not Advertise (Shawn avatar). Row 1: $900, $700 | $500, $600. Row 2: $400, $300 | $800, $500.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-35",
+      "observed_ms": 195000,
+      "description": "Teacher standing in front of blackboard with economics writing. Bueller? Bueller?.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-36",
+      "observed_ms": 209000,
+      "description": "Example #1. Hand covers Cameron's Choice B column, then covers Choice A column. White circle around $700 (Ferris Row Choice B, Cameron Choice A). White circle around $600 (Ferris Row Choice B, Cameron Choice B). Text appears below Ferris avatar: Choice B Dominant Strategy.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-37",
+      "observed_ms": 221000,
+      "description": "Example #1. Choice A Cameron Choice B. Choice A $400 $800 $500 $700. Choice B $700 $600 $600 $500. Ferris Choice B Dominant Strategy. Cameron Choice A Dominant Strategy. Circles around Cameron's payoffs $800 and $600.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-38",
+      "observed_ms": 222000,
+      "description": "Hand covers Ferris's Choice B row, then Choice A row. Yellow circle around $800 (Ferris Choice A, Cameron Choice A). Yellow circle around $600 (Ferris Choice B, Cameron Choice A). Text appears above Cameron: Choice A Dominant Strategy.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-39",
+      "observed_ms": 223000,
+      "description": "Teacher in front of blackboard. Bueller?.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-40",
+      "observed_ms": 224000,
+      "description": "Teacher standing in front of blackboard with economics writing. Bueller?.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-41",
+      "observed_ms": 225000,
+      "description": "Example #2. Columns: Price High, Price Low (Ted). Rows: Price High, Price Low (Bill). Top row: $600, $400 | $700, $600. Bottom row: $500, $700 | $300, $400.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-42",
+      "observed_ms": 229000,
+      "description": "Example #2. Price High Ted Price Low. Price High $600 $400 $700 $600. Price Low $500 $700 $300 $400. Bill on the left. Ted on top.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-43",
+      "observed_ms": 232000,
+      "description": "A hand covers Ted's Price Low column. White circle appears around $600 for Bill.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-44",
+      "observed_ms": 236000,
+      "description": "Hand moves to cover Ted's Price High column. White circle appears around $700 for Bill.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-45",
+      "observed_ms": 245000,
+      "description": "Hand is removed. Text added under Bill: Price High Dominant Strategy. White circles around $600 and $700 in Price High row.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-46",
+      "observed_ms": 248000,
+      "description": "Hand covers Bill's Price Low row. Yellow circle appears around $600 for Ted under Price Low.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-47",
+      "observed_ms": 256000,
+      "description": "Hand moves to cover Bill's Price High row. Yellow circle appears around $700 for Ted under Price High. Text appears beside Ted: No Dominant Strategy.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-48",
+      "observed_ms": 259000,
+      "description": "Two characters standing in a garage with 'Wyld Stallyns' banner. How'd you do?. Excellent!.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-49",
+      "observed_ms": 262000,
+      "description": "Instructor in red plaid shirt speaking to camera. Okay, time for example number three. Are you ready?.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-50",
+      "observed_ms": 266000,
+      "description": "Characters walking in an office hallway. Oh no... oh... no.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-51",
+      "observed_ms": 274000,
+      "description": "Example #3. Advertise Gus Not Avertise. Advertise $900 $700 $500 $600. Not Advertise $400 $300 $800 $500. Shawn on the left. Gus on top.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-52",
+      "observed_ms": 278000,
+      "description": "Hand covers Gus's Not Avertise column. White circle appears around $900 for Shawn.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-53",
+      "observed_ms": 280000,
+      "description": "Hand moves to cover Gus's Advertise column.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-54",
+      "observed_ms": 283000,
+      "description": "Example #3. Shawn's choices: Advertise, Not Advertise. Gus's choices: Advertise, Not Avertise. Cell (Advertise, Advertise): $900 (circled), $700. Cell (Not Advertise, Advertise): $400, $300. Cell (Advertise, Not Avertise): $500, $600. Cell (Not Advertise, Not Avertise): $800 (circled), $500. Text added next to Shawn: No Dominant Strategy.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-55",
+      "observed_ms": 299000,
+      "description": "Example #3. Cell (Advertise, Advertise): $900 (circled), $700 (circled in yellow). Cell (Advertise, Not Avertise): $500, $600. Cell (Not Advertise, Advertise): $400, $300. Cell (Not Advertise, Not Avertise): $800 (circled), $500 (circled in yellow). Text added next to Gus: No Dominant Strategy.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-56",
+      "observed_ms": 302000,
+      "description": "Clip of two characters in front of a chalkboard with PHYSISCS written on it. You don't even know what that means, do you?. Leave me alone.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-57",
+      "observed_ms": 306000,
+      "description": "Instructor talking in front of brick wall with shelves.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-58",
+      "observed_ms": 311000,
+      "description": "Example #1 (Ferris & Cameron): Dominant Strategy for both. Example #2 (Bill & Ted): Dominant Strategy for Bill, No Dominant Strategy for Ted. Example #3 (Shawn & Gus): No Dominant Strategy for both.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-59",
+      "observed_ms": 314000,
+      "description": "Instructor speaking.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-60",
+      "observed_ms": 317000,
+      "description": "Two characters screaming 'Whoa'. Whoa!.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-61",
+      "observed_ms": 323000,
+      "description": "Instructor speaking.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-62",
+      "observed_ms": 330000,
+      "description": "BIG IDEA #5. A NASH EQUILIBRIUM IS A FINAL OUTCOME WHERE NO PLAYER HAS AN INCENTIVE TO CHANGE THEIR DECISION ON THEIR OWN, BECAUSE SWITCHING WOULD MAKE THEM WORSE OFF.",
+      "category": "graph"
+    },
+    {
+      "id": "moment-63",
+      "observed_ms": 335000,
+      "description": "RULES. THERE WILL ALWAYS BE AT LEAST ONE NASH EQUILIBRIUM. IF BOTH PLAYERS HAVE A DOMINANT STRATEGY, THE NASH EQUILIBRIUM IS THE FINAL OUTCOME WHEN THEY CHOOSE THEIR DOMINANT STRATEGIES.",
+      "category": "graph"
+    }
+  ],
+  "gapCues": [
+    {
+      "id": "gap-1",
+      "gap_start_ms": 10700,
+      "gap_end_ms": 15100,
+      "text": "A title card displays: 'GAME THEORY EXPLAINED: Analyzing a Payoff Matrix MICROECONOMICS' alongside an image of Jacob Clifford pointing."
+    },
+    {
+      "id": "gap-2",
+      "gap_start_ms": 58700,
+      "gap_end_ms": 59800,
+      "text": "A white banner appears on crumpled paper reading: BIG IDEA #1 THE FINAL OUTCOME IS DETERMINED BY THE DECISIONS OF BOTH PLAYERS."
+    },
+    {
+      "id": "gap-3",
+      "gap_start_ms": 64200,
+      "gap_end_ms": 65300,
+      "text": "The banner changes to read: BIG IDEA #2 PLAYERS PREFER THE OUTCOME THAT IS BETTER FOR THEM."
+    },
+    {
+      "id": "gap-4",
+      "gap_start_ms": 68500,
+      "gap_end_ms": 69500,
+      "text": "The instructor reappears in the studio in front of a brick wall and shelves."
+    },
+    {
+      "id": "gap-5",
+      "gap_start_ms": 72400,
+      "gap_end_ms": 73500,
+      "text": "A payoff matrix table appears. The rows are labeled Choice A and Choice B next to a male avatar, and the columns are Choice A and Choice B below a female avatar."
+    },
+    {
+      "id": "gap-6",
+      "gap_start_ms": 99900,
+      "gap_end_ms": 101100,
+      "text": "A white card slides in over paper: BIG IDEA #3 A PLAYER HAS A DOMINANT STRATEGY IF ONE CHOICE ALWAYS RESULTS IN THE BETTER OUTCOME, NO MATTER WHAT THE OTHER PLAYER CHOOSES."
+    },
+    {
+      "id": "gap-7",
+      "gap_start_ms": 123000,
+      "gap_end_ms": 124000,
+      "text": "The screen returns to the payoff matrix with Choice A and Choice B."
+    },
+    {
+      "id": "gap-8",
+      "gap_start_ms": 180900,
+      "gap_end_ms": 192300,
+      "text": "Heading: 'Identify the dominant strategy for each player' with three successive payoff matrices displayed for Example 1, Example 2, and Example 3."
+    },
+    {
+      "id": "gap-9",
+      "gap_start_ms": 264400,
+      "gap_end_ms": 266100,
+      "text": "A man in a checkered shirt turns around with a worried expression in an office hallway."
+    }
+  ]
+}

@@ -122,6 +122,9 @@ export default function DashboardPage() {
           </p>
         </div>
         <div className="flex items-center gap-3">
+          <Link href="/demo">
+            <Button variant="outline"><PlayCircle className="h-4 w-4" aria-hidden="true" /> Try demo</Button>
+          </Link>
           <Link href="/dashboard/videos">
             <Button variant="outline">View Library</Button>
           </Link>
