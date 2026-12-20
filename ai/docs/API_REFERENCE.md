@@ -17,6 +17,7 @@ DRISHTIAI_PDF_MODEL=gemini-3.8-flash
 DRISHTIAI_VIDEO_MODEL=gemini-3.8-flash
 DRISHTIAI_SPEECH_MODEL=small
 DRISHTIAI_INTENT_THINKING=low      # recommended: same accuracy, ~1 s faster; "minimal" is rejected by the API
+DRISHTIAI_TTS_MODEL=...            # Gemini TTS model ID; scripts/probe_tts.py lists the ones your key has
 ```
 
 ```python
@@ -36,6 +37,7 @@ from pipeline.live.pdf import LivePdfAnalysis
 from pipeline.live.video_graph import LiveVideoAnalyzer
 from pipeline.reasoning.engine import ReasoningEngine
 from pipeline.learning.engine import LearningEngine
+from pipeline.adapters.gemini_tts import GeminiSpeechSynthesis
 
 config = PipelineConfig.from_env()          # must be from_env: the adapters read model names from it
 ctx = RequestContext(owner_scope="school-1", session_id="s-42",
@@ -58,9 +60,10 @@ intent = GeminiIntentProvider.from_config(config)      # reads GEMINI_API_KEY an
 speech = WhisperStreamingASR.from_config(config)       # local faster-whisper; audio never leaves the machine
 reasoning = ReasoningEngine(store, intent, config)
 learning = LearningEngine(store, config)
+voice = GeminiSpeechSynthesis.from_config(config, cache_dir="review_data/tts_cache")   # optional
 
 ai = Pipeline.live(config, ctx, LivePorts(pdf, video, retrieval=access, evidence=access,
-                                          intent=intent, speech=speech,
+                                          intent=intent, speech=speech, synthesis=voice,
                                           reasoning=reasoning, learning=learning))
 ```
 
@@ -162,7 +165,18 @@ ai.close_voice()                                           # at shutdown
 `open_turn(focus, audio_spec, session_id, policy=None) -> TurnHandle(session_id, turn_id, selection_epoch, deadline_at, audio_spec)`.
 `VoiceEvent(session_id, turn_id, sequence, selection_epoch, kind, segment=None, transcript=None, answer=None, reason=None)`, with `kind` one of `speech_started | partial_transcript | endpoint | final_transcript | answer | cancelled | failed | no_speech`. The `answer` event carries the same `Answer` as section 3.
 
-`ai.synthesise_answer(answer, voice, preferences=SpeechPreferences())` exists, but no text-to-speech engine is connected, so it returns `None`. Speak `answer.spoken_text` with the browser.
+## 4a. Reading aloud (Gemini TTS)
+
+| Function | Input | Output |
+|---|---|---|
+| `await ai.synthesise_answer(answer, voice, preferences=SpeechPreferences(include_derivation=False))` | an `Answer`; a Gemini voice name (e.g. `"Kore"`) | `SpeechOutput(text, audio, fallback_reason)` or `None` for a cancelled answer |
+| `await ai.speak(text, voice)` | pipeline-produced text: `gap_cue["text"]`, `practice.prompt`, `feedback.explanation` | `SpeechOutput` |
+
+`audio` is a complete WAV file (24 kHz mono) ready to play. Maths is spelled out before synthesis
+("p(x) = -5" → "p of x equals negative 5"). Only that text is sent to Google, never the student's voice.
+If the provider fails or times out, `audio` is `None`, `fallback_reason` says why, and `text` is still there:
+speak it with the device voice. Audio is cached by model, voice and text, so repeated narrations and prompts are free.
+For pause narration, request the audio a few seconds before `play_at_ms` (a call takes about 1–3 s).
 
 ## 5. Practice and grading
 

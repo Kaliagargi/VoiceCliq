@@ -2,6 +2,7 @@
 
 import asyncio
 import inspect
+import re
 from dataclasses import dataclass
 
 from ..config import PipelineConfig
@@ -37,6 +38,18 @@ def render_spoken(answer: Answer, preferences: SpeechPreferences = SpeechPrefere
     if preferences.include_derivation and answer.status == "answered" and answer.derivation:
         spoken += " Calculation. " + ". ".join(_spoken_source(step) for step in answer.derivation)
     return spoken
+
+
+def speakable(text: str) -> str:
+    """Spell out maths in prose for a voice, keeping ordinary punctuation: "p(x) = -5" -> "p of x equals negative 5"."""
+    text = re.sub(r"\b([A-Za-z])\(([A-Za-z])\)", r"\1 of \2", text)
+    text = text.replace("²", " squared").replace("^2", " squared").replace("×", " times ").replace("÷", " divided by ")
+    text = re.sub(r"(?<=[\w)])(?:−|-)(?=\d)|(?<=[\w)])\s+(?:−|-)\s+(?=\d)", " minus ", text)  # "x-4", "x - 4"
+    text = re.sub(r"(?<![\w)])(?:−|-)(?=\d)", "negative ", text)  # "-2", "at -2"
+    text = re.sub(r"\s*=\s*", " equals ", text)
+    text = re.sub(r"\s*\(([^()]*)\)", r", \1,", text)  # asides read as a pause, not "open parenthesis"
+    text = re.sub(r",\s*([,.?!])", r"\1", text)
+    return " ".join(text.split()).strip(" ,")
 
 
 async def synthesise(text: str, voice: str, context: RequestContext, config: PipelineConfig,

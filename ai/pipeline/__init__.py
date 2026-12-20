@@ -17,7 +17,7 @@ from .learning.contracts import (AttemptResult, ConceptSelection, ExplanationSty
 from .reasoning.errors import InsufficientEvidenceError
 from .voice.contracts import SpeechOutput, Transcript, TurnHandle, VoiceEvent, VoicePolicy
 from .voice.session import VoiceSessionManager
-from .voice.speech import SpeechPreferences, render_spoken, synthesise
+from .voice.speech import SpeechPreferences, render_spoken, speakable, synthesise
 
 
 class Pipeline:
@@ -327,6 +327,14 @@ class Pipeline:
         if text is None:
             return None
         return await synthesise(text, voice, self.context, self.config, self.ports.synthesis)
+
+    async def speak(self, text: str, voice: str) -> SpeechOutput:
+        """Read pipeline-produced text aloud: an approved pause narration (gap_cue["text"]), a practice prompt or
+        feedback explanation. Maths is spelled out first ("p(x) = -5" -> "p of x equals negative 5")."""
+        if self.ports is None or self.context is None:
+            raise FeatureUnavailableError("Speech synthesis requires an explicit live pipeline.")
+        require_text(text, "speech text")
+        return await synthesise(speakable(text), voice, self.context, self.config, self.ports.synthesis)
 
     @staticmethod
     def _live_focus(lesson: Mapping, item_id: str) -> Focus:
