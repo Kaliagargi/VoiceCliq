@@ -1,0 +1,4 @@
+# Runtime dependencies of the deployed AI service (server.py: lessons + uploaded-video analysis + tutor).
+# faster-whisper is not needed by any HTTP route, so it stays in requirements-live.txt only.
+-r requirements.txt
+google-genai==3.12.0
