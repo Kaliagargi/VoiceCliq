@@ -4,7 +4,7 @@ import { findJobById, updateJob } from "../repositories/job.repository";
 import { findUserById } from "../repositories/user.repository";
 import { findVideoById, updateVideo } from "../repositories/video.repository";
 import type { AudioDescriptionRecord, JobStage, VideoStatus } from "../types/domain";
-import { NotFoundError } from "../utils/errors";
+import { AppError, NotFoundError } from "../utils/errors";
 import { logger } from "../utils/logger";
 import { requestVideoAnalysis } from "./ai-client.service";
 import { synthesizeBatchDescriptions } from "./polly.service";
@@ -174,13 +174,21 @@ export async function processAnalysisAndSynthesize(params: {
 
     return { descriptionCount: acceptedCount, synthesizedCount };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Pipeline processing failed";
+    // Only user-safe text reaches the job record: the AI service sends user-safe messages and
+    // codes; anything else is replaced by a generic message (details stay in the server log).
+    const details = (error as { details?: { upstreamCode?: string } }).details;
+    const known = error instanceof AppError && (details?.upstreamCode || error.code !== "AI_SERVICE_HTTP_ERROR");
+    const message = known ? (error as Error).message : "Video processing failed. Please retry.";
+    logger.error("Analysis failed", {
+      jobId: params.jobId,
+      error: error instanceof Error ? error.message : String(error),
+    });
     await recordJobProgress({
       jobId: params.jobId,
       status: "failed",
       currentStage: "failed",
       progressPercent: 0,
-      errorCode: "PIPELINE_ERROR",
+      errorCode: details?.upstreamCode ?? (error instanceof AppError ? error.code : "PIPELINE_ERROR"),
       errorMessage: message,
     });
     throw error;

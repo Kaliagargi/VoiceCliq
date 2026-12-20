@@ -66,10 +66,16 @@ async function postToAiService(
 
     if (!response.ok) {
       const errorText = await response.text().catch(() => "");
+      let upstream: { code?: string; message?: string; retryable?: boolean } = {};
+      try {
+        upstream = (JSON.parse(errorText) as { error?: typeof upstream }).error ?? {};
+      } catch {
+        // Non-JSON body (proxy error page); keep the generic message.
+      }
       throw new UpstreamServiceError(
-        `External AI service responded with HTTP ${response.status}`,
+        upstream.message ?? `External AI service responded with HTTP ${response.status}`,
         "AI_SERVICE_HTTP_ERROR",
-        { status: response.status, preview: errorText.slice(0, 200) }
+        { status: response.status, upstreamCode: upstream.code, retryable: upstream.retryable }
       );
     }
 

@@ -155,7 +155,9 @@ export async function startTranscriptionJob(params: {
 }): Promise<{ transcribeJobName: string; rawOutputKey: string }> {
   const config = getConfig();
   const languageCode = resolveLanguageCode(params.language);
-  const transcribeJobName = `drishtiai-${config.environment}-${params.videoId}-${params.jobId}`.slice(0, 200);
+  // Unique per attempt: Transcribe job names cannot be reused, and a retried job needs a new one.
+  const transcribeJobName =
+    `drishtiai-${config.environment}-${params.videoId}-${params.jobId}-${Date.now().toString(36)}`.slice(0, 200);
   const rawOutputKey = `${config.transcribeOutputPrefix}/${config.environment}/${params.userId}/${params.videoId}/${transcribeJobName}.json`;
 
   if (config.useMockAws) {
