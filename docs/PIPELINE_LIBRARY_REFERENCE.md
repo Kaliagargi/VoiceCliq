@@ -1,6 +1,6 @@
 # DrishtiAI — API reference (live pipeline)
 
-Branch `pipeline`, 2026-12-20. Signatures are taken from the code. The setup block in section 0 was checked by building it with stub clients (no network); every call below it is covered by `tests/` or `tests_live/`. See the [Phase 9 handoff](implementation/phase_09_handoff.md) for Docker commands and the [Phase 8 evaluation](implementation/phase_08_evaluation.md) for measured accuracy.
+Branch `pipeline`, 2026-12-20. Signatures are taken from the code. The setup block in section 0 was checked by building it with stub clients (no network); every call below it is covered by `tests/` or `tests_live/`. See the [Phase 9 handoff](../ai/docs/implementation/phase_09_handoff.md) for Docker commands and the [Phase 8 evaluation](../ai/docs/implementation/phase_08_evaluation.md) for measured accuracy.
 
 All live calls go through one `Pipeline` object, built once per app process.
 
