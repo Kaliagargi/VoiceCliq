@@ -91,3 +91,10 @@ temp/
 /env
 /frontend/test-results/
 /frontend/playwright-report/
+
+# DrishtiAI runtime data and test output
+ai/analysis_data/
+**/test-results/
+**/playwright-report/
+*.mp4
+!ai/examples/**/*.mp4
