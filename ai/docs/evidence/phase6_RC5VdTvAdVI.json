@@ -1,0 +1,88 @@
+{
+  "url": "https://www.youtube.com/watch?v=RC5VdTvAdVI",
+  "video_id": "RC5VdTvAdVI",
+  "lesson_id": "yt_RC5VdTvAdVI",
+  "model": "gemini-3.8-flash",
+  "provider_version": "gemini-video-22ff70d18f:gemini-3.8-flash",
+  "review_version": "human-file:d2a91a80d3002525",
+  "error": null,
+  "elapsed_ms": 113772,
+  "windows": [
+    {
+      "start_ms": 0,
+      "end_ms": 120000,
+      "latency_ms": 13907,
+      "observations": 14,
+      "dropped": 0,
+      "cached": false,
+      "input_tokens": 11310,
+      "output_tokens": 1917
+    },
+    {
+      "start_ms": 115000,
+      "end_ms": 235000,
+      "latency_ms": 18523,
+      "observations": 8,
+      "dropped": 0,
+      "cached": false,
+      "input_tokens": 11310,
+      "output_tokens": 2267
+    },
+    {
+      "start_ms": 230000,
+      "end_ms": 323000,
+      "latency_ms": 14172,
+      "observations": 13,
+      "dropped": 0,
+      "cached": false,
+      "input_tokens": 8764,
+      "output_tokens": 2058
+    },
+    {
+      "start_ms": 0,
+      "end_ms": 120000,
+      "latency_ms": 19164,
+      "observations": 3,
+      "dropped": 0,
+      "cached": false,
+      "input_tokens": 11161,
+      "output_tokens": 556
+    },
+    {
+      "start_ms": 115000,
+      "end_ms": 235000,
+      "latency_ms": 15672,
+      "observations": 1,
+      "dropped": 0,
+      "cached": false,
+      "input_tokens": 11161,
+      "output_tokens": 1070
+    },
+    {
+      "start_ms": 230000,
+      "end_ms": 323000,
+      "latency_ms": 14350,
+      "observations": 2,
+      "dropped": 0,
+      "cached": false,
+      "input_tokens": 8615,
+      "output_tokens": 522
+    }
+  ],
+  "errors": [],
+  "review": {
+    "stale_cleared": 0,
+    "pending": 194
+  },
+  "revision": "5fc0ae09761749fc938f7f3e540750bb",
+  "duration_ms": 323000,
+  "coverage": 0.0,
+  "warnings": [
+    "A visual observation was withheld pending independent review.",
+    "No independently reviewed navigation evidence is available.",
+    "An observation reaching the video end may be unavailable as a question anchor."
+  ],
+  "moments": [],
+  "skipped": 35,
+  "gap_cues": []
+}
