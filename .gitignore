@@ -98,3 +98,7 @@ ai/analysis_data/
 **/playwright-report/
 *.mp4
 !ai/examples/**/*.mp4
+
+# Deployment secrets and outputs
+infrastructure/cdk/.origin-verify-*
+infrastructure/cdk/outputs-*.json

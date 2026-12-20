@@ -19,6 +19,10 @@ export function createApp() {
   const app = express();
 
   app.disable("x-powered-by");
+  // Number of reverse proxies in front of the app (CloudFront + nginx = 2 on the Profile A host).
+  // Needed so rate limits key on the client IP instead of the proxy's address.
+  const trustProxyHops = Number.parseInt(process.env.TRUST_PROXY_HOPS ?? "0", 10);
+  if (trustProxyHops > 0) app.set("trust proxy", trustProxyHops);
   app.use(requestIdMiddleware);
   app.use(
     helmet({

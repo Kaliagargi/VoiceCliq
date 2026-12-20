@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import * as cdk from "aws-cdk-lib";
+import { AppHostStack } from "../lib/app-host-stack";
 import { AuthStack } from "../lib/auth-stack";
 import { DatabaseStack } from "../lib/database-stack";
 import { NetworkStack } from "../lib/network-stack";
@@ -23,6 +24,17 @@ const workerImageTag =
   (app.node.tryGetContext("workerImageTag") as string | undefined) ??
   process.env.WORKER_IMAGE_TAG ??
   "latest";
+
+const context = (key: string, envKey: string, fallback: string): string =>
+  (app.node.tryGetContext(key) as string | undefined) ?? process.env[envKey] ?? fallback;
+
+// Profile A host: images pushed by scripts/aws/publish-images.(sh|ps1)
+const backendImageTag = context("backendImageTag", "BACKEND_IMAGE_TAG", "latest");
+const aiImageTag = context("aiImageTag", "AI_IMAGE_TAG", "latest");
+const hostInstanceType = context("hostInstanceType", "HOST_INSTANCE_TYPE", "t3.small");
+// The host gets a fixed private IP in the first public subnet (10.0.0.0/24 of the default VPC
+// CIDR) so the worker can call the backend's internal API without a cross-stack cycle.
+const HOST_PRIVATE_IP = "10.0.0.10";
 
 const env: cdk.Environment = {
   account: process.env.CDK_DEFAULT_ACCOUNT,
@@ -50,9 +62,30 @@ const processing = new ProcessingStack(app, `${prefix}-Processing`, {
   table: database.table,
   workerRepositoryName,
   workerImageTag,
+  backendInternalUrl: `http://${HOST_PRIVATE_IP}:4000/api/internal`,
+});
+const host = new AppHostStack(app, `${prefix}-AppHost`, {
+  env,
+  environmentName,
+  vpc: network.vpc,
+  workerSecurityGroup: network.workerSecurityGroup,
+  mediaBucket: storage.mediaBucket,
+  table: database.table,
+  userPool: auth.userPool,
+  userPoolClient: auth.userPoolClient,
+  stateMachine: processing.stateMachine,
+  internalKeySecret: processing.internalKeySecret,
+  aiKeySecret: processing.aiKeySecret,
+  privateIp: HOST_PRIVATE_IP,
+  frontendOrigin,
+  backendImage: `drishtiai/backend:${backendImageTag}`,
+  aiImage: `drishtiai/ai:${aiImageTag}`,
+  instanceType: hostInstanceType,
+  originVerify: app.node.tryGetContext("originVerify") as string | undefined,
+  cloudFrontPrefixListId: app.node.tryGetContext("cloudFrontPrefixListId") as string | undefined,
 });
 
-for (const stack of [network, storage, database, auth, processing]) {
+for (const stack of [network, storage, database, auth, processing, host]) {
   for (const [k, v] of Object.entries(commonTags)) {
     cdk.Tags.of(stack).add(k, v);
   }
