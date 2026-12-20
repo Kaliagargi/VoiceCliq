@@ -4,9 +4,13 @@ import { getConfig } from "../config/env";
 import { authenticateInternal } from "../middleware/authenticate";
 import { validateRequest } from "../middleware/validateRequest";
 import { memoryStore } from "../repositories/memory.store";
+import { findJobById, updateJob } from "../repositories/job.repository";
+import { findVideoById } from "../repositories/video.repository";
 import { processAnalysisAndSynthesize, recordJobProgress } from "../services/pipeline.service";
+import { advanceJobTranscription } from "../services/transcribe.service";
 import { NotFoundError } from "../utils/errors";
 import { sendSuccess } from "../utils/response";
+import { buildProcessedPrefix } from "../utils/sanitize";
 import { videoAnalysisInputSchema } from "../validators/contracts.validator";
 
 const router = Router();
@@ -55,6 +59,46 @@ router.post(
   async (req, res) => {
     await recordJobProgress(req.body);
     sendSuccess(res, { recorded: true }, "Job progress updated");
+  }
+);
+
+const transcriptionSchema = z.object({
+  jobId: z.string().min(1).max(100),
+  audioObjectKey: z.string().min(1).max(1024).optional(),
+});
+
+// Worker drives transcription through the backend: start once, then poll until COMPLETED/FAILED.
+router.post(
+  "/pipeline/transcription",
+  authenticateInternal,
+  validateRequest({ body: transcriptionSchema }),
+  async (req, res) => {
+    const job = await findJobById(req.body.jobId);
+    if (!job) throw new NotFoundError("Job not found");
+    const video = await findVideoById(job.videoId);
+    if (!video) throw new NotFoundError("Video not found");
+    const expectedPrefix = `${buildProcessedPrefix(getConfig().environment, job.userId, job.videoId)}/`;
+    if (req.body.audioObjectKey && !req.body.audioObjectKey.startsWith(expectedPrefix)) {
+      throw new NotFoundError("Audio object does not belong to this job");
+    }
+    const result = await advanceJobTranscription({
+      job,
+      language: video.language,
+      audioObjectKey: req.body.audioObjectKey,
+    });
+    if (result.transcribeJobName && result.transcribeJobName !== job.transcribeJobName) {
+      await updateJob(job.jobId, { transcribeJobName: result.transcribeJobName });
+    }
+    if (result.status === "COMPLETED" && result.transcriptObjectKey) {
+      await recordJobProgress({
+        jobId: job.jobId,
+        status: "transcribing",
+        currentStage: "transcribing",
+        progressPercent: 55,
+        transcriptObjectKey: result.transcriptObjectKey,
+      });
+    }
+    sendSuccess(res, result, "Transcription state");
   }
 );
 

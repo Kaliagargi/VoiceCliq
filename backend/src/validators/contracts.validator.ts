@@ -13,14 +13,23 @@ export const visualTypeSchema = z.enum([
   "other",
 ]);
 
+export const ANALYSIS_CONTRACT_VERSION = "1.1" as const;
+export const TUTOR_CONTRACT_VERSION = "1.0" as const;
+
+export const reviewStateSchema = z.enum(["automatic", "human", "fixture"]);
+
 export const videoAnalysisInputSchema = z.object({
-  schemaVersion: z.literal("1.0"),
+  schemaVersion: z.literal(ANALYSIS_CONTRACT_VERSION),
   jobId: z.string().min(1),
   videoId: z.string().min(1),
   duration: z.number().min(0),
   language: z.string().min(2).max(16),
   topic: z.string().max(200).optional(),
   transcriptObjectKey: z.string().min(1),
+  source: z.object({
+    objectKey: z.string().min(1).max(1024),
+    contentType: z.enum(["video/mp4", "video/webm", "video/quicktime"]),
+  }),
   frames: z.array(
     z.object({
       timestamp: z.number().min(0),
@@ -42,7 +51,7 @@ export const videoAnalysisInputSchema = z.object({
 });
 
 export const videoAnalysisOutputSchema = z.object({
-  schemaVersion: z.literal("1.0"),
+  schemaVersion: z.literal(ANALYSIS_CONTRACT_VERSION),
   jobId: z.string().min(1),
   videoId: z.string().min(1),
   status: z.enum(["completed", "partial", "failed"]),
@@ -53,7 +62,7 @@ export const videoAnalysisOutputSchema = z.object({
       endTimestamp: z.number().min(0),
       visualType: visualTypeSchema,
       description: z.string().max(4000),
-      confidence: z.number().min(0).max(1),
+      confidence: z.number().min(0).max(1).nullable(),
       importance: z.number().min(0).max(1),
       requiresDescription: z.boolean(),
       reason: z.string().max(1000),
@@ -63,8 +72,13 @@ export const videoAnalysisOutputSchema = z.object({
         transcriptEnd: z.number().min(0),
         transcriptExcerpt: z.string().optional(),
       }),
+      playbackPolicy: z.enum(["pause_video", "verified_silence"]).optional(),
+      reviewState: reviewStateSchema.optional(),
     })
   ),
+  provider: z
+    .object({ name: z.string(), model: z.string(), review: reviewStateSchema })
+    .optional(),
   statistics: z.object({
     totalFrames: z.number().int().min(0),
     framesAnalyzed: z.number().int().min(0),
@@ -82,7 +96,7 @@ export const videoAnalysisOutputSchema = z.object({
 });
 
 export const tutorRequestContractSchema = z.object({
-  schemaVersion: z.literal("1.0"),
+  schemaVersion: z.literal(TUTOR_CONTRACT_VERSION),
   conversationId: z.string().min(1),
   videoId: z.string().min(1),
   question: z.string().min(1).max(2000),
@@ -121,7 +135,7 @@ export const tutorRequestContractSchema = z.object({
 });
 
 export const tutorResponseContractSchema = z.object({
-  schemaVersion: z.literal("1.0"),
+  schemaVersion: z.literal(TUTOR_CONTRACT_VERSION),
   conversationId: z.string().min(1),
   answer: z.string().min(1).max(8000),
   citations: z.array(

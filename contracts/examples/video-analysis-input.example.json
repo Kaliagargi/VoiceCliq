@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "1.1",
   "jobId": "job_example_001",
   "videoId": "video_example_001",
   "duration": 600,
@@ -30,5 +30,9 @@
     "confidenceThreshold": 0.75,
     "verbosity": "standard",
     "maxDescriptions": 50
+  },
+  "source": {
+    "objectKey": "uploads/development/user_example/video_example_001/original.mp4",
+    "contentType": "video/mp4"
   }
 }

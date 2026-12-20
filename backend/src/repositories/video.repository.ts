@@ -115,6 +115,7 @@ export async function updateVideo(
     audioObjectKey: string;
     processingJobId: string;
     descriptionCount: number;
+    analysisProvider: VideoRecord["analysisProvider"];
   }>
 ): Promise<VideoRecord | null> {
   const now = new Date().toISOString();

@@ -5,6 +5,8 @@ import { UpstreamServiceError } from "../utils/errors";
 import { logger } from "../utils/logger";
 import { withRetry } from "../utils/retry";
 import {
+  ANALYSIS_CONTRACT_VERSION,
+  TUTOR_CONTRACT_VERSION,
   tutorRequestContractSchema,
   tutorResponseContractSchema,
   videoAnalysisInputSchema,
@@ -31,7 +33,11 @@ function loadFixture<T>(filename: string): T {
   throw new UpstreamServiceError(`Mock contract fixture not found: ${filename}`, "FIXTURE_MISSING");
 }
 
-async function postToAiService(endpoint: string, payload: unknown): Promise<unknown> {
+async function postToAiService(
+  endpoint: string,
+  payload: unknown,
+  options: { contractVersion: string; timeoutMs?: number }
+): Promise<unknown> {
   const config = getConfig();
   if (!config.aiServiceUrl) {
     throw new UpstreamServiceError(
@@ -41,7 +47,10 @@ async function postToAiService(endpoint: string, payload: unknown): Promise<unkn
   }
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), config.aiServiceTimeoutMs);
+  const timeoutId = setTimeout(
+    () => controller.abort(),
+    options.timeoutMs ?? config.aiServiceTimeoutMs
+  );
 
   try {
     const response = await fetch(`${config.aiServiceUrl}${endpoint}`, {
@@ -49,7 +58,7 @@ async function postToAiService(endpoint: string, payload: unknown): Promise<unkn
       headers: {
         "Content-Type": "application/json",
         ...(config.aiServiceApiKey ? { "X-API-Key": config.aiServiceApiKey } : {}),
-        "X-Contract-Version": "1.0",
+        "X-Contract-Version": options.contractVersion,
       },
       body: JSON.stringify(payload),
       signal: controller.signal,
@@ -102,12 +111,24 @@ export async function requestVideoAnalysis(
     });
   }
 
-  const rawResponse = await withRetry(() => postToAiService("/analyze", validatedInput), {
-    attempts: 2,
-    baseDelayMs: 500,
-    shouldRetry: (err) =>
-      err instanceof UpstreamServiceError && err.code !== "AI_SERVICE_NOT_CONFIGURED",
-  });
+  // The AI service caches finished analyses by jobId, so a retry after a dropped connection
+  // returns the stored result instead of paying for a second analysis. Timeouts are not retried.
+  const rawResponse = await withRetry(
+    () =>
+      postToAiService("/analyze", validatedInput, {
+        contractVersion: ANALYSIS_CONTRACT_VERSION,
+        timeoutMs: config.aiAnalysisTimeoutMs,
+      }),
+    {
+      attempts: 2,
+      baseDelayMs: 2000,
+      shouldRetry: (err) =>
+        err instanceof UpstreamServiceError &&
+        (err.code === "AI_SERVICE_UNREACHABLE" ||
+          (err.code === "AI_SERVICE_HTTP_ERROR" &&
+            [502, 503, 504].includes(Number((err.details as { status?: number } | undefined)?.status)))),
+    }
+  );
 
   const parsed = videoAnalysisOutputSchema.safeParse(rawResponse);
   if (!parsed.success) {
@@ -147,7 +168,9 @@ export async function requestTutorAnswer(
     });
   }
 
-  const rawResponse = await postToAiService("/tutor/ask", validatedInput);
+  const rawResponse = await postToAiService("/tutor/ask", validatedInput, {
+    contractVersion: TUTOR_CONTRACT_VERSION,
+  });
   const parsed = tutorResponseContractSchema.safeParse(rawResponse);
   if (!parsed.success) {
     logger.error("External AI tutor response failed contract validation", {

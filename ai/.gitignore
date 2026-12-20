@@ -6,3 +6,4 @@ handoff/
 *.sqlite*
 /review_data/
 /.cache/
+/analysis_data/

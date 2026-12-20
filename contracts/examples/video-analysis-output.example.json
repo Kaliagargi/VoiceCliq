@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "1.1",
   "jobId": "job_example_001",
   "videoId": "video_example_001",
   "status": "completed",
@@ -19,7 +19,9 @@
         "transcriptStart": 10.0,
         "transcriptEnd": 18.0,
         "transcriptExcerpt": "Today we will examine how motion is represented."
-      }
+      },
+      "reviewState": "fixture",
+      "playbackPolicy": "pause_video"
     },
     {
       "id": "desc_002",
@@ -36,7 +38,9 @@
         "transcriptStart": 42.0,
         "transcriptEnd": 52.0,
         "transcriptExcerpt": "As you can clearly see on this chart, the motion is constant."
-      }
+      },
+      "reviewState": "fixture",
+      "playbackPolicy": "pause_video"
     },
     {
       "id": "desc_003",
@@ -52,7 +56,9 @@
         "frameObjectKey": "processed/development/user_example/video_example_001/frames/frame_0003_90000.jpg",
         "transcriptStart": 88.0,
         "transcriptEnd": 95.0
-      }
+      },
+      "reviewState": "fixture",
+      "playbackPolicy": "pause_video"
     }
   ],
   "statistics": {
@@ -62,5 +68,10 @@
     "descriptionsGenerated": 2,
     "descriptionsRejected": 1,
     "processingTimeMs": 1240
+  },
+  "provider": {
+    "name": "fixture",
+    "model": "static-fixture",
+    "review": "fixture"
   }
 }

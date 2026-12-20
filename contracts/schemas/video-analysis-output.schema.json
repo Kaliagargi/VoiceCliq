@@ -16,13 +16,23 @@
   "properties": {
     "schemaVersion": {
       "type": "string",
-      "const": "1.0"
+      "const": "1.1"
     },
-    "jobId": { "type": "string", "minLength": 1 },
-    "videoId": { "type": "string", "minLength": 1 },
+    "jobId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "videoId": {
+      "type": "string",
+      "minLength": 1
+    },
     "status": {
       "type": "string",
-      "enum": ["completed", "partial", "failed"]
+      "enum": [
+        "completed",
+        "partial",
+        "failed"
+      ]
     },
     "descriptions": {
       "type": "array",
@@ -42,9 +52,18 @@
           "evidence"
         ],
         "properties": {
-          "id": { "type": "string", "minLength": 1 },
-          "timestamp": { "type": "number", "minimum": 0 },
-          "endTimestamp": { "type": "number", "minimum": 0 },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "timestamp": {
+            "type": "number",
+            "minimum": 0
+          },
+          "endTimestamp": {
+            "type": "number",
+            "minimum": 0
+          },
           "visualType": {
             "type": "string",
             "enum": [
@@ -60,21 +79,73 @@
               "other"
             ]
           },
-          "description": { "type": "string", "maxLength": 4000 },
-          "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
-          "importance": { "type": "number", "minimum": 0, "maximum": 1 },
-          "requiresDescription": { "type": "boolean" },
-          "reason": { "type": "string", "maxLength": 1000 },
+          "description": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "confidence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Model-reported confidence. null when the provider gives no calibrated confidence; never invented."
+          },
+          "importance": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Deterministic mapping of the gap decision: essential=1.0, partial=0.6, already explained/irrelevant=0."
+          },
+          "requiresDescription": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          },
           "evidence": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["frameObjectKey", "transcriptStart", "transcriptEnd"],
+            "required": [
+              "frameObjectKey",
+              "transcriptStart",
+              "transcriptEnd"
+            ],
             "properties": {
-              "frameObjectKey": { "type": "string" },
-              "transcriptStart": { "type": "number", "minimum": 0 },
-              "transcriptEnd": { "type": "number", "minimum": 0 },
-              "transcriptExcerpt": { "type": "string" }
+              "frameObjectKey": {
+                "type": "string"
+              },
+              "transcriptStart": {
+                "type": "number",
+                "minimum": 0
+              },
+              "transcriptEnd": {
+                "type": "number",
+                "minimum": 0
+              },
+              "transcriptExcerpt": {
+                "type": "string"
+              }
             }
+          },
+          "playbackPolicy": {
+            "type": "string",
+            "enum": [
+              "pause_video",
+              "verified_silence"
+            ],
+            "description": "pause_video: pause the lesson while the description plays. verified_silence: play during a verified pause in narration."
+          },
+          "reviewState": {
+            "type": "string",
+            "enum": [
+              "automatic",
+              "human",
+              "fixture"
+            ],
+            "description": "automatic: model output accepted by the automated policy without a person; human: approved by an educator; fixture: static test data."
           }
         }
       }
@@ -89,21 +160,71 @@
         "descriptionsGenerated"
       ],
       "properties": {
-        "totalFrames": { "type": "integer", "minimum": 0 },
-        "framesAnalyzed": { "type": "integer", "minimum": 0 },
-        "gapsDetected": { "type": "integer", "minimum": 0 },
-        "descriptionsGenerated": { "type": "integer", "minimum": 0 },
-        "descriptionsRejected": { "type": "integer", "minimum": 0 },
-        "processingTimeMs": { "type": "number", "minimum": 0 }
+        "totalFrames": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "framesAnalyzed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "gapsDetected": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "descriptionsGenerated": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "descriptionsRejected": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "processingTimeMs": {
+          "type": "number",
+          "minimum": 0
+        }
       }
     },
     "error": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["code", "message"],
+      "required": [
+        "code",
+        "message"
+      ],
       "properties": {
-        "code": { "type": "string" },
-        "message": { "type": "string" }
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "model",
+        "review"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "review": {
+          "type": "string",
+          "enum": [
+            "automatic",
+            "human",
+            "fixture"
+          ]
+        }
       }
     }
   }

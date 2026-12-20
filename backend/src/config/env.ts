@@ -23,12 +23,15 @@ export interface AppConfig {
   aiServiceUrl: string;
   aiServiceApiKey: string;
   aiServiceTimeoutMs: number;
+  /** Separate, longer budget for whole-video analysis (minutes, not seconds). */
+  aiAnalysisTimeoutMs: number;
   internalApiKey: string;
   authMode: "cognito" | "mock";
   useMockAws: boolean;
   useMockAi: boolean;
   mockAuthSecret: string;
   maxUploadSizeBytes: number;
+  maxVideoDurationSeconds: number;
   presignedUrlExpiresInSeconds: number;
   downloadUrlExpiresInSeconds: number;
   rateLimitWindowMs: number;
@@ -94,18 +97,35 @@ export function getConfig(): AppConfig {
     aiServiceUrl: (process.env.AI_SERVICE_URL ?? "").replace(/\/+$/, ""),
     aiServiceApiKey: process.env.AI_SERVICE_API_KEY ?? "",
     aiServiceTimeoutMs: parseIntSafe(process.env.AI_SERVICE_TIMEOUT_MS, 30000),
-    internalApiKey: process.env.INTERNAL_API_KEY ?? "local-dev-internal-key",
+    aiAnalysisTimeoutMs: parseIntSafe(process.env.AI_ANALYSIS_TIMEOUT_MS, 15 * 60_000),
+    internalApiKey: process.env.INTERNAL_API_KEY ?? (nodeEnv === "production" ? "" : "local-dev-internal-key"),
     authMode,
     useMockAws,
     useMockAi,
     mockAuthSecret: process.env.MOCK_AUTH_SECRET ?? "drishtiai-local-dev-only-jwt-secret",
     maxUploadSizeBytes: parseIntSafe(process.env.MAX_UPLOAD_SIZE_BYTES, 500 * 1024 * 1024),
+    maxVideoDurationSeconds: parseIntSafe(process.env.MAX_VIDEO_DURATION_SECONDS, 900),
     presignedUrlExpiresInSeconds: parseIntSafe(process.env.PRESIGNED_URL_EXPIRES_IN, 300),
     downloadUrlExpiresInSeconds: parseIntSafe(process.env.DOWNLOAD_URL_EXPIRES_IN, 900),
     rateLimitWindowMs: parseIntSafe(process.env.RATE_LIMIT_WINDOW_MS, 60_000),
     rateLimitMaxRequests: parseIntSafe(process.env.RATE_LIMIT_MAX_REQUESTS, 120),
     logLevel: (process.env.LOG_LEVEL as AppConfig["logLevel"]) || "info",
   };
+
+  if (nodeEnv === "production") {
+    const missing = [
+      ["INTERNAL_API_KEY", cachedConfig.internalApiKey.length >= 32],
+      ["AI_SERVICE_API_KEY", cachedConfig.useMockAi || cachedConfig.aiServiceApiKey.length >= 32],
+      ["AI_SERVICE_URL", cachedConfig.useMockAi || Boolean(cachedConfig.aiServiceUrl)],
+    ]
+      .filter(([, ok]) => !ok)
+      .map(([name]) => name);
+    if (missing.length) {
+      throw new Error(
+        `Production configuration incomplete (secrets need at least 32 characters): ${missing.join(", ")}`
+      );
+    }
+  }
 
   return cachedConfig;
 }

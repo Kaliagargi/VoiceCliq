@@ -182,12 +182,25 @@ export async function completeVideoUpload(
 ) {
   const video = await getOwnedVideo(actor, videoId);
 
+  // Duplicate completion requests (double click, network retry) must not start a second job.
+  if (video.processingJobId && video.status !== "pending_upload") {
+    const existingJob = await findJobById(video.processingJobId);
+    if (existingJob) return { video, job: existingJob };
+  }
+
   const verification = await verifyObjectExists(video.originalObjectKey);
   if (!verification.exists) {
     throw new BadRequestError(
       "Uploaded video object not found in storage. Please retry uploading.",
       undefined,
       "UPLOAD_OBJECT_MISSING"
+    );
+  }
+  if (verification.contentLength && verification.contentLength > getConfig().maxUploadSizeBytes) {
+    throw new BadRequestError(
+      "Uploaded video exceeds the maximum allowed size.",
+      { maxBytes: getConfig().maxUploadSizeBytes, actualBytes: verification.contentLength },
+      "UPLOAD_TOO_LARGE"
     );
   }
 

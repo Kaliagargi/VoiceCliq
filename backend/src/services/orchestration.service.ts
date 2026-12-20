@@ -39,7 +39,19 @@ export async function dispatchProcessingJob(
 
   let executionArn: string | undefined;
 
-  if (config.sqsProcessingQueueUrl) {
+  // Exactly one dispatch path per job. Sending to both SQS and Step Functions would run the
+  // worker twice for the same video. Step Functions (per-job Fargate task, no idle worker)
+  // wins when configured; SQS is for an always-on worker service.
+  if (config.stepFunctionsArn) {
+    const execution = await getSFNClient().send(
+      new StartExecutionCommand({
+        stateMachineArn: config.stepFunctionsArn,
+        name: payload.idempotencyKey.replace(/[^a-zA-Z0-9-_]/g, "-").slice(0, 80),
+        input: JSON.stringify(payload),
+      })
+    );
+    executionArn = execution.executionArn;
+  } else if (config.sqsProcessingQueueUrl) {
     await getSQSClient().send(
       new SendMessageCommand({
         QueueUrl: config.sqsProcessingQueueUrl,
@@ -51,17 +63,8 @@ export async function dispatchProcessingJob(
         },
       })
     );
-  }
-
-  if (config.stepFunctionsArn) {
-    const execution = await getSFNClient().send(
-      new StartExecutionCommand({
-        stateMachineArn: config.stepFunctionsArn,
-        name: payload.idempotencyKey.replace(/[^a-zA-Z0-9-_]/g, "-").slice(0, 80),
-        input: JSON.stringify(payload),
-      })
-    );
-    executionArn = execution.executionArn;
+  } else {
+    throw new Error("No processing dispatch configured: set STEP_FUNCTIONS_STATE_MACHINE_ARN or SQS_PROCESSING_QUEUE_URL");
   }
 
   return { queued: true, executionArn };

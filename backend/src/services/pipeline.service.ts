@@ -64,6 +64,27 @@ export async function processAnalysisAndSynthesize(params: {
   const video = await findVideoById(params.videoId);
   if (!video) throw new NotFoundError(`Video ${params.videoId} not found`);
 
+  const job = await findJobById(params.jobId);
+  if (!job || job.videoId !== params.videoId) {
+    throw new NotFoundError(`Job ${params.jobId} not found for video ${params.videoId}`);
+  }
+  if (job.status === "completed") {
+    // Duplicate callback (worker retry, Step Functions retry): never analyse or pay twice.
+    logger.info("Analysis already completed; ignoring duplicate request", { jobId: params.jobId });
+    return { descriptionCount: video.descriptionCount, synthesizedCount: 0 };
+  }
+
+  // The storage reference always comes from the owned video record, never from the caller.
+  const manifest: VideoAnalysisInputContract = {
+    ...params.manifest,
+    jobId: params.jobId,
+    videoId: params.videoId,
+    source: {
+      objectKey: video.originalObjectKey,
+      contentType: toAnalysisContentType(video.contentType),
+    },
+  };
+
   const user = await findUserById(video.userId);
   const voiceId = user?.preferences.voiceId ?? getConfig().pollyDefaultVoice;
   const speechRate = user?.preferences.speechRate ?? 1.0;
@@ -76,7 +97,12 @@ export async function processAnalysisAndSynthesize(params: {
       progressPercent: 60,
     });
 
-    const aiOutput = await requestVideoAnalysis(params.manifest);
+    const aiOutput = await requestVideoAnalysis(manifest);
+    const provider = aiOutput.provider ?? {
+      name: getConfig().useMockAi ? "fixture" : "unknown",
+      model: "unspecified",
+      review: getConfig().useMockAi ? ("fixture" as const) : ("automatic" as const),
+    };
 
     await recordJobProgress({
       jobId: params.jobId,
@@ -99,6 +125,8 @@ export async function processAnalysisAndSynthesize(params: {
       requiresDescription: d.requiresDescription,
       reason: d.reason,
       evidence: d.evidence,
+      playbackPolicy: d.playbackPolicy ?? "pause_video",
+      reviewState: d.reviewState ?? provider.review,
       audioStatus: d.requiresDescription ? "pending" : "skipped",
       createdAt: now,
     }));
@@ -126,7 +154,8 @@ export async function processAnalysisAndSynthesize(params: {
     await updateVideo(video.userId, video.videoId, {
       status: "completed",
       descriptionCount: acceptedCount,
-      transcriptObjectKey: params.manifest.transcriptObjectKey,
+      transcriptObjectKey: manifest.transcriptObjectKey,
+      analysisProvider: provider,
     });
 
     await updateJob(params.jobId, {
@@ -194,9 +223,10 @@ export async function runMockPipeline(jobId: string, videoId: string, userId: st
       jobId,
       videoId,
       manifest: {
-        schemaVersion: "1.0",
+        schemaVersion: "1.1",
         jobId,
         videoId,
+        source: { objectKey: video.originalObjectKey, contentType: toAnalysisContentType(video.contentType) },
         duration: video.duration || 120,
         language: video.language,
         topic: video.topic,
@@ -228,4 +258,9 @@ export async function runMockPipeline(jobId: string, videoId: string, userId: st
       error: error instanceof Error ? error.message : "unknown",
     });
   }
+}
+
+function toAnalysisContentType(contentType: string): "video/mp4" | "video/webm" | "video/quicktime" {
+  if (contentType === "video/webm" || contentType === "video/quicktime") return contentType;
+  return "video/mp4";
 }

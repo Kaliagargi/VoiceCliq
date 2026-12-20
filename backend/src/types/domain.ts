@@ -77,6 +77,8 @@ export interface VideoRecord {
   status: VideoStatus;
   processingJobId?: string;
   descriptionCount: number;
+  /** Which AI produced the stored descriptions (fixture data is labelled, never silent). */
+  analysisProvider?: { name: string; model: string; review: "automatic" | "human" | "fixture" };
   width?: number;
   height?: number;
   createdAt: string;
@@ -110,7 +112,8 @@ export interface AudioDescriptionRecord {
   endTimestamp: number;
   description: string;
   visualType: VisualType;
-  confidence: number;
+  /** Model-reported confidence; null when the provider gives none (never invented). */
+  confidence: number | null;
   importance: number;
   requiresDescription: boolean;
   reason: string;
@@ -120,6 +123,11 @@ export interface AudioDescriptionRecord {
     transcriptEnd: number;
     transcriptExcerpt?: string;
   };
+  /** pause_video: pause the lesson while this plays; verified_silence: fits a verified narration gap. */
+  playbackPolicy?: "pause_video" | "verified_silence";
+  /** automatic: model output without human review; human: educator-approved; fixture: static test data. */
+  reviewState?: "automatic" | "human" | "fixture";
+  audioDurationMs?: number;
   audioObjectKey?: string;
   audioStatus: "pending" | "ready" | "skipped" | "failed";
   createdAt: string;
@@ -138,6 +146,8 @@ export interface TranscriptDocument {
   schemaVersion: "1.0";
   videoId: string;
   language: string;
+  /** Where the text came from; mock transcripts are labelled so they are never mistaken for ASR output. */
+  provider?: "amazon-transcribe" | "mock" | "none";
   fullText: string;
   segments: TranscriptSegment[];
   generatedAt: string;

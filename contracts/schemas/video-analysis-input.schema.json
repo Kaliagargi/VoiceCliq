@@ -13,12 +13,13 @@
     "language",
     "transcriptObjectKey",
     "frames",
-    "analysisConfig"
+    "analysisConfig",
+    "source"
   ],
   "properties": {
     "schemaVersion": {
       "type": "string",
-      "const": "1.0"
+      "const": "1.1"
     },
     "jobId": {
       "type": "string",
@@ -53,7 +54,11 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["timestamp", "objectKey", "frameIndex"],
+        "required": [
+          "timestamp",
+          "objectKey",
+          "frameIndex"
+        ],
         "properties": {
           "timestamp": {
             "type": "number",
@@ -92,16 +97,59 @@
         "confidenceThreshold"
       ],
       "properties": {
-        "detectVisualGaps": { "type": "boolean" },
-        "generateDescriptions": { "type": "boolean" },
-        "confidenceThreshold": { "type": "number", "minimum": 0, "maximum": 1 },
-        "verbosity": { "type": "string", "enum": ["concise", "standard", "detailed"] },
-        "maxDescriptions": { "type": "integer", "minimum": 1, "maximum": 500 }
+        "detectVisualGaps": {
+          "type": "boolean"
+        },
+        "generateDescriptions": {
+          "type": "boolean"
+        },
+        "confidenceThreshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "verbosity": {
+          "type": "string",
+          "enum": [
+            "concise",
+            "standard",
+            "detailed"
+          ]
+        },
+        "maxDescriptions": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
       }
     },
     "metadata": {
       "type": "object",
       "additionalProperties": true
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "objectKey",
+        "contentType"
+      ],
+      "description": "Private storage reference to the original uploaded video. Set by the backend from the owned video record, never from browser input.",
+      "properties": {
+        "objectKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "contentType": {
+          "type": "string",
+          "enum": [
+            "video/mp4",
+            "video/webm",
+            "video/quicktime"
+          ]
+        }
+      }
     }
   }
 }

@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
 import jwt, { type JwtHeader, type SigningKeyCallback } from "jsonwebtoken";
 import jwksRsa from "jwks-rsa";
@@ -168,8 +169,13 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
 
 export function authenticateInternal(req: Request, _res: Response, next: NextFunction): void {
   const config = getConfig();
-  const key = req.header("x-internal-api-key");
-  if (!key || key !== config.internalApiKey) {
+  const key = req.header("x-internal-api-key") ?? "";
+  const expected = config.internalApiKey;
+  const matches =
+    expected.length > 0 &&
+    key.length === expected.length &&
+    timingSafeEqual(Buffer.from(key), Buffer.from(expected));
+  if (!matches) {
     next(new UnauthorizedError("Invalid internal service credentials", "INVALID_INTERNAL_KEY"));
     return;
   }

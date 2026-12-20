@@ -17,8 +17,11 @@ from pipeline import Pipeline
 from pipeline.sources import LIMIT, video_id
 from pipeline.errors import ProviderError, ConfigurationError, PipelineError
 from fastapi.responses import JSONResponse
+from video_service.api import router as video_router
 
-app = FastAPI()
+app = FastAPI(title="DrishtiAI AI service", docs_url=None, redoc_url=None, openapi_url=None)
+# Internal, key-protected routes used by Express for uploaded videos: /ready, /analyze, /tutor/ask
+app.include_router(video_router)
 app.add_middleware(CORSMiddleware, allow_origins=[os.getenv("WEB_ORIGIN", "http://localhost:3000")],
                    allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])
 ai = Pipeline()
@@ -46,7 +49,7 @@ def identity(authorization: str = Header("")):
         raise HTTPException(401)
     try:
         response = httpx.get(os.getenv("PROFILE_URL", "http://localhost:4000/api/users/me"),
-                             headers={"Authorization": authorization})
+                             headers={"Authorization": authorization}, timeout=10)
     except httpx.HTTPError:
         raise HTTPException(503, "Profile service unavailable")
     if response.status_code != 200:

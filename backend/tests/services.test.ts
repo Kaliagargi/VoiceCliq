@@ -126,12 +126,13 @@ describe("AI service integration boundary", () => {
 
   it("validates video analysis input & mock fixture output against contract schemas", async () => {
     const output = await requestVideoAnalysis({
-      schemaVersion: "1.0",
+      schemaVersion: "1.1",
       jobId: "job_test",
       videoId: "vid_test",
       duration: 120,
       language: "en-US",
       transcriptObjectKey: "processed/test/transcript.json",
+      source: { objectKey: "uploads/test/user/vid_test/original.mp4", contentType: "video/mp4" },
       frames: [{ timestamp: 12.5, objectKey: "processed/test/f1.jpg", frameIndex: 0 }],
       analysisConfig: {
         detectVisualGaps: true,
@@ -139,7 +140,8 @@ describe("AI service integration boundary", () => {
         confidenceThreshold: 0.75,
       },
     });
-    assert.equal(output.schemaVersion, "1.0");
+    assert.equal(output.schemaVersion, "1.1");
+    assert.equal(output.provider?.review, "fixture", "fixture output must be labelled as fixture data");
     assert.equal(output.jobId, "job_test");
     assert.equal(output.videoId, "vid_test");
     assert.ok(output.descriptions.length > 0);

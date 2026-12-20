@@ -139,6 +139,7 @@ export function normalizeTranscribeOutput(params: {
     schemaVersion: "1.0",
     videoId: params.videoId,
     language: params.language,
+    provider: "amazon-transcribe",
     fullText,
     segments,
     generatedAt: new Date().toISOString(),
@@ -200,6 +201,7 @@ export async function fetchAndNormalizeTranscript(params: {
       schemaVersion: "1.0",
       videoId: params.videoId,
       language: params.language,
+      provider: "mock",
       fullText:
         "Welcome to this lesson. Notice the diagram shown on screen highlighting each concept and how they relate over time.",
       segments: [
@@ -273,4 +275,66 @@ export async function getStoredTranscript(transcriptObjectKey: string): Promise<
   } catch {
     return null;
   }
+}
+
+function rawTranscriptKey(userId: string, videoId: string, transcribeJobName: string): string {
+  const config = getConfig();
+  return `${config.transcribeOutputPrefix}/${config.environment}/${userId}/${videoId}/${transcribeJobName}.json`;
+}
+
+/**
+ * Starts (once) or polls the transcription for a processing job. Called by the video worker
+ * through the internal API so Transcribe access and transcript normalisation live in one place.
+ * Videos without an audio track get an explicit empty transcript instead of a failed job.
+ */
+export async function advanceJobTranscription(params: {
+  job: { jobId: string; videoId: string; userId: string; transcribeJobName?: string };
+  language: string;
+  audioObjectKey?: string;
+}): Promise<{
+  status: "IN_PROGRESS" | "COMPLETED" | "FAILED";
+  transcribeJobName?: string;
+  transcriptObjectKey?: string;
+  errorMessage?: string;
+}> {
+  const config = getConfig();
+  const { job } = params;
+
+  if (!params.audioObjectKey && !job.transcribeJobName) {
+    const key = `${buildProcessedPrefix(config.environment, job.userId, job.videoId)}/transcript.json`;
+    const empty: TranscriptDocument = {
+      schemaVersion: "1.0",
+      videoId: job.videoId,
+      language: params.language,
+      provider: "none",
+      fullText: "",
+      segments: [],
+      generatedAt: new Date().toISOString(),
+    };
+    if (config.useMockAws) memoryStore.transcripts.set(key, empty);
+    await putJsonObject(key, empty);
+    return { status: "COMPLETED", transcriptObjectKey: key };
+  }
+
+  let transcribeJobName = job.transcribeJobName;
+  if (!transcribeJobName) {
+    const started = await startTranscriptionJob({
+      videoId: job.videoId,
+      jobId: job.jobId,
+      userId: job.userId,
+      audioObjectKey: params.audioObjectKey as string,
+      language: params.language,
+    });
+    transcribeJobName = started.transcribeJobName;
+    return { status: "IN_PROGRESS", transcribeJobName };
+  }
+
+  const result = await fetchAndNormalizeTranscript({
+    videoId: job.videoId,
+    userId: job.userId,
+    transcribeJobName,
+    rawOutputKey: rawTranscriptKey(job.userId, job.videoId, transcribeJobName),
+    language: params.language,
+  });
+  return { ...result, transcribeJobName };
 }

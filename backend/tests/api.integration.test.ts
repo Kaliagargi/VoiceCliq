@@ -141,10 +141,11 @@ describe("DrishtiAI REST API integration", () => {
       jobId,
       videoId,
       manifest: {
-        schemaVersion: "1.0",
+        schemaVersion: "1.1",
         jobId,
         videoId,
         duration: 120,
+        source: { objectKey: "ignored-by-backend.mp4", contentType: "video/mp4" },
         language: "en-US",
         transcriptObjectKey: "processed/test/transcript.json",
         frames: [{ timestamp: 12.5, objectKey: "processed/test/f1.jpg", frameIndex: 0 }],
@@ -153,6 +154,25 @@ describe("DrishtiAI REST API integration", () => {
     });
     assert.equal(pipeline.descriptionCount, 2); // 3rd fixture item has requiresDescription: false
     assert.equal(pipeline.synthesizedCount, 2);
+
+    // 8b. A duplicate analysis callback must not re-run analysis or synthesis
+    const duplicate = await processAnalysisAndSynthesize({
+      jobId,
+      videoId,
+      manifest: {
+        schemaVersion: "1.1",
+        jobId,
+        videoId,
+        duration: 120,
+        language: "en-US",
+        transcriptObjectKey: "processed/test/transcript.json",
+        source: { objectKey: "ignored-by-backend.mp4", contentType: "video/mp4" },
+        frames: [],
+        analysisConfig: { detectVisualGaps: true, generateDescriptions: true, confidenceThreshold: 0.75 },
+      },
+    });
+    assert.equal(duplicate.synthesizedCount, 0);
+    assert.equal(duplicate.descriptionCount, 2);
 
     // 9. Fetch descriptions (only accepted descriptions returned)
     const descs = await apiFetch(`/videos/${videoId}/descriptions`, {
