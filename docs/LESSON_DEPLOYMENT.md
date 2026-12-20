@@ -1,6 +1,8 @@
 # Deploy the live lesson service
 
-The ai directory includes pipeline at fc73caa plus server.py and API tests. Run all three services. Keep the existing Express video worker configuration separate. Its analysis and tutor contracts differ from the Python lesson API. Do not point AI_SERVICE_URL at this service.
+> **Updated on the integration branch.** `ai/server.py` now serves both the lesson routes below and the internal uploaded-video routes (`/analyze`, `/tutor/ask`, `/ready`, see [AI_PIPELINE.md](AI_PIPELINE.md)), so the backend's `AI_SERVICE_URL` **does** point at this service. On AWS it runs on the Profile A host from [AWS_DEPLOYMENT_GUIDE.md](AWS_DEPLOYMENT_GUIDE.md); the "Staging rollout" notes below describe a manual single-host setup and still apply to its settings.
+
+The ai directory includes the pipeline (with its full history) plus server.py and API tests.
 
 ## Credentials and storage
 
@@ -35,4 +37,4 @@ python -m venv .venv
 
 ## Release limits
 
-The dashboard handles public YouTube links and PDFs. Gemini receives relevant source material and questions. Browser voice input requires local speech recognition. Raw audio is not sent to FastAPI. The Python Whisper streaming and cross-source pairing interfaces have no dashboard routes. The playback cutoff uses client-provided time. The local-file MP4 worker uses a separate contract and does not feed the live Python pipeline. Do not point its AI_SERVICE_URL at this service. Resolve worker failures, the AWS callback and the placeholder orchestration step before releasing that workflow.
+The dashboard handles public YouTube links and PDFs. Gemini receives relevant source material and questions. Browser voice input requires local speech recognition. Raw audio is not sent to FastAPI. The Python Whisper streaming and cross-source pairing interfaces have no dashboard routes. The playback cutoff uses client-provided time. Uploaded MP4/MOV/WebM files now go through the same pipeline via `/analyze` (see AI_PIPELINE.md). On the Profile A host, CloudFront's 60-second origin timeout limits how long a single `POST /lessons` may run.

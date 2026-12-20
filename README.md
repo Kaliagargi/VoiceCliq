@@ -1,75 +1,68 @@
 # DrishtiAI — Learn without limitations
 
-DrishtiAI is an accessible EdTech SaaS platform that transforms educational videos into inclusive learning experiences with synchronized audio descriptions, searchable transcripts, keyboard-first playback controls, and a clean service boundary for contextual Q&A tutoring.
+DrishtiAI makes educational videos accessible to blind and visually impaired learners. A learner uploads a lecture; DrishtiAI transcribes it, finds what is shown on screen but not said aloud (equations, graphs, diagrams, slides), writes short timestamped audio descriptions, voices them, and plays them in sync with the video. A tutor answers questions about the moment being watched. Teachers can also turn PDF worksheets and public YouTube lessons into reviewed, question-answerable lessons.
 
-> **Team Ownership Boundary:** This repository contains the Next.js frontend, Express backend, FFmpeg video processing worker, AWS CDK infrastructure, shared API contracts, and AWS integrations (Cognito, S3, DynamoDB, Transcribe, Polly, SQS, Step Functions, ECS Fargate). The **Python FastAPI AI engine** (Amazon Bedrock, visual gap detection, AI description generation, and tutor intelligence) is owned separately by the AI teammate and integrated exclusively through `contracts/`.
+This repository combines the application (`develop`) with the AI pipeline (`pipeline`/`main`) on one branch with both histories intact.
 
-## Features
-- **Premium Accessible Frontend (Next.js 16 + React 19 + Tailwind CSS 4)**:
-  - Landing page (`/`), Cognito auth pages (`/login`, `/register`, `/forgot-password`, `/reset-password`), Dashboard (`/dashboard`), Uploader (`/dashboard/upload`), Video Library (`/dashboard/videos`), Video Learning Workspace (`/dashboard/videos/[videoId]`), Settings (`/dashboard/settings`), System Status (`/health`).
-  - Light & dark themes, high-contrast mode, font scaling, reduced motion, skip links, visible focus rings, ARIA live announcements, full keyboard shortcuts.
-- **Direct Private S3 Uploads**:
-  - Presigned PUT URLs for standard videos (`<= 25 MB`) and automatic multipart uploads for large videos (`<= 500 MB`).
-  - Cancel, retry, progress bar, server-side `HeadObject` verification, and private key layout `uploads/{env}/{userId}/{videoId}/original.{ext}`.
-- **FFmpeg Video Processing Worker (`workers/video-worker/`)**:
-  - Containerized Docker worker for ECS Fargate / local execution: FFprobe metadata, 16 kHz mono WAV audio extraction for Transcribe, thumbnail creation, scene-change + interval keyframe extraction with SHA-256 deduplication, and versioned `manifest.json` generation.
-- **AWS Service Integrations**:
-  - Amazon Cognito JWT verification (`jwks-rsa` + `jsonwebtoken`) with strict ownership enforcement.
-  - Amazon DynamoDB single-table architecture (`PK`/`SK` + `GSI1`, zero table scans).
-  - Amazon Transcribe job management & timestamped transcript normalization.
-  - Amazon Polly text-to-speech synthesis ONLY (SSML rate, text chunking, skips rejected descriptions).
-  - Amazon SQS (+ DLQ) & Step Functions orchestration.
-- **Synchronized Video Player & Audio Descriptions**:
-  - Clock-anchored audio description scheduler (`src/lib/audio-sync.ts`) with seek reset, non-overlapping queue, replay, previous/next cue navigation, volume/speed controls, timeline markers, and searchable clickable transcript.
-- **Versioned AI Service Contracts (`contracts/`)**:
-  - Formal JSON Schema Draft 2020-12 specs + Zod validators + static mock fixture adapter (`USE_MOCK_AI=true`).
+## How it fits together
 
-## Repository Structure
 ```
-DrishtiAI/
-├── frontend/               # Next.js 16 + React 19 + Tailwind CSS 4 SaaS app
-├── backend/                # Express 5 + TypeScript REST API & AWS integrations
-├── workers/video-worker/   # Dockerized FFmpeg/FFprobe ECS Fargate worker
-├── contracts/              # Shared v1.0 JSON Schemas & mock fixtures
-├── infrastructure/cdk/     # AWS CDK v2 TypeScript infrastructure stacks
-├── docs/                   # Architecture, API, DB, Pipeline, Security & Setup docs
-├── .github/workflows/      # CI & OIDC-based AWS CDK deployment workflows
-└── docker-compose.yml      # Local multi-service development environment
+Browser ── Next.js ──► Express API ──► S3 · DynamoDB · Cognito · Transcribe · Polly
+                         │   ▲
+            Step Functions   │ internal API
+                         ▼   │
+                   video worker (FFmpeg)
+                         │
+Express ── X-API-Key ──► AI service (FastAPI) ──► ai/pipeline ──► Gemini
 ```
 
-## Quick Start (Local Mock Mode — No AWS Account Needed)
-1. Copy env templates:
-   ```bash
-   cp backend/.env.example backend/.env
-   cp frontend/.env.example frontend/.env.local
-   ```
-2. Start backend (`http://localhost:4000`):
-   ```bash
-   npm --prefix backend install
-   npm --prefix backend run dev
-   ```
-3. Start frontend (`http://localhost:3000`):
-   ```bash
-   npm --prefix frontend install
-   npm --prefix frontend run dev
-   ```
-4. Open `http://localhost:3000`, register an account, upload a video, and explore the workspace! API OpenAPI docs are available at `http://localhost:4000/api/docs`.
+Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Testing
+| Folder | What |
+|---|---|
+| `frontend/` | Next.js 16, React 19, Tailwind 4: upload, library, accessible player with synced descriptions, transcript, tutor, lesson review |
+| `backend/` | Express 5 + TypeScript: auth, ownership, uploads, jobs, Transcribe, Polly, AI contract validation |
+| `workers/video-worker/` | FFmpeg/FFprobe worker run per job by Step Functions on Fargate |
+| `ai/` | `pipeline/` (Gemini-based AI library with its full history), `video_service/` (uploaded-video analysis + tutor), `server.py` (all AI HTTP routes) |
+| `contracts/` | JSON Schemas for Express ↔ AI service (analysis 1.1, tutor 1.0) |
+| `infrastructure/cdk/` | AWS CDK: network, storage, database, auth, processing, app host |
+| `scripts/` | `aws/` publish + deploy (bash and PowerShell), `e2e/` test video and AI test double |
+| `tests/integration/` | API end-to-end and failure scripts |
+
+## Quick start (no AWS account, no API key)
+
 ```bash
-npm --prefix backend test
-npm --prefix workers/video-worker test
-npm --prefix frontend run test:unit
-npm --prefix frontend run typecheck && npm --prefix frontend run lint
+npm ci --prefix backend && npm ci --prefix frontend
+cp backend/.env.example backend/.env && cp frontend/.env.example frontend/.env.local
+npm --prefix backend run dev        # http://localhost:4000/api/health
+npm --prefix frontend run dev       # http://localhost:3000
 ```
+
+This mode uses mock auth, in-memory storage and labelled fixture descriptions ("Test data, not real AI output"). To run real AI analysis locally, start the AI service with a Gemini key: [docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md). Or `docker compose up --build`.
+
+## Tests
+
+```bash
+npm --prefix backend test && npm --prefix workers/video-worker test
+npm --prefix frontend run typecheck && npm --prefix frontend run lint && npm --prefix frontend run test:unit
+cd ai && pip install -r requirements-live.txt -r requirements-service.txt && python -m unittest discover -s tests
+```
+
+Full-stack end-to-end tests (real pipeline, Gemini test double): [docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md#end-to-end-test-no-keys-no-aws). Latest results: [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
+
+## Deploy to AWS
+
+`scripts/aws/publish-images.ps1` then `scripts/aws/deploy.ps1 -Tag <tag>`: one EC2 host behind CloudFront plus per-video Fargate tasks, about $24 a month idle. Step by step, costs and cleanup: [docs/AWS_DEPLOYMENT_GUIDE.md](docs/AWS_DEPLOYMENT_GUIDE.md).
 
 ## Documentation
-- [Architecture](docs/ARCHITECTURE.md)
-- [API Reference](docs/API.md)
-- [Database Schema](docs/DATABASE.md)
-- [AWS Setup](docs/AWS_SETUP.md)
-- [Video Processing Pipeline](docs/VIDEO_PIPELINE.md)
-- [AI Integration Contract](docs/AI_INTEGRATION.md)
-- [Security & Privacy](docs/SECURITY.md)
-- [Local Development](docs/LOCAL_DEVELOPMENT.md)
-- [Implementation Status](docs/IMPLEMENTATION_STATUS.md)
+
+| | |
+|---|---|
+| [INTEGRATION_AUDIT](docs/INTEGRATION_AUDIT.md) | What each branch contained and what was fixed |
+| [ARCHITECTURE](docs/ARCHITECTURE.md), [ARCHITECTURE_DECISIONS](docs/ARCHITECTURE_DECISIONS.md) | Design and why |
+| [AI_PIPELINE](docs/AI_PIPELINE.md), [VIDEO_PROCESSING](docs/VIDEO_PROCESSING.md) | How a video becomes descriptions |
+| [API_REFERENCE](docs/API_REFERENCE.md), [PIPELINE_LIBRARY_REFERENCE](docs/PIPELINE_LIBRARY_REFERENCE.md), [DATABASE](docs/DATABASE.md) | Interfaces and data |
+| [LOCAL_DEVELOPMENT](docs/LOCAL_DEVELOPMENT.md), [ENVIRONMENT_VARIABLES](docs/ENVIRONMENT_VARIABLES.md) | Running it |
+| [AWS_DEPLOYMENT_GUIDE](docs/AWS_DEPLOYMENT_GUIDE.md), [LESSON_DEPLOYMENT](docs/LESSON_DEPLOYMENT.md), [TROUBLESHOOTING](docs/TROUBLESHOOTING.md) | Operating it |
+| [SECURITY](docs/SECURITY.md), [TEST_REPORT](docs/TEST_REPORT.md), [IMPLEMENTATION_STATUS](docs/IMPLEMENTATION_STATUS.md) | Assurance and status |
+| `ai/docs/` | Pipeline design, phase reports and live evaluation evidence |
