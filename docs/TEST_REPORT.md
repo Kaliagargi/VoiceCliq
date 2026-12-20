@@ -35,7 +35,7 @@ Run on 20 December 2026 in a Linux cloud workspace (Node.js 22.23, Python 3.13 w
 | Backend | `npm --prefix backend test` | 13/13 pass |
 | Worker | `npm --prefix workers/video-worker test` | 6/6 pass (3 existing, 3 new: transcription handshake, permanent vs retryable errors, content types) |
 | Frontend unit | `npm --prefix frontend run test:unit` | 6/6 pass (4 existing, 2 new) |
-| AI (pipeline + service) | `python -m unittest discover -s ai/tests` with `requirements-live.txt` | 287/287 pass (268 pipeline/lesson + 19 new `test_video_service.py`) |
+| AI (pipeline + service) | `python -m unittest discover -s ai/tests` with `requirements-live.txt` | 295/295 pass (276 pipeline/lesson, including the 6 local pipeline commits added later, + 19 `test_video_service.py`); API and failure E2E re-run after adding them: pass |
 
 Baseline before any change on the merged branch: backend 13/13, worker 3/3, frontend 4/4, AI 268/268 (2 errors without `numpy`, see TROUBLESHOOTING).
 

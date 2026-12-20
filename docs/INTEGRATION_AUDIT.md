@@ -1,6 +1,6 @@
 # Integration audit (20 December 2026)
 
-Audited from a fresh clone of `github.com/vedshreepund/DrishtiAI` (all remote branches). The local working copy at `C:\Users\pundv\DrishtiAI` was **not** inspected; uncommitted work there is not covered.
+Audited from a fresh clone of `github.com/vedshreepund/DrishtiAI` (all remote branches). Later, Kaliagargi's local clone was checked: its `pipeline` branch had 6 commits not on GitHub (Gemini TTS, narration in estimated speech pauses, gap analysis evidence, pipeline API reference, worksheet examples). They were applied to the integration branch under `ai/` with their original authorship (`git format-patch` + `git am --directory=ai`); the working tree had no uncommitted changes.
 
 ## 1. Branches
 
