@@ -1,4 +1,6 @@
 name: Deploy AWS Infrastructure (OIDC)
+# Manual only (workflow_dispatch). Requires repository secrets AWS_DEPLOY_ROLE_ARN and
+# ORIGIN_VERIFY (a random hex string) and a GitHub environment per target with reviewers.
 
 on:
   workflow_dispatch:
@@ -10,6 +12,14 @@ on:
         options:
           - development
           - production
+      imageTag:
+        description: Image tag pushed by scripts/aws/publish-images.sh
+        required: true
+        type: string
+      frontendOrigin:
+        description: Frontend origin, e.g. https://main.xxxx.amplifyapp.com
+        required: true
+        type: string
 
 permissions:
   id-token: write
@@ -35,11 +45,16 @@ jobs:
       - name: Install CDK dependencies
         working-directory: infrastructure/cdk
         run: npm ci
-      - name: Synthesize & Diff
+      - name: Synthesize, diff and deploy
         working-directory: infrastructure/cdk
+        env:
+          ORIGIN_VERIFY: ${{ secrets.ORIGIN_VERIFY }}
+          TAG: ${{ inputs.imageTag }}
+          FRONTEND_ORIGIN: ${{ inputs.frontendOrigin }}
         run: |
-          npx cdk synth --context env=${{ inputs.environment }}
-          npx cdk diff --context env=${{ inputs.environment }}
-      - name: Deploy stacks
-        working-directory: infrastructure/cdk
-        run: npx cdk deploy --all --require-approval never --context env=${{ inputs.environment }}
+          PL=$(aws ec2 describe-managed-prefix-lists --filters Name=prefix-list-name,Values=com.amazonaws.global.cloudfront.origin-facing --query 'PrefixLists[0].PrefixListId' --output text)
+          ARGS="--context env=${{ inputs.environment }} --context frontendOrigin=$FRONTEND_ORIGIN \
+            --context workerImageTag=$TAG --context backendImageTag=$TAG --context aiImageTag=$TAG \
+            --context originVerify=$ORIGIN_VERIFY --context cloudFrontPrefixListId=$PL"
+          npx cdk diff $ARGS
+          npx cdk deploy --all --require-approval never $ARGS
