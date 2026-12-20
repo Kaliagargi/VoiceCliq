@@ -126,7 +126,12 @@ class WhisperStreamingASR:
                     decoded_bytes = len(buffer)
                     pending = asyncio.create_task(asyncio.to_thread(self._decode, bytes(buffer), prompt, False))
             if pending is not None:
-                pending.cancel()  # a late partial is never shown after the learner finished
+                # Cancelling a to_thread task does not stop its running model decode.
+                # Finish it before the final pass so both calls cannot race on the model.
+                try:
+                    await pending
+                except Exception:
+                    logger.warning("Late partial Whisper decode failed; continuing with final decode.")
                 pending = None
             if not buffer:
                 return
