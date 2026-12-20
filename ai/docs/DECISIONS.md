@@ -94,3 +94,10 @@ No additional runtime dependency or external inference was used. A persistent co
 ## 2026-12-20 — Equations printed without a unit are plain numbers
 
 Owner decision (Gargi). When no reviewed unit claim exists for an equation or its curve, the reasoner treats its values as plain numbers ("unitless") instead of refusing. Two different reviewed units remain a conflict and are refused. Trade-off accepted: an equation whose unit appears only in surrounding prose (not in the equation, axis, legend or table header) is answered without that unit. Implemented in `pipeline/reasoning/grounding.py`; tests in `tests/test_pdf_graph_naming.py::PlainNumberEquationTests`.
+
+## 2026-12-20 — Narration in estimated speech pauses (YouTube)
+
+- Owner probe (`scripts/probe_pause.py`, video RC5VdTvAdVI, clip 01:30–03:30): Gemini placed the owner's 02:08–02:33 pause at 02:07.0–02:31.8 (start −1.0 s, end −1.2 s, overlap 23.8 s, IoU 0.92) without being told where it was. Evidence: `docs/evidence/probe_pause_RC5VdTvAdVI.json`. One sample only.
+- Owner decision: read the on-screen description (Gemini's `on_screen` text) aloud in the pause, rather than a shortened summary.
+- Implemented as a separate, optional gap finder (`GeminiGapFinder`) so existing observations and approvals are untouched. Timings are labelled estimates (`policy="estimated_gap"`), never "verified silence". Each narration text needs human approval. 1 s margins; the player lowers the video volume while narrating and pauses the video if the narration would run past the estimated end.
+- Not yet measured: accuracy over many pauses; short (under 2.5 s) pauses are not narrated.

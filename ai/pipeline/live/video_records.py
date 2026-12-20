@@ -171,6 +171,40 @@ class SilenceInterval:
 
 
 @dataclass(frozen=True, slots=True)
+class EstimatedGap:
+    """A model-estimated stretch without speech, in absolute source time, with what is on screen during it.
+
+    This is an estimate, not a verified silence: it never satisfies SilenceVerificationPort.
+    """
+
+    start_ms: int
+    end_ms: int
+    audio: str
+    on_screen: str
+
+    def __post_init__(self) -> None:
+        Window(self.start_ms, self.end_ms)
+        require_text(self.audio, "gap audio")
+        if not isinstance(self.on_screen, str):
+            raise InputValidationError("Gap on-screen text must be a string.")
+
+
+@dataclass(frozen=True, slots=True)
+class GapPolicy:
+    """Margins for narrating in estimated gaps; wider than for verified silence because timings are estimates."""
+
+    margin_ms: int = 1_000
+    min_gap_ms: int = 2_500
+    words_per_minute: int = 160
+
+    def __post_init__(self) -> None:
+        for key in ("margin_ms", "min_gap_ms", "words_per_minute"):
+            require_integer(getattr(self, key), key, 1)
+        if self.min_gap_ms <= 2 * self.margin_ms:
+            raise InputValidationError("A narratable gap must be longer than both safety margins.")
+
+
+@dataclass(frozen=True, slots=True)
 class DescriptionCue:
     description: str
     policy: Literal["pause_video", "verified_silence"]
@@ -203,6 +237,12 @@ class VideoReviewPort(Protocol):
 
     def review_fact(self, ref: VideoRef, observation: Observation, modality: str, text: str,
                     request: SourceRequest) -> Literal["accepted", "disputed", "rejected"]: ...
+
+
+class EstimatedGapPort(Protocol):
+    """Model estimate of pauses in speech for one window; labelled as an estimate everywhere downstream."""
+
+    def estimated_gaps(self, ref: VideoRef, window: Window, request: SourceRequest) -> tuple[EstimatedGap, ...]: ...
 
 
 class SilenceVerificationPort(Protocol):

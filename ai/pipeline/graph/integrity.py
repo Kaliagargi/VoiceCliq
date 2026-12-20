@@ -59,7 +59,7 @@ def validate_graph(snapshot: GraphSnapshot) -> ValidationReport:
             lesson = manifest.lesson
             navigation = ([block for page in lesson.pages for block in page.blocks]
                           if lesson.pages is not None else lesson.moments)
-            for record in (*navigation, *lesson.visuals):
+            for record in (*navigation, *lesson.visuals, *lesson.gap_cues):
                 if not set(record.evidence_ids) <= evidence.keys():
                     errors.append(f"stored lesson has unknown evidence: {record.id}")
             for visual in lesson.visuals:

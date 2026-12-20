@@ -441,6 +441,45 @@ class VideoMoment:
 
 
 @dataclass(frozen=True, slots=True)
+class GapCue:
+    """Narration for a model-estimated pause in the video's speech (never a verified silence).
+
+    The player starts speaking at play_at_ms and, if the narration is still running at pause_at_ms,
+    pauses the video until it finishes. fits says whether the estimated speaking time fits before pause_at_ms.
+    """
+
+    id: str
+    gap_start_ms: int
+    gap_end_ms: int
+    play_at_ms: int
+    pause_at_ms: int
+    text: str
+    estimated_speech_ms: int
+    fits: bool
+    audio: str
+    evidence_ids: tuple[str, ...]
+    timing_basis: str = "estimate"
+    policy: Literal["estimated_gap"] = "estimated_gap"
+
+    def __post_init__(self) -> None:
+        require_text(self.id, "gap cue ID")
+        require_text(self.text, "gap narration")
+        require_text(self.audio, "gap audio")
+        require_integer(self.gap_start_ms, "gap start")
+        require_integer(self.play_at_ms, "gap play time", self.gap_start_ms)
+        require_integer(self.pause_at_ms, "gap pause time", self.play_at_ms + 1)
+        require_integer(self.gap_end_ms, "gap end", self.pause_at_ms)
+        require_integer(self.estimated_speech_ms, "estimated speech duration", 1)
+        require_text_tuple(self.evidence_ids, "gap cue evidence_ids")
+        if not self.evidence_ids or type(self.fits) is not bool:
+            raise InputValidationError("Gap narration requires evidence and an explicit fit flag.")
+        if self.timing_basis != "estimate" or self.policy != "estimated_gap":
+            raise InputValidationError("Gap narration timing is a model estimate and must be labelled so.")
+        if self.fits != (self.play_at_ms + self.estimated_speech_ms <= self.pause_at_ms):
+            raise InputValidationError("Gap narration fit flag disagrees with its timing.")
+
+
+@dataclass(frozen=True, slots=True)
 class SkippedObservation:
     """A source observation for which narration was intentionally withheld."""
 
@@ -474,6 +513,7 @@ class Lesson:
     moments: tuple[VideoMoment, ...] | None = None
     skipped: tuple[SkippedObservation, ...] = ()
     notice: str = ""
+    gap_cues: tuple[GapCue, ...] = ()
 
     def __post_init__(self) -> None:
         """Validate source-specific payloads, ordered locations and unique references."""
@@ -490,6 +530,10 @@ class Lesson:
             raise InputValidationError("visuals must contain typed visuals.")
         if type(self.skipped) is not tuple or any(not isinstance(item, SkippedObservation) for item in self.skipped):
             raise InputValidationError("skipped must contain typed skipped observations.")
+        if type(self.gap_cues) is not tuple or any(not isinstance(item, GapCue) for item in self.gap_cues):
+            raise InputValidationError("gap_cues must contain typed gap cues.")
+        if self.gap_cues and self.source_type != "youtube":
+            raise InputValidationError("Only video lessons carry gap narration.")
         if self.source_type == "pdf":
             if self.video_id is not None or self.duration_ms is not None or self.moments is not None or self.skipped:
                 raise InputValidationError("PDF lessons cannot contain a video timeline.")
@@ -509,10 +553,14 @@ class Lesson:
                 raise InputValidationError("Video moments must be ordered and within duration.")
             if any(moment.gap_end_ms is not None and moment.gap_end_ms > self.duration_ms for moment in self.moments):
                 raise InputValidationError("Narration gap exceeds video duration.")
+            starts = [cue.gap_start_ms for cue in self.gap_cues]
+            if starts != sorted(starts) or any(cue.gap_end_ms > self.duration_ms for cue in self.gap_cues) or any(
+                    later.gap_start_ms < earlier.gap_end_ms for earlier, later in zip(self.gap_cues, self.gap_cues[1:])):
+                raise InputValidationError("Gap narration must be ordered, non-overlapping and within duration.")
             records = self.moments
         else:
             raise InputValidationError("Unsupported lesson source type.")
-        item_ids = [record.id for record in records] + [item.id for item in self.skipped]
+        item_ids = [record.id for record in records] + [item.id for item in self.skipped] + [cue.id for cue in self.gap_cues]
         require_text_tuple(tuple(item_ids), "lesson item IDs")
         visual_ids = tuple(visual.id for visual in self.visuals)
         require_text_tuple(visual_ids, "visual IDs")
@@ -532,7 +580,7 @@ class Lesson:
             for page in result["pages"]:
                 page["blocks"] = [{key: value for key, value in block.items() if value is not None}
                                   for block in page["blocks"]]
-            for name in ("video_id", "duration_ms", "moments", "skipped"):
+            for name in ("video_id", "duration_ms", "moments", "skipped", "gap_cues"):
                 result.pop(name)
         else:
             result.pop("pages")
@@ -583,6 +631,9 @@ class Lesson:
                     for moment in fields["moments"]
                 )
             fields["skipped"] = tuple(SkippedObservation(**item) for item in fields["skipped"])
+            if "gap_cues" in fields:  # absent in lessons stored before gap narration existed
+                fields["gap_cues"] = tuple(GapCue(**(cue | {"evidence_ids": tuple(cue["evidence_ids"])}))
+                                           for cue in fields["gap_cues"])
             return cls(**fields)
         except (KeyError, TypeError, ValueError) as exc:
             if isinstance(exc, InputValidationError):

@@ -1,0 +1,135 @@
+{
+  "video_id": "RC5VdTvAdVI",
+  "model": "gemini-3.8-flash",
+  "clip": [
+    "01:30.0",
+    "03:30.0"
+  ],
+  "truth": [
+    "02:08.0",
+    "02:33.0"
+  ],
+  "elapsed_ms": 15305,
+  "input_tokens": 11206,
+  "output_tokens": 1279,
+  "result": {
+    "speech": [
+      {
+        "start": "01:30.1",
+        "end": "01:36.5",
+        "summary": "The narrator lists the numbers to be inserted into the binary search tree: 7, 4, 11, 6, 3, 8, 13, 14, and 1."
+      },
+      {
+        "start": "01:36.8",
+        "end": "01:39.1",
+        "summary": "We start by inserting 7."
+      },
+      {
+        "start": "01:39.5",
+        "end": "01:42.5",
+        "summary": "Since the tree is empty, 7 becomes the root."
+      },
+      {
+        "start": "01:43.0",
+        "end": "01:44.7",
+        "summary": "Next we insert 4."
+      },
+      {
+        "start": "01:45.0",
+        "end": "01:48.8",
+        "summary": "Since 4 is smaller than 7, it becomes the left child of 7."
+      },
+      {
+        "start": "01:49.2",
+        "end": "01:50.8",
+        "summary": "Then we insert 11."
+      },
+      {
+        "start": "01:51.2",
+        "end": "01:55.2",
+        "summary": "Since 11 is larger than 7, it becomes the right child of 7."
+      },
+      {
+        "start": "01:55.6",
+        "end": "01:57.4",
+        "summary": "Now we insert 6."
+      },
+      {
+        "start": "01:57.8",
+        "end": "02:03.0",
+        "summary": "Since 6 is smaller than 7 but larger than 4, it becomes the right child of 4."
+      },
+      {
+        "start": "02:03.4",
+        "end": "02:06.8",
+        "summary": "We continue inserting the remaining elements in the same manner."
+      },
+      {
+        "start": "02:32.0",
+        "end": "02:41.5",
+        "summary": "By the end, values in each left subtree are smaller and right subtree values are larger."
+      },
+      {
+        "start": "02:42.0",
+        "end": "02:47.3",
+        "summary": "When searching for 6, start at root node 7."
+      },
+      {
+        "start": "02:47.5",
+        "end": "02:51.8",
+        "summary": "Since 6 is smaller than 7, move to left child 4."
+      },
+      {
+        "start": "02:52.0",
+        "end": "02:57.2",
+        "summary": "Since 6 is larger than 4, move to right child of 4 to find 6."
+      },
+      {
+        "start": "02:57.8",
+        "end": "03:02.8",
+        "summary": "To search for 12, start at root node 7."
+      },
+      {
+        "start": "03:03.1",
+        "end": "03:07.4",
+        "summary": "12 is larger than 7, so move to right child 11."
+      },
+      {
+        "start": "03:07.7",
+        "end": "03:12.3",
+        "summary": "12 is larger than 11, so move to right child 13."
+      },
+      {
+        "start": "03:12.6",
+        "end": "03:17.8",
+        "summary": "12 is smaller than 13, so move toward the left child of 13."
+      },
+      {
+        "start": "03:18.0",
+        "end": "03:23.7",
+        "summary": "Since 13 has no left child, 12 is not in the tree."
+      },
+      {
+        "start": "03:24.0",
+        "end": "03:30.0",
+        "summary": "Comparing target values at each step eliminates half of the tree."
+      }
+    ],
+    "gaps": [
+      {
+        "start": "02:07.0",
+        "end": "02:31.8",
+        "audio": "music",
+        "on_screen": "Animations insert 3 as left child of 4, 8 as left child of 11, 13 as right child of 11, 14 as right child of 13, and 1 as left child of 3.",
+        "description": "Numbers are compared step-by-step and placed into nodes across the growing tree."
+      }
+    ],
+    "timing_confidence": "high"
+  },
+  "best_match": {
+    "start_error_s": -1.0,
+    "end_error_s": -1.2,
+    "overlap_s": 23.8,
+    "iou": 0.915
+  }
+}

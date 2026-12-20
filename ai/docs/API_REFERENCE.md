@@ -90,6 +90,42 @@ Only reviewed facts are published. New model output waits in `review_data/pendin
 
 Current published revision: `ref = store.active_ref(ctx, lesson_id)`.
 
+### 1a. Narration in natural pauses (YouTube, optional)
+
+Pass a gap finder to the video analyser (needs the human reviewer):
+
+```python
+from pipeline.adapters.gemini_pauses import GeminiGapFinder
+finder = GeminiGapFinder(config.video_model, cache_dir="review_data/vision_cache")
+video = LiveVideoAnalyzer(store, observer, model_version=observer.version, reviewer=review,
+                          review_version=review.version, gap_finder=finder, gap_version=finder.version)
+```
+
+or `python scripts/live_video.py analyze <url> --gaps`. Gemini (one extra call per window) estimates where speech
+pauses and what is on screen during each pause. Each on-screen text appears on the review page as
+"pause narration"; only approved ones are published, in `lesson["gap_cues"]`:
+
+| Field | Meaning |
+|---|---|
+| `gap_start_ms`, `gap_end_ms` | Gemini's estimate of the pause (owner probe: about 1 s off at each end) |
+| `play_at_ms` | start speaking here (gap start + 1 s margin) |
+| `pause_at_ms` | if still speaking here (gap end − 1 s), pause the video until the narration ends |
+| `text` | what to read aloud (the approved on-screen description) |
+| `estimated_speech_ms`, `fits` | speaking time at 160 words/min, and whether it fits before `pause_at_ms` |
+| `audio` | what fills the pause ("music", "silence", ...) |
+| `timing_basis`, `policy` | always `"estimate"`, `"estimated_gap"` |
+
+Player algorithm (frontend; the YouTube iframe gives time and volume control, not the audio itself):
+
+1. Every ~250 ms read `player.getCurrentTime()`.
+2. When time ≥ `play_at_ms` and the cue has not played (and playback rate is 1×): lower the video volume
+   (`setVolume(20)`), speak `text` with the device's speech synthesis.
+3. If time reaches `pause_at_ms` while still speaking: `pauseVideo()`; resume when speech ends.
+4. When speech ends: restore the volume.
+5. If the learner seeks past `pause_at_ms`, or the rate is not 1×, skip the cue (it stays available as an on-demand hint).
+
+Lowering the volume covers small timing errors; pausing guarantees the narration is never cut off.
+
 ## 2. Focus — what the learner has selected
 
 Every question and practice call takes a `Focus`, built from the manifest:

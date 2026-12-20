@@ -8,7 +8,7 @@ from ..contracts import VideoLocation, require_integer
 from ..errors import AccessDeniedError, FeatureUnavailableError, InputValidationError, OutputValidationError
 from ..graph.schema import normalize_label
 from ..ports import SourceRequest
-from .video_records import (DescriptionCue, GapDecision, Observation, ReviewedFact, SilenceInterval,
+from .video_records import (EstimatedGap, GapPolicy, DescriptionCue, GapDecision, Observation, ReviewedFact, SilenceInterval,
                             VideoMetadata, VideoObservationPort, VideoPolicy, VideoRef, VideoReviewPort,
                             Window, WindowObservation)
 
@@ -131,6 +131,28 @@ def classify_gap(observation: Observation, facts: tuple[ReviewedFact, ...],
     if len(missing) < len(visible):
         return GapDecision("partial", "Reviewed speech covers only some visible facts.", missing)
     return GapDecision("essential", "Reviewed visible facts are absent from the reviewed speech.", missing)
+
+
+def schedule_gap(gap: EstimatedGap, text: str, policy: GapPolicy) -> tuple[int, int, int, bool] | None:
+    """Place narration in an estimated gap: (play_at, pause_at, estimated speech ms, fits), or None if too short.
+
+    Wide margins absorb timing error; the player pauses the video at pause_at if the narration is still running.
+    """
+    if gap.end_ms - gap.start_ms < policy.min_gap_ms or not text.strip():
+        return None
+    play_at, pause_at = gap.start_ms + policy.margin_ms, gap.end_ms - policy.margin_ms
+    speech = max(1, ceil(len(text.split()) * 60_000 / policy.words_per_minute))
+    return play_at, pause_at, speech, play_at + speech <= pause_at
+
+
+def merge_window_gaps(per_window: tuple[tuple[EstimatedGap, ...], ...]) -> tuple[EstimatedGap, ...]:
+    """Combine gaps from overlapping windows: a gap overlapping an earlier-kept one is a duplicate report."""
+    kept: list[EstimatedGap] = []
+    for gap in sorted((gap for gaps in per_window for gap in gaps), key=lambda item: (item.start_ms, -item.end_ms)):
+        if kept and gap.start_ms < kept[-1].end_ms:
+            continue
+        kept.append(gap)
+    return tuple(kept)
 
 
 def schedule_description(decision: GapDecision, observed_ms: int, policy: VideoPolicy,

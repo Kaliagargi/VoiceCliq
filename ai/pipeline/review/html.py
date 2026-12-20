@@ -79,7 +79,9 @@ def _video_cards(items: list[dict], page_class: str) -> list[str]:
         first = facts[0]["candidate"]
         card = f"obs-{page_class}-{index}"
         flags = (" · <b>model marked uncertain</b>" if first.get("uncertain") else "") + \
-                (" · <b>model marked irrelevant</b>" if first.get("relevance") == "irrelevant" else "")
+                (" · <b>model marked irrelevant</b>" if first.get("relevance") == "irrelevant" else "") + \
+                (" · <b>pause narration: if approved, this text is read aloud during this pause</b>"
+                 if track == "gap_narration" else "")
         rows = []
         for item in sorted(facts, key=lambda i: (i["candidate"].get("modality") != "visible", i["candidate"].get("text", ""))):
             key = html.escape(item["key"])

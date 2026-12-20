@@ -2,17 +2,25 @@
 
 from dataclasses import asdict
 
-from ..contracts import Evidence, Lesson, SkippedObservation, VideoMoment, Visual, require_text
+from ..contracts import Evidence, GapCue, Lesson, SkippedObservation, VideoLocation, VideoMoment, Visual, require_text
 from ..errors import ConfigurationError, OutputValidationError
 from ..graph.build import make_edge, manifest_from_lesson, mint_node
 from ..graph.schema import ClaimEvidence, GraphRef, RevisionSpec, SearchChunk, stable_id
 from ..graph.store import GraphStore
 from ..ports import ProgressCallback, SourceRequest
 from ..validation import validate_live_lesson
-from .video import (align_observations, classify_gap, observe_window, plan_windows, resolve_video, review_observation,
-                    schedule_description)
-from .video_records import (Observation, ReviewedFact, SilenceInterval, SilenceVerificationPort, VideoObservationPort,
-                            VideoPolicy, VideoRef, VideoReviewPort, Window)
+from .video import (align_observations, classify_gap, merge_window_gaps, observe_window, plan_windows, resolve_video,
+                    review_observation, schedule_description, schedule_gap)
+from .video_records import (EstimatedGap, EstimatedGapPort, GapPolicy, Observation, ReviewedFact, SilenceInterval,
+                            SilenceVerificationPort, VideoObservationPort, VideoPolicy, VideoRef, VideoReviewPort, Window)
+
+GAP_TRACK = "gap_narration"
+
+
+def gap_observation(gap: EstimatedGap) -> Observation:
+    """The review unit for one estimated gap's on-screen narration."""
+    return Observation(VideoLocation(gap.start_ms, gap.end_ms), GAP_TRACK, f"gap_{gap.start_ms}", (gap.on_screen,), (),
+                       False, "relevant")
 
 
 def _coverage(windows: tuple[Window, ...], duration: int) -> float:
@@ -49,7 +57,8 @@ def _available_pauses(pauses: tuple[SilenceInterval, ...], observed_ms: int, hor
 def build_timeline(ref: VideoRef, request: SourceRequest, store: GraphStore, build,
                    reviewed: tuple[tuple[Observation, tuple[ReviewedFact, ...]], ...], windows: tuple[Window, ...],
                    policy: VideoPolicy, model_version: str, review_version: str,
-                   pauses: tuple[SilenceInterval, ...] = ()) -> Lesson:
+                   pauses: tuple[SilenceInterval, ...] = (), gaps: tuple[EstimatedGap, ...] = (),
+                   gap_policy: GapPolicy = GapPolicy(), gap_version: str = "no-gap-estimation") -> Lesson:
     """Populate temporal evidence, distinct visual states and reviewed relations before atomic publication."""
     ctx = request.context
     scope = build.scope
@@ -131,6 +140,19 @@ def build_timeline(ref: VideoRef, request: SourceRequest, store: GraphStore, bui
                                   estimated_speech_ms=cue.estimated_speech_ms if cue and cue.policy == "verified_silence" else None))
         chunks.append(SearchChunk(stable_id(identifier, "chunk"), "\n".join(text for _, text in accepted), (),
                                   (identifier,), (state.id,), tuple(eid for eid, _ in accepted)))
+    gap_cues = []
+    for gap in gaps:  # only gaps whose on-screen narration a person accepted reach this point
+        placed = schedule_gap(gap, gap.on_screen, gap_policy)
+        if placed is None or gap.end_ms > duration:
+            continue
+        play_at, pause_at, speech, fits = placed
+        gid = stable_id(*scope.key, "gap", gap.start_ms, gap.end_ms, gap.on_screen)
+        eid = stable_id(gid, "on_screen")
+        store.add_evidence(ctx, build, Evidence(eid, VideoLocation(gap.start_ms, gap.end_ms), scope.revision,
+                                                "youtube_gap_estimate", gap_version, "proposed", raw_text=gap.on_screen,
+                                                timing_basis="estimate", modality="visible"))
+        store.review_evidence(ctx, build, eid, "accepted", review_version)
+        gap_cues.append(GapCue(gid, gap.start_ms, gap.end_ms, play_at, pause_at, gap.on_screen, speech, fits, gap.audio, (eid,)))
     coverage = _coverage(windows, duration)
     if coverage < 1:
         warnings.append("Only a budgeted portion of this video was analysed.")
@@ -141,10 +163,14 @@ def build_timeline(ref: VideoRef, request: SourceRequest, store: GraphStore, bui
         warnings.append("An observation reaching the video end may be unavailable as a question anchor.")
     lesson = Lesson(lesson_id=request.lesson_id, owner_scope=ctx.owner_scope, revision=scope.revision, graph_revision=scope.revision,
                     analysis_version=request.config.analysis_version, language=ctx.language, source_type="youtube", visuals=tuple(visuals),
-                    capabilities=("timed_observations", "reviewed_evidence", "video_questions", "narration_hints"),
+                    capabilities=("timed_observations", "reviewed_evidence", "video_questions", "narration_hints")
+                    + (("estimated_gap_narration",) if gap_cues else ()),
                     warnings=tuple(dict.fromkeys(warnings)), coverage=coverage, video_id=ref.metadata.video_id,
                     duration_ms=duration, moments=tuple(moments), skipped=tuple(skipped),
-                    notice="Observation timestamps are estimates. Narration defaults to pausing the video.")
+                    notice="Observation timestamps are estimates. Narration defaults to pausing the video."
+                    + (" Gap narration times are model estimates: lower the video volume while narrating and pause the"
+                       " video at pause_at_ms if the narration is still running." if gap_cues else ""),
+                    gap_cues=tuple(gap_cues))
     validate_live_lesson(lesson, request, "youtube", ref.metadata.video_id)
     store.set_manifest(ctx, build, manifest_from_lesson(lesson))
     store.index_chunks(ctx, build, tuple(chunks))
@@ -159,7 +185,8 @@ class LiveVideoAnalyzer:
     def __init__(self, store: GraphStore, provider: VideoObservationPort, *, model_version: str,
                  reviewer: VideoReviewPort | None = None, review_version: str = "unreviewed",
                  silence_verifier: SilenceVerificationPort | None = None, timing_version: str = "no-silence-verification",
-                 policy: VideoPolicy = VideoPolicy()) -> None:
+                 policy: VideoPolicy = VideoPolicy(), gap_finder: EstimatedGapPort | None = None,
+                 gap_version: str = "no-gap-estimation", gap_policy: GapPolicy = GapPolicy()) -> None:
         for value, name in ((model_version, "model_version"), (review_version, "review_version"), (timing_version, "timing_version")):
             require_text(value, name)
         if not isinstance(policy, VideoPolicy):
@@ -171,6 +198,14 @@ class LiveVideoAnalyzer:
         if silence_verifier is not None and (silence_verifier is provider or not callable(getattr(silence_verifier, "verified_silences", None))
                                              or timing_version == "no-silence-verification"):
             raise ConfigurationError("Automatic narration requires a separate versioned silence verifier.")
+        if gap_finder is not None and (not callable(getattr(gap_finder, "estimated_gaps", None))
+                                       or gap_version == "no-gap-estimation" or reviewer is None):
+            raise ConfigurationError("Gap narration requires a versioned gap finder and a human reviewer.")
+        if not isinstance(gap_policy, GapPolicy):
+            raise ConfigurationError("Gap policy must be typed.")
+        self.gap_finder = gap_finder
+        self.gap_version = gap_version
+        self.gap_policy = gap_policy
         self.store = store
         self.provider = provider
         self.model_version = model_version
@@ -189,7 +224,8 @@ class LiveVideoAnalyzer:
         metadata = ref.metadata
         digest = stable_id(metadata.video_id, metadata.source_version, metadata.duration_ms)
         parser = stable_id("youtube-timeline-v1", asdict(self.policy), metadata.supports_clipping,
-                           self.reviewer is not None, self.silence_verifier is not None)
+                           self.reviewer is not None, self.silence_verifier is not None,
+                           *((self.gap_version, asdict(self.gap_policy)) if self.gap_finder is not None else ()))
         spec = RevisionSpec(digest, "youtube", "live", ctx.language, request.config.analysis_version, parser,
                             self.model_version, "window-observations-v1", stable_id(self.review_version, self.timing_version),
                             duration_ms=metadata.duration_ms)
@@ -215,9 +251,24 @@ class LiveVideoAnalyzer:
                         pause.end_ms > metadata.duration_ms or not any(window.start_ms <= pause.start_ms and pause.end_ms <= window.end_ms
                                                                       for window in windows) for pause in pauses):
                     raise OutputValidationError("Silence verifier returned invalid or unanalysed timing intervals.")
+            accepted_gaps = ()
+            if self.gap_finder is not None:
+                progress("estimate_gaps")
+                per_window = []
+                for window in windows:
+                    found = self.gap_finder.estimated_gaps(ref, window, request)
+                    if type(found) is not tuple or any(not isinstance(gap, EstimatedGap) or gap.end_ms > metadata.duration_ms
+                                                       for gap in found):
+                        raise OutputValidationError("Gap finder returned invalid gaps.")
+                    per_window.append(found)
+                progress("review_gap_narration")
+                accepted_gaps = tuple(gap for gap in merge_window_gaps(tuple(per_window)) if gap.on_screen.strip()
+                                      and self.reviewer.review_fact(ref, gap_observation(gap), "visible", gap.on_screen,
+                                                                    request) == "accepted")
             progress("publish_video")
             return build_timeline(ref, request, self.store, build, reviewed, windows, self.policy,
-                                  self.model_version, self.review_version, pauses)
+                                  self.model_version, self.review_version, pauses, accepted_gaps, self.gap_policy,
+                                  self.gap_version)
         except BaseException as failure:
             try:
                 self.store.fail_revision(ctx, build)

@@ -1,6 +1,9 @@
 """REAL-INFERENCE Phase 6 runner: analyse public YouTube videos with Gemini behind human review.
 
-  python scripts/live_video.py analyze URL [URL ...]
+  python scripts/live_video.py analyze URL [URL ...] [--gaps]
+
+--gaps also asks Gemini, once per window, where the speech pauses and what is on screen then; each on-screen
+text goes to the review page and, once approved, becomes narration for that pause (lesson["gap_cues"]).
 
 Billable (Gemini video tokens; YouTube Data API uses free quota). Needs GEMINI_API_KEY, YOUTUBE_API_KEY and
 DRISHTIAI_VIDEO_MODEL (falls back to DRISHTIAI_INTENT_MODEL). State in review_data/ (graph.sqlite, vision_cache,
@@ -23,6 +26,7 @@ sys.path.insert(0, str(ROOT))
 
 from pipeline import Pipeline  # noqa: E402
 from pipeline.adapters.credentials import read_env_file  # noqa: E402
+from pipeline.adapters.gemini_pauses import GeminiGapFinder  # noqa: E402
 from pipeline.adapters.gemini_video import GeminiVideoObserver  # noqa: E402
 from pipeline.adapters.youtube_metadata import YouTubeDataMetadata  # noqa: E402
 from pipeline.config import PipelineConfig  # noqa: E402
@@ -42,11 +46,12 @@ def lesson_id(video: str) -> str:
     return "yt_" + video.replace("-", "_")
 
 
-def analyze(urls: list[str], review_root: Path) -> int:
+def analyze(urls: list[str], review_root: Path, gaps: bool = False) -> int:
     env = {**read_env_file(), **os.environ}
     model = env.get("DRISHTIAI_VIDEO_MODEL") or env.get("DRISHTIAI_INTENT_MODEL")
     config = PipelineConfig(mode="live", video_model=model or None)
     observer = GeminiVideoObserver(model or "", YouTubeDataMetadata(), cache_dir=review_root / "vision_cache")
+    finder = GeminiGapFinder(model or "", cache_dir=review_root / "vision_cache") if gaps else None
     review_root.mkdir(parents=True, exist_ok=True)
     store = SQLiteGraphStore(review_root / "graph.sqlite")
     failures = 0
@@ -58,17 +63,19 @@ def analyze(urls: list[str], review_root: Path) -> int:
             stale = queue.clear_undecided(lid)
             ctx = RequestContext("owner", "video-runner", (lid,), "en", f"analyze-{lid}")
             analyzer = LiveVideoAnalyzer(store, observer, model_version=observer.version, reviewer=queue,
-                                         review_version=queue.version, policy=POLICY)
+                                         review_version=queue.version, policy=POLICY, gap_finder=finder,
+                                         gap_version=finder.version if finder else "no-gap-estimation")
             access = LiveGraphAccess(store)
             ai = Pipeline.live(config, ctx, LivePorts(Mock(), analyzer, retrieval=access, evidence=access))
             calls_before, errors_before = len(observer.calls), len(observer.errors)
+            gap_calls_before = len(finder.calls) if finder else 0
             started = time.monotonic()
             try:
                 lesson, error = ai.youtube(url, lesson_id=lid), None
             except Exception as exc:  # recorded, never hidden
                 lesson, error = None, f"{type(exc).__name__}: {exc}"
                 failures += 1
-            calls = observer.calls[calls_before:]
+            calls = observer.calls[calls_before:] + (finder.calls[gap_calls_before:] if finder else [])
             pending = [item for item in queue.pending() if item.get("lesson_id") == lid]
             record = {"url": url, "video_id": vid, "lesson_id": lid, "model": observer.model,
                       "provider_version": observer.version, "review_version": queue.version, "error": error,
@@ -83,13 +90,15 @@ def analyze(urls: list[str], review_root: Path) -> int:
                                "coverage": lesson.get("coverage"), "warnings": lesson.get("warnings"),
                                "moments": [{"id": m.get("id"), "observed_ms": m.get("observed_ms"), "description": m.get("description"),
                                             "schedule_policy": m.get("schedule_policy")} for m in lesson.get("moments", [])],
-                               "skipped": len(lesson.get("skipped", []))})
+                               "skipped": len(lesson.get("skipped", [])),
+                               "gap_cues": lesson.get("gap_cues", [])})
             out = ROOT / "docs" / "evidence" / f"phase6_{vid}.json"
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding="utf-8")
             fresh = sum(not c.cached for c in calls)
             print(f"{vid}: {'ERROR ' + error if error else 'ok'} | {fresh} model calls, {len(calls) - fresh} cached | "
-                  f"{len(pending)} facts awaiting review | {len(record.get('moments', []))} published moments -> {out.relative_to(ROOT)}")
+                  f"{len(pending)} facts awaiting review | {len(record.get('moments', []))} published moments | "
+                  f"{len(record.get('gap_cues', []))} gap narrations -> {out.relative_to(ROOT)}")
     finally:
         store.close()
     print("Review with: python -m pipeline.review html   (then open review_data/review.html)")
@@ -101,8 +110,9 @@ def main(argv=None) -> int:
     parser.add_argument("action", choices=("analyze",))
     parser.add_argument("urls", nargs="+")
     parser.add_argument("--review-root", default=str(ROOT / "review_data"))
+    parser.add_argument("--gaps", action="store_true", help="also estimate speech pauses and narrate them (billable)")
     args = parser.parse_args(argv)
-    return analyze(args.urls, Path(args.review_root))
+    return analyze(args.urls, Path(args.review_root), args.gaps)
 
 
 if __name__ == "__main__":
