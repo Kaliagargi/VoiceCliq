@@ -84,6 +84,7 @@ const host = new AppHostStack(app, `${prefix}-AppHost`, {
   instanceType: hostInstanceType,
   originVerify: app.node.tryGetContext("originVerify") as string | undefined,
   cloudFrontPrefixListId: app.node.tryGetContext("cloudFrontPrefixListId") as string | undefined,
+  directHttps: context("directHttps", "DIRECT_HTTPS", "false") === "true",
 });
 
 for (const stack of [network, storage, database, auth, processing, host]) {

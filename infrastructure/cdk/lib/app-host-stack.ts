@@ -35,6 +35,8 @@ export interface AppHostStackProps extends cdk.StackProps {
   originVerify?: string;
   /** ID of the com.amazonaws.global.cloudfront.origin-facing managed prefix list in this region. */
   cloudFrontPrefixListId?: string;
+  /** Temporary standalone HTTPS hosting using a stable public IPv4 address. */
+  directHttps?: boolean;
 }
 
 /**
@@ -48,11 +50,15 @@ export class AppHostStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: AppHostStackProps) {
     super(scope, id, props);
     const env = props.environmentName;
+    const directAddress = props.directHttps
+      ? new ec2.CfnEIP(this, "PublicAddress", { domain: "vpc" })
+      : undefined;
+    const frontendOrigin = directAddress ? `https://${directAddress.ref}` : props.frontendOrigin;
 
     // Shared header so the origin only answers requests that came through CloudFront.
     // Context-free CI synth stays closed to public ingress.
     const originVerify = props.originVerify ?? "disabled";
-    if (props.cloudFrontPrefixListId && (!/^pl-[a-f0-9]+$/.test(props.cloudFrontPrefixListId)
+    if (!directAddress && props.cloudFrontPrefixListId && (!/^pl-[a-f0-9]+$/.test(props.cloudFrontPrefixListId)
         || !/^[a-f0-9]{64}$/i.test(originVerify))) {
       throw new Error("Supply the CloudFront managed prefix list and a random 32-byte origin token.");
     }
@@ -69,10 +75,15 @@ export class AppHostStack extends cdk.Stack {
 
     const securityGroup = new ec2.SecurityGroup(this, "HostSecurityGroup", {
       vpc: props.vpc,
-      description: "DrishtiAI app host: HTTP from CloudFront (header-checked), backend callbacks from workers",
+      description: directAddress
+        ? "DrishtiAI direct HTTPS app host and backend callbacks from workers"
+        : "DrishtiAI app host: HTTP from CloudFront (header-checked), backend callbacks from workers",
       allowAllOutbound: true,
     });
-    if (props.cloudFrontPrefixListId) {
+    if (directAddress) {
+      securityGroup.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(80), "ACME validation and HTTPS redirect");
+      securityGroup.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(443), "Public HTTPS");
+    } else if (props.cloudFrontPrefixListId) {
       securityGroup.addIngressRule(ec2.Peer.prefixList(props.cloudFrontPrefixListId), ec2.Port.tcp(80),
         "CloudFront origin-facing addresses; nginx also checks the origin header");
     }
@@ -124,7 +135,7 @@ export class AppHostStack extends cdk.Stack {
           NODE_ENV: "production",
           APP_ENV: env,
           PORT: "4000",
-          FRONTEND_URL: props.frontendOrigin,
+          FRONTEND_URL: frontendOrigin,
           AUTH_MODE: "cognito",
           USE_MOCK_AWS: "false",
           USE_MOCK_AI: "false",
@@ -136,7 +147,7 @@ export class AppHostStack extends cdk.Stack {
           STEP_FUNCTIONS_STATE_MACHINE_ARN: props.stateMachine.stateMachineArn,
           AI_SERVICE_URL: "http://127.0.0.1:8000",
           MAX_VIDEO_DURATION_SECONDS: "900",
-          TRUST_PROXY_HOPS: "2",
+          TRUST_PROXY_HOPS: directAddress ? "1" : "2",
         },
         aiEnv: {
           DRISHTIAI_MODE: "live",
@@ -144,7 +155,7 @@ export class AppHostStack extends cdk.Stack {
           AWS_REGION: this.region,
           AWS_S3_BUCKET: props.mediaBucket.bucketName,
           PROFILE_URL: "http://127.0.0.1:4000/api/users/me",
-          WEB_ORIGIN: props.frontendOrigin,
+          WEB_ORIGIN: frontendOrigin,
           MAX_VIDEO_DURATION_SECONDS: "900",
           MAX_CONCURRENT_ANALYSES: "1",
         },
@@ -158,6 +169,7 @@ export class AppHostStack extends cdk.Stack {
       registry,
       configParameter: hostConfig.parameterName,
       originVerify,
+      directAddress: directAddress?.ref,
       logGroup: logGroup.logGroupName,
       secrets: {
         internal: props.internalKeySecret.secretArn,
@@ -189,24 +201,34 @@ export class AppHostStack extends cdk.Stack {
       stringValue: `http://${instance.instancePrivateIp}:4000/api/internal`,
     });
 
-    const distribution = new cloudfront.Distribution(this, "ApiDistribution", {
-      comment: `DrishtiAI ${env} API`,
-      priceClass: cloudfront.PriceClass.PRICE_CLASS_200,
-      defaultBehavior: {
-        origin: new origins.HttpOrigin(instance.instancePublicDnsName, {
-          protocolPolicy: cloudfront.OriginProtocolPolicy.HTTP_ONLY,
-          customHeaders: { "X-DrishtiAI-Origin": originVerify },
-          readTimeout: cdk.Duration.seconds(60),
-        }),
-        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-        allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
-        cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
-        originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
-      },
-    });
+    let appUrl: string;
+    if (directAddress) {
+      new ec2.CfnEIPAssociation(this, "PublicAddressAssociation", {
+        allocationId: directAddress.attrAllocationId,
+        instanceId: instance.instanceId,
+      });
+      appUrl = frontendOrigin;
+    } else {
+      const distribution = new cloudfront.Distribution(this, "ApiDistribution", {
+        comment: `DrishtiAI ${env} API`,
+        priceClass: cloudfront.PriceClass.PRICE_CLASS_200,
+        defaultBehavior: {
+          origin: new origins.HttpOrigin(instance.instancePublicDnsName, {
+            protocolPolicy: cloudfront.OriginProtocolPolicy.HTTP_ONLY,
+            customHeaders: { "X-DrishtiAI-Origin": originVerify },
+            readTimeout: cdk.Duration.seconds(60),
+          }),
+          viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+          allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
+          cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+          originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+        },
+      });
+      appUrl = `https://${distribution.distributionDomainName}`;
+    }
 
-    new cdk.CfnOutput(this, "AppUrl", { value: `https://${distribution.distributionDomainName}` });
-    new cdk.CfnOutput(this, "ApiBaseUrl", { value: `https://${distribution.distributionDomainName}/api` });
+    new cdk.CfnOutput(this, "AppUrl", { value: appUrl });
+    new cdk.CfnOutput(this, "ApiBaseUrl", { value: `${appUrl}/api` });
     new cdk.CfnOutput(this, "InstanceId", { value: instance.instanceId });
     new cdk.CfnOutput(this, "HostConfigParameter", { value: hostConfig.parameterName });
     new cdk.CfnOutput(this, "GeminiSecretName", { value: geminiSecret.secretName });
@@ -218,22 +240,88 @@ interface BootstrapOptions {
   registry: string;
   configParameter: string;
   originVerify: string;
+  directAddress?: string;
   logGroup: string;
   secrets: { internal: string; ai: string; gemini: string };
 }
 
+/** Obtain a trusted IP certificate before starting the HTTPS proxy, then renew it via webroot. */
+function directCertificateBootstrap(address: string): string[] {
+  return [
+    "dnf --setopt=retries=10 install -y python3.12 python3.12-pip",
+    "python3.12 -m venv /opt/drishtiai/certbot",
+    "/opt/drishtiai/certbot/bin/pip install 'certbot>=5.4,<6'",
+    "mkdir -p /opt/drishtiai/acme",
+    `cat > /opt/drishtiai/prepare-certificate.sh <<'EOF'
+#!/bin/bash
+set -euo pipefail
+ADDRESS=${address}
+METADATA=http://169.254.169.254/latest
+for i in $(seq 1 120); do
+  token=$(curl -fsS --max-time 5 -X PUT "$METADATA/api/token" -H 'X-aws-ec2-metadata-token-ttl-seconds: 60') || true
+  current=$(curl -fsS --max-time 5 "$METADATA/meta-data/public-ipv4" -H "X-aws-ec2-metadata-token: $token") || true
+  if [ "$current" = "$ADDRESS" ]; then break; fi
+  sleep 5
+done
+test "$current" = "$ADDRESS"
+python3.12 -m http.server 80 --bind 0.0.0.0 --directory /opt/drishtiai/acme >/var/log/drishtiai-acme.log 2>&1 &
+pid=$!
+trap 'kill "$pid" 2>/dev/null || true' EXIT
+/opt/drishtiai/certbot/bin/certbot certonly --non-interactive --agree-tos --register-unsafely-without-email --preferred-profile shortlived --webroot --webroot-path /opt/drishtiai/acme --ip-address "$ADDRESS" --cert-name "$ADDRESS" --keep-until-expiring
+EOF`,
+    "chmod 700 /opt/drishtiai/prepare-certificate.sh",
+    "/opt/drishtiai/prepare-certificate.sh",
+    `cat > /etc/systemd/system/drishtiai-cert-renew.service <<'EOF'
+[Unit]
+Description=Renew DrishtiAI HTTPS certificate
+After=drishtiai.service
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/drishtiai
+ExecStart=/opt/drishtiai/certbot/bin/certbot renew --quiet --deploy-hook '/usr/bin/docker compose exec -T proxy nginx -s reload'
+EOF`,
+    `cat > /etc/systemd/system/drishtiai-cert-renew.timer <<'EOF'
+[Unit]
+Description=Check DrishtiAI HTTPS certificate twice daily
+[Timer]
+OnCalendar=*-*-* 00,12:00:00
+RandomizedDelaySec=30m
+Persistent=true
+[Install]
+WantedBy=timers.target
+EOF`,
+    "systemctl daemon-reload && systemctl enable --now drishtiai-cert-renew.timer",
+  ];
+}
+
 /** Shell commands run once at first boot (cloud-init). Secrets are fetched at service start. */
 function hostBootstrap(o: BootstrapOptions): string[] {
-  const nginx = `
-server {
-  listen 80 default_server;
+  const forwardedProto = o.directAddress ? "proxy_set_header X-Forwarded-Proto https;" : "";
+  const routes = `
   client_max_body_size 21m;
   proxy_read_timeout 120s;
-  if ($http_x_drishtiai_origin != "${o.originVerify}") { return 403; }
   location ~* ^/api/internal(/|$) { return 404; }
-  location /api/ { proxy_pass http://127.0.0.1:4000; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; }
-  location /lessons { proxy_buffering off; proxy_pass http://127.0.0.1:8000; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; }
-  location / { proxy_pass http://127.0.0.1:3000; proxy_set_header Host $host; }
+  location /api/ { proxy_pass http://127.0.0.1:4000; proxy_set_header X-Forwarded-For ${o.directAddress ? "$remote_addr" : "$proxy_add_x_forwarded_for"}; ${forwardedProto} }
+  location /lessons { proxy_buffering off; proxy_pass http://127.0.0.1:8000; proxy_set_header X-Forwarded-For ${o.directAddress ? "$remote_addr" : "$proxy_add_x_forwarded_for"}; ${forwardedProto} }
+  location / { proxy_pass http://127.0.0.1:3000; proxy_set_header Host $host; ${forwardedProto} }
+`;
+  const nginx = o.directAddress ? `
+server {
+  listen 80 default_server;
+  location /.well-known/acme-challenge/ { root /var/www/acme; }
+  location / { return 301 https://${o.directAddress}$request_uri; }
+}
+server {
+  listen 443 ssl default_server;
+  ssl_certificate /etc/letsencrypt/live/${o.directAddress}/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/${o.directAddress}/privkey.pem;
+  ssl_protocols TLSv1.2 TLSv1.3;
+  ${routes}
+}` : `
+server {
+  listen 80 default_server;
+  if ($http_x_drishtiai_origin != "${o.originVerify}") { return 403; }
+  ${routes}
 }`;
   const compose = `
 services:
@@ -259,7 +347,7 @@ services:
   proxy:
     image: public.ecr.aws/nginx/nginx:stable-alpine
     network_mode: host
-    volumes: [/opt/drishtiai/nginx.conf:/etc/nginx/conf.d/default.conf:ro]
+    volumes: [/opt/drishtiai/nginx.conf:/etc/nginx/conf.d/default.conf:ro${o.directAddress ? ", /etc/letsencrypt:/etc/letsencrypt:ro, /opt/drishtiai/acme:/var/www/acme:ro" : ""}]
     restart: unless-stopped
     depends_on: [backend, ai, frontend]
 `;
@@ -303,6 +391,7 @@ fi
     "mkdir -p /usr/local/lib/docker/cli-plugins /opt/drishtiai/data && chown 10001 /opt/drishtiai/data",
     'curl -fsSL --retry 5 --retry-all-errors "https://github.com/docker/compose/releases/download/v2.40.3/docker-compose-linux-x86_64" -o /usr/local/lib/docker/cli-plugins/docker-compose',
     "chmod +x /usr/local/lib/docker/cli-plugins/docker-compose",
+    ...(o.directAddress ? directCertificateBootstrap(o.directAddress) : []),
     `cat > /opt/drishtiai/nginx.conf <<'EOF'${nginx}\nEOF`,
     `cat > /opt/drishtiai/compose.yaml <<'EOF'${compose}EOF`,
     `cat > /opt/drishtiai/start.sh <<'EOF'\n${start}EOF`,
