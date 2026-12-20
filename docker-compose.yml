@@ -1,0 +1,62 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "4000:4000"
+    environment:
+      NODE_ENV: development
+      APP_ENV: development
+      PORT: 4000
+      FRONTEND_URL: http://localhost:3000
+      AUTH_MODE: ${AUTH_MODE:-mock}
+      USE_MOCK_AWS: ${USE_MOCK_AWS:-true}
+      USE_MOCK_AI: ${USE_MOCK_AI:-true}
+      AI_SERVICE_URL: ${AI_SERVICE_URL:-}
+      AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:-}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-local-dev-internal-key}
+      AWS_REGION: ${AWS_REGION:-ap-south-1}
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET:-drishtiai-media-dev}
+      DYNAMODB_TABLE_NAME: ${DYNAMODB_TABLE_NAME:-DrishtiAI-dev}
+    volumes:
+      - ./contracts:/app/contracts:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api
+    depends_on:
+      - backend
+
+  video-worker:
+    build:
+      context: ./workers/video-worker
+      dockerfile: Dockerfile
+    profiles: ["worker"]
+    environment:
+      APP_ENV: development
+      AWS_REGION: ${AWS_REGION:-ap-south-1}
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET:-drishtiai-media-dev}
+      SQS_PROCESSING_QUEUE_URL: ${SQS_PROCESSING_QUEUE_URL:-}
+      BACKEND_CALLBACK_URL: http://backend:4000/api/internal
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-local-dev-internal-key}
+      WORKER_MODE: sqs
+    depends_on:
+      - backend
+
+  dynamodb-local:
+    image: amazon/dynamodb-local:latest
+    profiles: ["aws-local"]
+    ports:
+      - "8000:8000"
+    command: "-jar DynamoDBLocal.jar -inMemory -sharedDb"

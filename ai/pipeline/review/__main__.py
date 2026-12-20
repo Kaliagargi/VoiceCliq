@@ -9,6 +9,7 @@
 Open review_data/pending/KEY.png to see the exact crop the model read before deciding.
 """
 
+from pathlib import Path
 import argparse
 import json
 import sys
@@ -39,7 +40,7 @@ def main(argv=None) -> int:
     if args.action == "import":
         if len(args.keys) != 1:
             parser.error("give the exported decisions file")
-        data = json.loads(open(args.keys[0], encoding="utf-8").read())
+        data = json.loads(Path(args.keys[0]).read_text(encoding="utf-8"))
         if not isinstance(data, dict) or any(v not in ("approved", "rejected") for v in data.values()):
             parser.error("decisions file must map review keys to approved or rejected")
         approved = [k for k, v in data.items() if v == "approved"]

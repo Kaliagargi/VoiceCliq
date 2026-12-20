@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0",
+  "conversationId": "conv_example_001",
+  "answer": "[Mock AI Adapter Response] This is a placeholder fixture returned because USE_MOCK_AI=true. Connect the teammate FastAPI service via AI_SERVICE_URL to receive real tutor answers grounded in the video transcript and visual descriptions.",
+  "citations": [
+    {
+      "type": "description",
+      "timestamp": 45.5,
+      "excerpt": "Coordinate graph illustrating a straight upward line.",
+      "referenceId": "desc_002"
+    }
+  ],
+  "followUpQuestions": [
+    "How does this relate to the previous slide?",
+    "Can you summarize the key terms introduced so far?"
+  ],
+  "confidence": 1.0,
+  "modelMetadata": {
+    "mock": true,
+    "adapter": "static-fixture"
+  }
+}
