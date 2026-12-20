@@ -9,6 +9,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -198,6 +199,13 @@ class AnalysisTests(unittest.TestCase):
         second = self.service.analyse(request())
         self.assertEqual(first, second)
         self.assertEqual(len(self.client.models.calls), calls)
+
+    def test_cached_results_expire_after_retention_period(self):
+        self.service.analyse(request())
+        self.assertTrue(list(self.service.results.glob("*.json")))
+        removed = self.service.prune(now=time.time() + 8 * 86400)
+        self.assertGreaterEqual(removed, 1)
+        self.assertEqual(list(self.service.results.glob("*.json")), [])
 
     def test_corrupt_upload_is_rejected_before_any_model_call(self):
         (self.tmp / "uploads/dev/u/vid_1/original.mp4").write_bytes(b"not a video at all")

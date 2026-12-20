@@ -43,6 +43,22 @@ class AnalysisService:
         self._slots = threading.BoundedSemaphore(max(1, int(self.env.get("MAX_CONCURRENT_ANALYSES", "1"))))
         self._job_locks: dict[str, threading.Lock] = {}
         self._guard = threading.Lock()
+        # Derived text stays on this host only long enough to make retries free (retention policy).
+        self.retention_seconds = float(self.env.get("ANALYSIS_CACHE_DAYS", "7")) * 86400
+
+    def prune(self, now: float | None = None) -> int:
+        """Delete cached results and provider observations older than ANALYSIS_CACHE_DAYS."""
+        cutoff = (now or time.time()) - self.retention_seconds
+        removed = 0
+        for folder in (self.results, self.cache):
+            for path in folder.glob("*.json"):
+                try:
+                    if path.stat().st_mtime < cutoff:
+                        path.unlink()
+                        removed += 1
+                except FileNotFoundError:
+                    pass
+        return removed
 
     @property
     def storage(self) -> ObjectStorage:
@@ -76,6 +92,7 @@ class AnalysisService:
         return self.results / f"{safe}.json"
 
     def analyse(self, request: VideoAnalysisInput) -> VideoAnalysisOutput:
+        self.prune()
         with self._lock_for(request.jobId):
             cached = self._result_path(request.jobId)
             if cached.is_file():

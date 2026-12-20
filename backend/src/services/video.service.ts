@@ -5,6 +5,7 @@ import {
   deleteDescriptionsByVideoId,
   listDescriptionsByVideoId,
 } from "../repositories/description.repository";
+import { deleteConversation, listConversationsByUser } from "../repositories/conversation.repository";
 import { createJob, deleteJobsByVideoId, findJobById, findJobsByVideoId, updateJob } from "../repositories/job.repository";
 import {
   createVideo,
@@ -448,11 +449,19 @@ export async function removeVideo(actor: AuthenticatedUser, videoId: string) {
   const config = getConfig();
   const processedPrefix = buildProcessedPrefix(config.environment, video.userId, video.videoId);
 
+  // Tutor conversations about this video and raw Transcribe output are derived data too.
+  const conversations = (
+    await listConversationsByUser(video.userId, { videoId: video.videoId, limit: 100 }).catch(() => ({ items: [] }))
+  ).items;
+  const rawTranscripts = `${config.transcribeOutputPrefix}/${config.environment}/${video.userId}/${video.videoId}/`;
+
   await Promise.allSettled([
     deleteObject(video.originalObjectKey),
     deletePrefix(processedPrefix),
+    deletePrefix(rawTranscripts),
     deleteDescriptionsByVideoId(video.videoId),
     deleteJobsByVideoId(video.videoId),
+    ...conversations.map((c) => deleteConversation(video.userId, c.conversationId)),
   ]);
 
   await deleteVideoRecord(video.userId, video.videoId);
