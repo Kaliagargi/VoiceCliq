@@ -44,8 +44,8 @@ export async function findVideoById(videoId: string): Promise<VideoRecord | null
     new QueryCommand({
       TableName: getTableName(),
       IndexName: "GSI1",
-      KeyConditionExpression: "GSI1PK = :pk",
-      ExpressionAttributeValues: { ":pk": `VIDEO#${videoId}` },
+      KeyConditionExpression: "GSI1PK = :pk AND begins_with(GSI1SK, :owner)",
+      ExpressionAttributeValues: { ":pk": `VIDEO#${videoId}`, ":owner": "USER#" },
       Limit: 1,
     })
   );

@@ -34,7 +34,7 @@ def gap_video(contents):
         return {"speech": [], "gaps": [
             {"start": "02:07.0", "end": "02:31.8", "audio": "music", "on_screen": TREE}]}  # duplicate from the overlap
     return {"speech": [{"start": "00:00.0", "end": "00:20.0"}], "gaps": [
-        {"start": "00:20.0", "end": "00:21.0", "audio": "silence", "on_screen": "too short"},
+        {"start": "00:20.0", "end": "00:20.8", "audio": "silence", "on_screen": "too short"},
         {"start": "00:45.5", "end": "00:52.5", "audio": "silence", "on_screen": "The axes are labelled x and y."},
         {"start": "09:00.0", "end": "09:10.0", "audio": "music", "on_screen": "outside"}]}
 

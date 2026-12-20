@@ -94,6 +94,7 @@ temp/
 
 # DrishtiAI runtime data and test output
 ai/analysis_data/
+/review_data/
 **/test-results/
 **/playwright-report/
 *.mp4

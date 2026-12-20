@@ -1,7 +1,7 @@
 """Gemini estimate of natural pauses in a YouTube clip's speech, with what is on screen during each (EstimatedGapPort).
 
 Only the public YouTube URL and clip offsets are sent. Gemini listens to the clip and returns the stretches of at
-least 1.5 s without speech, and a description of what is on screen during each. These are model estimates
+least 1 s without speech, and a description of what is on screen during each. These are model estimates
 (owner probe on 2026-12-20: about 1 s off at each end on a 25 s pause), never verified silence. Each on-screen text
 is reviewed by a person before it can be narrated.
 """
@@ -21,14 +21,14 @@ from .credentials import require_secret
 from .gemini_video import _TRANSIENT, TOLERANCE_MS, VideoCallRecord, timestamp_ms
 
 logger = logging.getLogger("pipeline.adapters.gemini_pauses")
-MIN_GAP_MS = 1_500
+MIN_GAP_MS = 1_000
 
 INSTRUCTION = """You are timing the soundtrack of an educational video clip so that short spoken descriptions
 of the visuals can be played in natural pauses without talking over anyone.
 
 Listen to the audio carefully. Report:
 - speech: every stretch where a person is speaking, as start and end times.
-- gaps: every stretch of at least 1.5 seconds with no speech (silence, music or sound effects only).
+- gaps: every stretch of at least 1 second with no speech (silence, music or sound effects only).
   For each gap give: start, end, what fills it ("silence", "music", "sound effects" or a mix), and
   on_screen: what is shown or happens on screen during the gap, written so it can be read aloud to a learner
   who cannot see the screen. State only what is visible; copy any text, numbers or maths exactly, in plain words

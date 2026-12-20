@@ -68,12 +68,13 @@ export async function extractRepresentativeFrames(params: {
   const result = await runCommand(
     config.ffmpegPath,
     [
+      "-hide_banner",
       "-y",
       "-i",
       params.inputVideoPath,
       "-vf",
       filter,
-      "-vsync",
+      "-fps_mode",
       "vfr",
       "-q:v",
       "4",
@@ -85,7 +86,7 @@ export async function extractRepresentativeFrames(params: {
   );
 
   if (result.exitCode !== 0) {
-    throw new Error(`Frame extraction failed (code ${result.exitCode}): ${result.stderr.slice(0, 500)}`);
+    throw new Error(`Frame extraction failed (code ${result.exitCode}): ${result.stderr.trim().slice(-1000)}`);
   }
 
   const files = (await readdir(params.outputDir))

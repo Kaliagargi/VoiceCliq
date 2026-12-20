@@ -54,6 +54,27 @@
   --destructive: #dc2626;
 }
 
+/* High contrast (Speech and display panel): pure black and white, solid borders; DrishtiAI's indigo stays the
+   highlight, brightened for contrast. Sits on top of either theme. */
+:root[data-contrast="high"],
+:root[data-contrast="high"].dark {
+  --background: #000000;
+  --foreground: #ffffff;
+  --card: #000000;
+  --card-foreground: #ffffff;
+  --popover: #000000;
+  --popover-foreground: #ffffff;
+  --muted: #1a1a1a;
+  --muted-foreground: #f1f1f1;
+  --secondary: #1a1a1a;
+  --secondary-foreground: #ffffff;
+  --border: #ffffff;
+  --input: #ffffff;
+  --primary: #a5b4fc;
+  --primary-foreground: #000000;
+  --ring: #ffffff;
+}
+
 .dark {
   --background: #060913;
   --foreground: #f1f5f9;

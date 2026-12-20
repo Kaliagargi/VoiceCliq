@@ -13,6 +13,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from uuid import uuid4
 import live_bridge as live
+import lesson_script
+import speech_input
 from pipeline import Pipeline
 from pipeline.sources import LIMIT, video_id
 from pipeline.errors import ProviderError, ConfigurationError, PipelineError
@@ -116,18 +118,21 @@ def library(user: User, db: DB):
 
 
 @app.post("/lessons")
-def create(user: User, db: DB, file: UploadFile | None = None, url: str = Form("")):
+def create(user: User, db: DB, file: UploadFile | None = None, url: str = Form(""), job: str = Form("")):
     if bool(file) == bool(url.strip()):
         raise HTTPException(422, "Choose one PDF or one YouTube link.")
     try:
         data = file.file.read(LIMIT+1) if file else video_id(url).encode()
         if len(data) > LIMIT:
             raise HTTPException(413, "PDF exceeds 20 MiB.")
-        prefix = f"{live.MODE}:pipeline-2:{'pdf' if file else 'youtube'}:"
+        # Gap narration changes the YouTube analysis, so it gets its own lesson instead of reusing an older one.
+        gaps = ":" + live.GAP_ANALYSIS if url and live.MODE == "live" and live.gap_narration() else ""
+        prefix = f"{live.MODE}:pipeline-2:{'pdf' if file else 'youtube'}{gaps}:"
         digest = hashlib.sha256(prefix.encode() + data).hexdigest()
         args = (user["userId"], digest)
         lookup = "SELECT id FROM lessons WHERE owner=? AND digest=?"
         with live.LOCK:
+            live.begin(job[:64] or None, user["userId"])
             row = db.execute(lookup, args).fetchone()
             if not row:
                 if live.MODE == "live":
@@ -142,12 +147,24 @@ def create(user: User, db: DB, file: UploadFile | None = None, url: str = Form("
                                (lesson["lesson_id"], *args, title, json.dumps(lesson), data if file else None))
                 row = db.execute(lookup, args).fetchone()
                 if not teacher_review():
+                    live.report("publish_lesson")
                     publish(row[0], db)
             return {"id": row[0]}
     except (ProviderError, ConfigurationError):
         raise
     except ValueError as exc:
         raise HTTPException(422, str(exc))
+    finally:
+        live.end(job[:64] or None)
+
+
+@app.get("/lessons/progress/{job}")
+def progress(job: str, user: User):
+    """Which pipeline stage a lesson being analysed has reached ({} once it is done or unknown)."""
+    entry = live.PROGRESS.get(job)
+    if not entry or entry.get("owner") != user["userId"]:
+        return {}
+    return {"stage": entry["stage"], "count": entry["count"]}
 
 
 class Decisions(BaseModel):
@@ -222,6 +239,106 @@ def worksheet(key: str, user: User, db: DB):
         raise HTTPException(404)
     data = db.execute("SELECT original FROM lessons WHERE id=?", (key,)).fetchone()[0]
     return Response(data, media_type="application/pdf", headers={"Cache-Control": "private, no-store"})
+
+
+@app.get("/lessons/{key}/pages/{number}")
+def page_image(key: str, number: int, user: User, db: DB):
+    """One worksheet page as a PNG, so the reader can show and follow the page being read aloud."""
+    from pipeline.adapters.png import encode_rgb_png
+    from pipeline.config import PipelineConfig
+    from pipeline.live.pdf import FULL_PAGE, inspect_page, read_pdf, render_region
+    lesson = read(key, user, db, 0, True)
+    if lesson["source_type"] != "pdf":
+        raise HTTPException(404)
+    data = db.execute("SELECT original FROM lessons WHERE id=?", (key,)).fetchone()[0]
+    limits = PipelineConfig()
+    doc = read_pdf(data, limits)
+    if not 1 <= number <= doc.page_count:
+        raise HTTPException(404)
+    crop = render_region(doc, inspect_page(doc, number, limits), FULL_PAGE, scale=1.5)
+    return Response(encode_rgb_png(crop.width, crop.height, crop.stride, crop.pixels), media_type="image/png",
+                    headers={"Cache-Control": "private, max-age=3600"})
+
+
+@app.post("/lessons/transcribe")
+def transcribe_question(user: User, audio: UploadFile):
+    """A spoken question (16 kHz mono WAV) as text: local Whisper when installed, otherwise Gemini."""
+    data = audio.file.read(speech_input.RATE * 2 * speech_input.MAX_SECONDS + 1024)
+    try:
+        text, engine = speech_input.transcribe(data)
+    except PipelineError as exc:
+        if isinstance(exc, (ProviderError, ConfigurationError)):
+            raise
+        raise HTTPException(422, str(exc))
+    return {"text": text, "engine": engine}
+
+
+def script_writer():
+    return lesson_script.GeminiScriptWriter()
+
+
+@app.get("/lessons/{key}/script")
+def reading_script(key: str, user: User, db: DB):
+    """What the voice should say for each PDF block, written by Gemini from the blocks and the knowledge graph."""
+    lesson = read(key, user, db, 0, True)
+    if lesson["source_type"] != "pdf":
+        raise HTTPException(404)
+    cached = lesson.get("reading_script")
+    if cached and cached.get("version") == lesson_script.SCRIPT_VERSION:
+        return cached
+    if lesson["mode"] != "live":  # prepared demo lessons have no provider: the player reads the blocks
+        return {"version": lesson_script.SCRIPT_VERSION, "blocks": {}, "failed_pages": []}
+    facts = lesson_script.graph_facts(live.directory(key).parent, key)
+    script = lesson_script.build_script(lesson, facts, script_writer())
+    if not script["failed_pages"]:
+        with live.LOCK:
+            content = json.loads(db.execute("SELECT content FROM lessons WHERE id=?", (key,)).fetchone()[0])
+            content["reading_script"] = script
+            with db:
+                db.execute("UPDATE lessons SET content=? WHERE id=?", (json.dumps(content), key))
+    return script
+
+
+def _save(db, key: str, field: str, value) -> None:
+    with live.LOCK:
+        content = json.loads(db.execute("SELECT content FROM lessons WHERE id=?", (key,)).fetchone()[0])
+        content[field] = value
+        with db:
+            db.execute("UPDATE lessons SET content=? WHERE id=?", (json.dumps(content), key))
+
+
+@app.get("/lessons/{key}/explain/{number}")
+def explain_page(key: str, number: int, user: User, db: DB):
+    """What a teacher would say about one PDF page, written by Gemini from its blocks and graph facts (cached)."""
+    lesson = read(key, user, db, 0, True)
+    page = next((p for p in lesson.get("pages") or [] if p["page"] == number), None)
+    if lesson["source_type"] != "pdf" or page is None:
+        raise HTTPException(404)
+    cached = (lesson.get("page_explanations") or {}).get(str(number))
+    if cached:
+        return {"page": number, "text": cached}
+    if lesson["mode"] != "live":
+        return {"page": number, "text": lesson_script.fallback_explanation(page)}
+    facts = lesson_script.graph_facts(live.directory(key).parent, key)
+    text = script_writer().explain(page, facts) or lesson_script.fallback_explanation(page)
+    _save(db, key, "page_explanations", {**(lesson.get("page_explanations") or {}), str(number): text})
+    return {"page": number, "text": text}
+
+
+@app.get("/lessons/{key}/summary")
+def summarise_document(key: str, user: User, db: DB):
+    """A spoken summary of the whole PDF (cached)."""
+    lesson = read(key, user, db, 0, True)
+    if lesson["source_type"] != "pdf":
+        raise HTTPException(404)
+    if lesson.get("summary"):
+        return {"text": lesson["summary"]}
+    if lesson["mode"] != "live":
+        return {"text": " ".join(lesson_script.fallback_explanation(p) for p in lesson["pages"])[:2000]}
+    text = script_writer().summarise(lesson["pages"])
+    if text:
+        _save(db, key, "summary", text)
+    return {"text": text}
 
 
 class Request(BaseModel):

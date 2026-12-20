@@ -19,7 +19,7 @@ COPY --chown=app:app pipeline ./pipeline
 COPY --chown=app:app video_service ./video_service
 COPY --chown=app:app contracts ./contracts
 COPY --chown=app:app examples ./examples
-COPY --chown=app:app server.py live_bridge.py ./
+COPY --chown=app:app server.py live_bridge.py lesson_script.py speech_input.py ./
 
 USER app
 EXPOSE 8000

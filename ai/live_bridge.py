@@ -19,6 +19,7 @@ from pipeline.live.video_graph import LiveVideoAnalyzer
 from pipeline.ports import LivePorts
 from pipeline.reasoning.engine import ReasoningEngine
 from pipeline.review.queue import FileReviewQueue
+from pipeline.live.video_records import GapPolicy
 
 ROOT = Path(__file__).resolve().parent
 for name in (".env", "env"):
@@ -26,6 +27,32 @@ for name in (".env", "env"):
 
 MODE = os.getenv("DRISHTIAI_MODE", "live")
 LOCK = RLock()
+
+# Progress of the lesson being analysed, for the waiting screen. Analysis runs one at a time under LOCK,
+# so the pipeline's stage callback reports to whichever job is current. Only stage names are kept.
+PROGRESS: dict[str, dict] = {}
+_job: dict = {"id": None}
+
+
+def report(stage: str) -> None:
+    job = _job["id"]
+    if job:
+        entry = PROGRESS.setdefault(job, {"stage": stage, "count": 0})
+        entry["count"] = entry["count"] + 1 if entry["stage"] == stage else 1
+        entry["stage"] = stage
+
+
+def begin(job: str | None, owner: str) -> None:
+    if job:
+        PROGRESS[job] = {"stage": "queued", "count": 0, "owner": owner}
+        while len(PROGRESS) > 200:  # abandoned jobs
+            PROGRESS.pop(next(iter(PROGRESS)))
+    _job["id"] = job
+
+
+def end(job: str | None) -> None:
+    _job["id"] = None
+    PROGRESS.pop(job or "", None)
 
 
 def settings():
@@ -35,6 +62,17 @@ def settings():
     return PipelineConfig.from_env(values)
 
 
+# Keep every pause Gemini reports (1 s and up). The player decides how to use each one: pauses of
+# LONG_GAP_MS or more are narrated over the lowered soundtrack, shorter ones by pausing the video.
+GAP_POLICY = GapPolicy(margin_ms=200, min_gap_ms=1_000)
+GAP_ANALYSIS = "gaps-v2"  # part of the lesson key: change it when gap analysis changes so links are re-analysed
+
+
+def gap_narration() -> bool:
+    """DRISHTIAI_GAP_NARRATION=off skips estimating natural pauses for YouTube narration (on by default)."""
+    return os.getenv("DRISHTIAI_GAP_NARRATION", "on").strip().lower() not in ("0", "off", "false", "no")
+
+
 def directory(key):
     return Path(os.getenv("REVIEW_ROOT", ROOT / "review_data")) / key
 
@@ -42,6 +80,7 @@ def directory(key):
 @lru_cache(maxsize=16)
 def runtime(key, session, version):
     from pipeline.adapters.gemini_intent import GeminiIntentProvider
+    from pipeline.adapters.gemini_pauses import GeminiGapFinder
     from pipeline.adapters.gemini_video import GeminiVideoObserver
     from pipeline.adapters.gemini_vision import GeminiPdfVision
     from pipeline.adapters.youtube_metadata import YouTubeDataMetadata
@@ -57,12 +96,15 @@ def runtime(key, session, version):
     intent = GeminiIntentProvider.from_config(cfg)
     pdf = LivePdfAnalysis(store, ocr=vision, vision=vision, reviewer=review,
                           provider_version=vision.version, review_version=version)
+    # One extra Gemini call per window: where the speech pauses and what is on screen then (lesson["gap_cues"]).
+    finder = GeminiGapFinder(cfg.video_model, cache_dir=cache) if gap_narration() else None
     video = LiveVideoAnalyzer(store, observer, model_version=observer.version,
-                              reviewer=review, review_version=version)
+                              reviewer=review, review_version=version, gap_finder=finder,
+                              gap_version=finder.version if finder else "no-gap-estimation", gap_policy=GAP_POLICY)
     ctx = RequestContext(key, session, (key,), "en", uuid4().hex)
     ports = LivePorts(pdf, video, retrieval=access, evidence=access, intent=intent,
                       reasoning=ReasoningEngine(store, intent, cfg), learning=LearningEngine(store, cfg))
-    engine = Pipeline.live(cfg, ctx, ports)
+    engine = Pipeline.live(cfg, ctx, ports, progress=report)
     finalize(engine, store.close)
     return engine
 
