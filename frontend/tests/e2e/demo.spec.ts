@@ -15,7 +15,7 @@ test("public demo replays a real cached lesson and supports interactive explorat
   await page.getByRole("button", { name: "What is a dominant strategy?" }).click();
   await expect(page.getByText("Matching cached evidence")).toBeVisible();
   await expect(page.getByText(/A PLAYER HAS A DOMINANT STRATEGY IF ONE CHOICE ALWAYS RESULTS/).last()).toBeVisible();
-  await page.getByRole("button", { name: "The decisions of both players" }).click();
+  await page.getByRole("button", { name: "The decisions of both players", exact: true }).click();
   await expect(page.getByText(/Correct! Both players/)).toBeVisible();
   expect(analysisRequests).toBe(0);
 });
