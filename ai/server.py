@@ -75,6 +75,39 @@ def teacher(user):
     return user["role"] in ("educator", "admin")
 
 
+def teacher_review() -> bool:
+    """LESSON_REVIEW=teacher keeps the educator approval step; anything else (default "auto") publishes at once."""
+    return os.getenv("LESSON_REVIEW", "auto").strip().lower() == "teacher"
+
+
+AUTO_REVIEWER = "auto"
+
+
+def publish(key: str, db) -> dict:
+    """Accept every candidate the AI proposed, re-run the analysis so the accepted facts enter the
+    lesson's knowledge graph, and mark the lesson approved. Used only when teacher review is off."""
+    with live.LOCK:
+        content, original, approved = db.execute(
+            "SELECT content,original,approved_by FROM lessons WHERE id=?", (key,)).fetchone()
+        lesson = json.loads(content)
+        if approved:
+            return lesson
+        if lesson["mode"] == "live":
+            url = "https://youtu.be/" + lesson.get("video_id", "")
+            # Accepting facts can unlock dependent candidates, so repeat until nothing is pending.
+            for _ in range(5):
+                queue = live.FileReviewQueue(live.directory(key))
+                keys = sorted(item["key"] for item in queue.pending())
+                if not keys:
+                    break
+                queue.decide(keys, "approved", AUTO_REVIEWER)
+                lesson = live.analyze(key, original, url)
+        with db:
+            db.execute("UPDATE lessons SET content=?, approved_by=? WHERE id=?",
+                       (json.dumps(lesson), AUTO_REVIEWER, key))
+        return lesson
+
+
 @app.get("/lessons")
 def library(user: User, db: DB):
     return [dict(id=i, title=t, approved=bool(a)) for i,t,a in db.execute(
@@ -108,6 +141,8 @@ def create(user: User, db: DB, file: UploadFile | None = None, url: str = Form("
                     db.execute("INSERT OR IGNORE INTO lessons VALUES(?,?,?,?,?,?,NULL)",
                                (lesson["lesson_id"], *args, title, json.dumps(lesson), data if file else None))
                 row = db.execute(lookup, args).fetchone()
+                if not teacher_review():
+                    publish(row[0], db)
             return {"id": row[0]}
     except (ProviderError, ConfigurationError):
         raise
@@ -157,6 +192,9 @@ def read(key, user, db, ms, preview=False):
                      (key, user["userId"], teacher(user))).fetchone()
     if not row:
         raise HTTPException(404)
+    if not row[1] and not teacher_review():
+        publish(key, db)  # lessons created while review was on are published on first open
+        row = db.execute("SELECT content,approved_by FROM lessons WHERE id=?", (key,)).fetchone()
     if not row[1] and not (preview and teacher(user)):
         raise HTTPException(403, "Waiting for teacher approval.")
     lesson = json.loads(row[0])

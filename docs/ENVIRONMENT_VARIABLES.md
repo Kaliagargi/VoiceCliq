@@ -49,6 +49,7 @@ Columns: **Req** = required (R), optional (O), required in production (P). **AWS
 | `DRISHTIAI_VIDEO_MODEL`, `DRISHTIAI_PDF_MODEL`, `DRISHTIAI_TUTOR_MODEL` | O | | Per-role override | not set |
 | `YOUTUBE_API_KEY` | O, secret | | YouTube lessons only | Secrets Manager `gemini` |
 | `DRISHTIAI_MODE` | O | `live` | `prepared` = offline fixtures for the lesson routes | `live` |
+| `LESSON_REVIEW` | O | `auto` | `auto` = PDF/YouTube lessons are published at once with every AI-proposed fact accepted; `teacher` = an educator must accept/reject each fact and approve first | `auto` |
 | `STORAGE_MODE` | O | `s3` | `backend-mock` for local mock AWS | `s3` |
 | `AWS_REGION`, `AWS_S3_BUCKET` | R with `s3` | | | host-config |
 | `BACKEND_INTERNAL_URL` | with `backend-mock` | `http://localhost:4000` | Where mock objects are read | not set |

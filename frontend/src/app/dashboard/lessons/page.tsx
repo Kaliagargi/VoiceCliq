@@ -162,7 +162,7 @@ export default function Lessons() {
   return <div className="mx-auto max-w-4xl space-y-6">
     <h1 className="font-display text-3xl font-bold">Worksheet &amp; YouTube lessons</h1>
     <Card className="space-y-4 p-6">
-      <p>Prepared demo · Use curves.pdf or https://youtu.be/OU3XJsNX6HI for guided practice. A teacher reviews each new lesson.</p>
+      <p>Upload a PDF worksheet or paste a YouTube link. The lesson opens as soon as the analysis finishes.</p>
       <form className="space-y-3" onSubmit={e => {
         e.preventDefault();
         const body = new FormData(e.currentTarget);
@@ -181,7 +181,7 @@ export default function Lessons() {
       <Button variant="outline" disabled={busy} onClick={() => void run(refresh)}>Refresh library</Button>
       {entries.map(e => <button key={e.id} disabled={busy} className="block text-left underline"
         onClick={() => void run(async () => { show(undefined); await open(e.id); })}>
-        {e.title} · {e.approved ? "Approved" : "Awaiting review"}</button>)}
+        {e.title}{e.approved ? "" : " · Awaiting review"}</button>)}
     </Card>
     {lesson && <Card className="space-y-4 p-6">
       <p className="font-semibold">{lesson.mode === "live" ? "Live analysis" : "Prepared demo"}</p>
@@ -189,7 +189,7 @@ export default function Lessons() {
       {lesson.notice && <p>{lesson.notice}</p>}
       {lesson.video_id && <>
         <Video id={lesson.video_id} pause={position => void run(() => open(lesson.lesson_id, position))}/>
-        <p>Pause to select a description. The demo’s first cue is at 2:00.</p>
+        <p>Pause the video to select a description.</p>
         {lesson.moments?.filter(m => reviewer && !lesson.approved || (m.observed_ms ?? 0) <= ms).map(block)}
       </>}
       {lesson.pages && <Worksheet key={lesson.lesson_id} id={lesson.lesson_id} />}
