@@ -15,7 +15,7 @@ Run python -m unittest discover -s tests for provider-independent tests. The tes
 The section below is the pipeline branch README (commit fc73caa). Its links point into [docs/](docs/).
 
 
-> **Live status (2026-12-20):** the live stack (Gemini `gemini-3.8-flash` for intent, PDF and YouTube reading; local faster-whisper `small` for speech; human review of every extracted fact) is integrated and tested on real data. Start with the [Phase 9 handoff](docs/implementation/phase_09_handoff.md) for setup, commands and the model inventory, and the [Phase 8 evaluation](docs/implementation/phase_08_evaluation.md) for measured accuracy, latency and cost. Older phase sections below describe the original local/mock foundation; where they say real providers are pending, the handoff supersedes them.
+> **Live status (2026-12-20):** the live stack (Gemini `gemini-3.8-flash` for intent, PDF and YouTube reading; local faster-whisper `small` for speech; human review of every extracted fact) is integrated and tested on real data. Function inputs and outputs are in the [API reference](docs/API_REFERENCE.md). Start with the [Phase 9 handoff](docs/implementation/phase_09_handoff.md) for setup, commands and the model inventory, and the [Phase 8 evaluation](docs/implementation/phase_08_evaluation.md) for measured accuracy, latency and cost. Older phase sections below describe the original local/mock foundation; where they say real providers are pending, the handoff supersedes them.
 
 AI development branch `pipeline`. Python 3.11+ with a command line and importable functions. Prepared-mode PDF processing requires pypdfium2. Phase 1 adds an explicit live provider boundary with typed data contracts; real live adapters are scheduled for later phases.
 

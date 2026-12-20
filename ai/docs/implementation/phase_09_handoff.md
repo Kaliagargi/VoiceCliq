@@ -29,6 +29,8 @@ Measured accuracy and limits: see the [Phase 8 evaluation](phase_08_evaluation.m
 
 Only the question text, the glossary of visible labels and the previous turn's operation go to Gemini for intent. Raw audio never leaves the machine. PDFs are sent only as crops of the regions being read.
 
+For every public function, its inputs and outputs, see the [API reference](../API_REFERENCE.md).
+
 ## 3. Setup
 
 ```bash
