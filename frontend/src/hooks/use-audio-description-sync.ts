@@ -18,6 +18,9 @@ interface UseAudioDescriptionSyncOptions {
   speechRate: number;
   currentTime: number;
   isPlaying: boolean;
+  /** Pause/resume the lesson video for descriptions whose playbackPolicy is pause_video. */
+  pauseVideo?: () => void;
+  resumeVideo?: () => void;
 }
 
 /**
@@ -33,6 +36,8 @@ export function useAudioDescriptionSync({
   speechRate,
   currentTime,
   isPlaying,
+  pauseVideo,
+  resumeVideo,
 }: UseAudioDescriptionSyncOptions) {
   const normalized = normalizeDescriptions(descriptions);
   const playedIdsRef = useRef<Set<string>>(new Set());
@@ -41,11 +46,21 @@ export function useAudioDescriptionSync({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const speakingRef = useRef<boolean>(false);
   const activeSpokenRef = useRef<AudioDescription | null>(null);
+  // True while the lesson is paused by us (pause_video policy), so the pause is not treated as the
+  // learner pausing and the video resumes once the description queue is empty.
+  const pausedForDescriptionRef = useRef<boolean>(false);
+  const isPlayingRef = useRef<boolean>(isPlaying);
+  const videoControlRef = useRef({ pauseVideo, resumeVideo });
+
+  useEffect(() => {
+    videoControlRef.current = { pauseVideo, resumeVideo };
+  }, [pauseVideo, resumeVideo]);
 
   const stopPlayback = useCallback(() => {
     queueRef.current = [];
     speakingRef.current = false;
     activeSpokenRef.current = null;
+    pausedForDescriptionRef.current = false;
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
@@ -62,13 +77,27 @@ export function useAudioDescriptionSync({
     const next = queueRef.current.shift();
     if (!next) {
       activeSpokenRef.current = null;
+      if (pausedForDescriptionRef.current) {
+        pausedForDescriptionRef.current = false;
+        videoControlRef.current.resumeVideo?.();
+      }
       return;
     }
 
     speakingRef.current = true;
     activeSpokenRef.current = next;
 
+    // Default strategy: pause the lesson so the description never talks over the narration.
+    // Descriptions scheduled into a verified silence play over the running video.
+    if (next.playbackPolicy !== "verified_silence" && isPlayingRef.current && videoControlRef.current.pauseVideo) {
+      pausedForDescriptionRef.current = true;
+      videoControlRef.current.pauseVideo();
+    }
+
+    let finished = false;
     const finish = () => {
+      if (finished) return; // audio "ended" and "error" must not both advance the queue
+      finished = true;
       speakingRef.current = false;
       activeSpokenRef.current = null;
       playNextRef.current();
@@ -124,12 +153,27 @@ export function useAudioDescriptionSync({
     }
   }, [volume, speechRate]);
 
-  // Stop speaking if disabled or video paused
+  // Learner pause pauses the description; learner play resumes it. Our own pause is ignored.
   useEffect(() => {
+    isPlayingRef.current = isPlaying;
     if (!enabled) {
       stopPlayback();
-    } else if (!isPlaying && audioRef.current && !audioRef.current.paused) {
-      audioRef.current.pause();
+      return;
+    }
+    const speech = typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
+    if (!isPlaying) {
+      if (pausedForDescriptionRef.current) return;
+      if (audioRef.current && !audioRef.current.paused) audioRef.current.pause();
+      if (speech?.speaking) speech.pause();
+      return;
+    }
+    // Learner pressed play during a pause_video description: keep the description, do not auto-resume later.
+    pausedForDescriptionRef.current = false;
+    if (speakingRef.current) {
+      if (audioRef.current && audioRef.current.paused && audioRef.current.src) {
+        audioRef.current.play().catch(() => undefined);
+      }
+      if (speech?.paused) speech.resume();
     }
   }, [enabled, isPlaying, stopPlayback]);
 
@@ -143,7 +187,7 @@ export function useAudioDescriptionSync({
     const prev = prevTimeRef.current;
     prevTimeRef.current = currentTime;
 
-    if (!enabled || !autoPlay || !isPlaying || normalized.length === 0) return;
+    if (!enabled || !autoPlay || !isPlaying || pausedForDescriptionRef.current || normalized.length === 0) return;
 
     const triggered = findTriggeredDescriptions({
       descriptions: normalized,

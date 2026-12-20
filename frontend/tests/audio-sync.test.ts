@@ -97,3 +97,32 @@ describe("audio-sync engine", () => {
     assert.equal(adj.next?.descriptionId, "d2");
   });
 });
+
+describe("processing stages and null confidence", () => {
+  it("reports real stage steps instead of percentages", async () => {
+    const { describeStage } = await import("../src/lib/processing-stages");
+    assert.deepEqual(describeStage("transcribing"), { step: 4, total: 7, label: "Transcribing speech" });
+    assert.equal(describeStage("unknown_stage").step, 1);
+  });
+
+  it("keeps descriptions whose confidence is null (provider gave none)", () => {
+    const items = normalizeDescriptions([
+      {
+        descriptionId: "d1",
+        videoId: "v",
+        timestamp: 3,
+        endTimestamp: 6,
+        description: "A graph appears.",
+        visualType: "graph",
+        confidence: null,
+        importance: 1,
+        requiresDescription: true,
+        reason: "gap",
+        audioStatus: "ready",
+        playbackPolicy: "pause_video",
+        reviewState: "automatic",
+      },
+    ]);
+    assert.equal(items.length, 1);
+  });
+});

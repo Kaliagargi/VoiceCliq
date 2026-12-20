@@ -26,7 +26,7 @@ import {
   uploadVideoToS3WithProgress,
 } from "@/services/videos";
 
-const ACCEPTED_TYPES = ["video/mp4", "video/webm", "video/quicktime", "video/x-matroska"];
+const ACCEPTED_TYPES = ["video/mp4", "video/webm", "video/quicktime"];
 const MAX_SIZE_BYTES = 500 * 1024 * 1024;
 const MULTIPART_THRESHOLD_BYTES = 25 * 1024 * 1024;
 
@@ -53,7 +53,7 @@ export default function UploadPage() {
   function selectFile(candidate: File | null) {
     if (!candidate) return;
     if (!ACCEPTED_TYPES.includes(candidate.type)) {
-      setErrorMessage("Unsupported file format. Please choose MP4, WebM, MOV, or MKV.");
+      setErrorMessage("Unsupported file format. Please choose MP4, WebM or MOV.");
       return;
     }
     if (candidate.size <= 0 || candidate.size > MAX_SIZE_BYTES) {
@@ -271,7 +271,7 @@ export default function UploadPage() {
                 Drag and drop your video here, or click to browse
               </p>
               <p className="mt-1.5 text-sm text-muted-foreground">
-                Supported formats: MP4, WebM, MOV, MKV &bull; Maximum size: 500 MB
+                Supported formats: MP4, WebM, MOV &bull; Maximum size: 500 MB
               </p>
             </>
           )}

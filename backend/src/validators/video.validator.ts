@@ -4,7 +4,6 @@ const allowedContentTypes = z.enum([
   "video/mp4",
   "video/webm",
   "video/quicktime",
-  "video/x-matroska",
 ]);
 
 export const uploadUrlSchema = z.object({

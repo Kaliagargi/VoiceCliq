@@ -27,6 +27,7 @@ import { toast } from "sonner";
 import { Badge, Button, Card, Input, Progress, Skeleton, Switch } from "@/components/ui";
 import { TutorPanel } from "@/components/video/tutor-panel";
 import { useAudioDescriptionSync } from "@/hooks/use-audio-description-sync";
+import { describeStage } from "@/lib/processing-stages";
 import { cn, extractApiError, formatDuration, STATUS_META } from "@/lib/utils";
 import {
   fetchVideoById,
@@ -88,6 +89,15 @@ function VideoWorkspaceContent() {
     onError: (err) => toast.error(extractApiError(err, "Unable to retry job")),
   });
 
+  const stage = describeStage(video?.latestJob?.currentStage);
+
+  const pauseForDescription = useCallback(() => {
+    videoRef.current?.pause();
+  }, []);
+  const resumeAfterDescription = useCallback(() => {
+    videoRef.current?.play().catch(() => undefined);
+  }, []);
+
   const adSync = useAudioDescriptionSync({
     descriptions: descriptionsQuery.data?.descriptions ?? [],
     enabled: preferences.audioDescriptionsEnabled,
@@ -96,6 +106,8 @@ function VideoWorkspaceContent() {
     speechRate: preferences.speechRate,
     currentTime,
     isPlaying,
+    pauseVideo: pauseForDescription,
+    resumeVideo: resumeAfterDescription,
   });
 
   const togglePlay = useCallback(() => {
@@ -252,13 +264,39 @@ function VideoWorkspaceContent() {
         <Card className="border-indigo-500/30 bg-indigo-500/5 p-4" role="status" aria-live="polite">
           <div className="flex items-center justify-between text-sm font-medium">
             <span className="inline-flex items-center gap-2">
-              <Loader2 className="h-4 w-4 animate-spin text-primary" />
-              Processing stage: {video.latestJob?.currentStage?.replace(/_/g, " ") ?? video.status}
+              <Loader2 className="h-4 w-4 animate-spin text-primary motion-reduce:animate-none" aria-hidden="true" />
+              {stage.label}
             </span>
-            <span className="font-mono text-xs">{video.latestJob?.progressPercent ?? 20}%</span>
+            <span className="text-xs text-muted-foreground">
+              Step {stage.step} of {stage.total}
+            </span>
           </div>
-          <Progress value={video.latestJob?.progressPercent ?? 20} className="mt-2.5" />
+          <Progress
+            value={(stage.step / stage.total) * 100}
+            className="mt-2.5"
+            aria-label={`Processing step ${stage.step} of ${stage.total}: ${stage.label}`}
+          />
+          <p className="mt-2 text-xs text-muted-foreground">
+            Processing runs in the background. You can leave this page; it updates automatically.
+          </p>
         </Card>
+      )}
+
+      {video.status === "completed" && video.analysisProvider?.review === "fixture" && (
+        <Card className="border-amber-500/40 bg-amber-500/10 p-4" role="note">
+          <p className="text-sm font-semibold">Test data, not real AI output</p>
+          <p className="text-xs text-muted-foreground">
+            This server runs with mock AI enabled. The descriptions below are fixed sample fixtures and do not
+            describe this video.
+          </p>
+        </Card>
+      )}
+
+      {video.status === "completed" && video.analysisProvider?.review === "automatic" && (
+        <p className="text-xs text-muted-foreground" role="note">
+          Descriptions were generated automatically by {video.analysisProvider.model} and have not been checked by
+          a teacher. Timings are estimates.
+        </p>
       )}
 
       {video.status === "failed" && (

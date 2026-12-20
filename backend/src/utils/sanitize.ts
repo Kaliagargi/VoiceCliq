@@ -4,7 +4,6 @@ export const ALLOWED_VIDEO_MIME_TYPES = new Map<string, string[]>([
   ["video/mp4", ["mp4", "m4v"]],
   ["video/webm", ["webm"]],
   ["video/quicktime", ["mov"]],
-  ["video/x-matroska", ["mkv"]],
 ]);
 
 export function sanitizeFilename(raw: string): string {

@@ -66,6 +66,7 @@ export interface VideoItem {
   status: VideoStatus;
   processingJobId?: string;
   descriptionCount: number;
+  analysisProvider?: { name: string; model: string; review: "automatic" | "human" | "fixture" };
   width?: number;
   height?: number;
   latestJob?: ProcessingJob | null;
@@ -90,10 +91,13 @@ export interface AudioDescription {
   endTimestamp: number;
   description: string;
   visualType: string;
-  confidence: number;
+  /** null when the AI provider reports no confidence (never invented). */
+  confidence: number | null;
   importance: number;
   requiresDescription: boolean;
   reason: string;
+  playbackPolicy?: "pause_video" | "verified_silence";
+  reviewState?: "automatic" | "human" | "fixture";
   audioObjectKey?: string;
   audioUrl?: string;
   audioStatus: "pending" | "ready" | "skipped" | "failed";
