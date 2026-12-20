@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MonitorPlay,
   Settings,
   UploadCloud,
   X,
@@ -24,6 +25,7 @@ const NAV_ITEMS = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard, exact: true },
   { href: "/dashboard/upload", label: "Upload Video", icon: UploadCloud },
   { href: "/dashboard/videos", label: "Video Library", icon: Film },
+  { href: "/dashboard/lessons", label: "YouTube & PDF Lessons", icon: MonitorPlay },
   { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ];
 

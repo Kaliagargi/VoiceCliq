@@ -29,6 +29,8 @@ cd ai; .\.venv\Scripts\python -m uvicorn server:app --port 8000   # http://local
 npm --prefix frontend run dev                                    # http://localhost:3000
 ```
 
+**YouTube and PDF lessons** are under Dashboard → *YouTube & PDF Lessons* (pasting a YouTube link into the dashboard search also offers it). Every new lesson waits for a teacher's review. With mock auth, register a second account with an email listed in `MOCK_EDUCATOR_EMAILS` (default in the template: `teacher@example.com`) to review and approve; the learner account then sees the lesson.
+
 In mock AWS mode uploads go to the backend's memory and processing runs inside the backend (`runMockPipeline`), with a labelled mock transcript. The video worker is used only with real AWS (`WORKER_MODE=sqs`, or Step Functions in AWS).
 
 ## Mode B — Docker Compose

@@ -155,6 +155,19 @@ export default function DashboardPage() {
       </section>
 
       {/* Chart + Recent Activity */}
+      {isYoutubeLink(search) && (
+        <Card className="border-primary/40 bg-primary/5 p-4" role="status">
+          <p className="text-sm">
+            This box searches videos you uploaded. YouTube links are analysed as lessons.{" "}
+            <Link
+              href={`/dashboard/lessons?url=${encodeURIComponent(search.trim())}`}
+              className="font-semibold text-primary underline"
+            >
+              Open this YouTube video as a lesson
+            </Link>
+          </p>
+        </Card>
+      )}
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="p-6 lg:col-span-5">
           <h2 className="font-display text-lg font-semibold">Processing Breakdown</h2>
@@ -207,8 +220,8 @@ export default function DashboardPage() {
                 <Input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search videos..."
-                  aria-label="Search recent videos"
+                  placeholder="Search your videos by title"
+                  aria-label="Search your uploaded videos by title"
                   className="h-9 w-44 pl-9 sm:w-52"
                 />
               </div>
@@ -310,4 +323,8 @@ export default function DashboardPage() {
       </div>
     </div>
   );
+}
+
+function isYoutubeLink(text: string): boolean {
+  return /(youtube\.com\/(watch|shorts)|youtu\.be\/)/i.test(text) || /^watch\?v=/i.test(text.trim());
 }

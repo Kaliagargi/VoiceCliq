@@ -25,6 +25,16 @@ export interface AuthTokens {
   user: UserRecord;
 }
 
+/** Mock auth only: emails listed in MOCK_EDUCATOR_EMAILS register as educators (can review lessons). */
+function isMockEducator(email: string): boolean {
+  if (getConfig().nodeEnv === "production") return false;
+  return (process.env.MOCK_EDUCATOR_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean)
+    .includes(email.toLowerCase());
+}
+
 function hashPassword(password: string): string {
   const salt = "drishtiai-mock-salt-v1";
   return scryptSync(password, salt, 32).toString("hex");
@@ -83,7 +93,7 @@ export async function registerUser(params: {
       userId,
       email,
       name: params.name,
-      role: "learner",
+      role: isMockEducator(email) ? "educator" : "learner",
       preferences: { ...DEFAULT_USER_PREFERENCES },
       createdAt: now,
       updatedAt: now,

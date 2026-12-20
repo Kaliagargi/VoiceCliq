@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { isAxiosError } from "axios";
 import { Button, Card, Input } from "@/components/ui";
 import api from "@/services/api";
@@ -74,6 +75,7 @@ type Recognition = {
 };
 
 export default function Lessons() {
+  const prefillUrl = useSearchParams().get("url") ?? "";
   const user = useAuthStore(s => s.user);
   const reviewer = user?.role === "admin" || user?.role === "educator";
   const [entries, list] = useState<Entry[]>([]);
@@ -173,7 +175,7 @@ export default function Lessons() {
         });
       }}>
         <label>Worksheet PDF · up to 20 MiB and 20 pages<Input name="file" type="file" accept="application/pdf" /></label>
-        <label>Or paste a YouTube link<Input name="url" type="url" placeholder="https://youtu.be/…" /></label>
+        <label>Or paste a YouTube link<Input name="url" type="url" placeholder="https://youtu.be/…" defaultValue={prefillUrl} key={prefillUrl} /></label>
         <Button variant="gradient" disabled={busy}>Submit lesson</Button>
       </form>
       <Button variant="outline" disabled={busy} onClick={() => void run(refresh)}>Refresh library</Button>
