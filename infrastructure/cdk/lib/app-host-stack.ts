@@ -10,6 +10,7 @@ import * as logs from "aws-cdk-lib/aws-logs";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
 import * as sfn from "aws-cdk-lib/aws-stepfunctions";
+import * as ssm from "aws-cdk-lib/aws-ssm";
 import { createHash } from "node:crypto";
 import { Construct } from "constructs";
 
@@ -24,11 +25,12 @@ export interface AppHostStackProps extends cdk.StackProps {
   stateMachine: sfn.StateMachine;
   internalKeySecret: secretsmanager.Secret;
   aiKeySecret: secretsmanager.Secret;
-  /** Fixed private IP so the worker (another stack) can reach the backend without a cycle. */
-  privateIp: string;
+  /** SSM parameter name the worker reads to find the backend (avoids a cross-stack cycle). */
+  backendUrlParameterName: string;
   frontendOrigin: string;
   backendImage: string;
   aiImage: string;
+  frontendImage: string;
   instanceType: string;
   /** Random value sent by CloudFront and required by nginx (scripts/aws/deploy generates it). */
   originVerify?: string;
@@ -37,10 +39,11 @@ export interface AppHostStackProps extends cdk.StackProps {
 }
 
 /**
- * Profile A (hackathon/student): one small EC2 instance runs the backend and the AI service
- * with Docker Compose behind nginx, fronted by CloudFront for HTTPS on *.cloudfront.net.
- * No load balancer, no NAT gateway. The AI service is never reachable from the internet:
- * nginx only forwards /api/* (minus /api/internal/*) and /lessons*.
+ * Profile A (hackathon/student): one small EC2 instance runs the frontend, backend and AI
+ * service with Docker Compose behind nginx, fronted by CloudFront for HTTPS on
+ * *.cloudfront.net (one origin, so no CORS between them). No load balancer, no NAT gateway.
+ * The AI service's internal routes are never reachable from the internet: nginx forwards
+ * /api/* (minus /api/internal/*) to Express, /lessons* to the AI service, the rest to Next.js.
  */
 export class AppHostStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: AppHostStackProps) {
@@ -90,7 +93,7 @@ export class AppHostStack extends cdk.Stack {
       resources: ["*"], // Transcribe does not support resource-level permissions for these actions
     }));
     role.addToPolicy(new iam.PolicyStatement({ actions: ["polly:SynthesizeSpeech"], resources: ["*"] }));
-    for (const name of ["drishtiai/backend", "drishtiai/ai"]) {
+    for (const name of ["drishtiai/backend", "drishtiai/ai", "drishtiai/frontend"]) {
       ecr.Repository.fromRepositoryName(this, `Repo${name.replace(/\W/g, "")}`, name).grantPull(role);
     }
     role.addToPolicy(new iam.PolicyStatement({ actions: ["ecr:GetAuthorizationToken"], resources: ["*"] }));
@@ -103,12 +106,56 @@ export class AppHostStack extends cdk.Stack {
     logGroup.grantWrite(role);
 
     const registry = `${this.account}.dkr.ecr.${this.region}.amazonaws.com`;
+    // Everything that changes between deployments (image tags, URLs, limits) lives in this
+    // parameter and is read when the service starts. The user data below is static, so routine
+    // deployments restart the containers (see scripts/aws/deploy.*) instead of replacing the
+    // instance and its /opt/drishtiai/data volume.
+    const hostConfig = new ssm.StringParameter(this, "HostConfig", {
+      parameterName: `/drishtiai/${env}/host-config`,
+      description: "DrishtiAI app host runtime configuration (non-secret)",
+      stringValue: cdk.Stack.of(this).toJsonString({
+        images: {
+          backend: `${registry}/${props.backendImage}`,
+          ai: `${registry}/${props.aiImage}`,
+          frontend: `${registry}/${props.frontendImage}`,
+        },
+        backendEnv: {
+          NODE_ENV: "production",
+          APP_ENV: env,
+          PORT: "4000",
+          FRONTEND_URL: props.frontendOrigin,
+          AUTH_MODE: "cognito",
+          USE_MOCK_AWS: "false",
+          USE_MOCK_AI: "false",
+          AWS_REGION: this.region,
+          AWS_S3_BUCKET: props.mediaBucket.bucketName,
+          DYNAMODB_TABLE_NAME: props.table.tableName,
+          COGNITO_USER_POOL_ID: props.userPool.userPoolId,
+          COGNITO_CLIENT_ID: props.userPoolClient.userPoolClientId,
+          STEP_FUNCTIONS_STATE_MACHINE_ARN: props.stateMachine.stateMachineArn,
+          AI_SERVICE_URL: "http://127.0.0.1:8000",
+          MAX_VIDEO_DURATION_SECONDS: "900",
+          TRUST_PROXY_HOPS: "2",
+        },
+        aiEnv: {
+          DRISHTIAI_MODE: "live",
+          STORAGE_MODE: "s3",
+          AWS_REGION: this.region,
+          AWS_S3_BUCKET: props.mediaBucket.bucketName,
+          PROFILE_URL: "http://127.0.0.1:4000/api/users/me",
+          WEB_ORIGIN: props.frontendOrigin,
+          MAX_VIDEO_DURATION_SECONDS: "900",
+          MAX_CONCURRENT_ANALYSES: "1",
+        },
+      }),
+    });
+    hostConfig.grantRead(role);
+
     const userData = ec2.UserData.forLinux();
     userData.addCommands(...hostBootstrap({
       region: this.region,
       registry,
-      backendImage: `${registry}/${props.backendImage}`,
-      aiImage: `${registry}/${props.aiImage}`,
+      configParameter: hostConfig.parameterName,
       originVerify,
       logGroup: logGroup.logGroupName,
       secrets: {
@@ -116,50 +163,27 @@ export class AppHostStack extends cdk.Stack {
         ai: props.aiKeySecret.secretArn,
         gemini: geminiSecret.secretArn,
       },
-      backendEnv: {
-        NODE_ENV: "production",
-        APP_ENV: env,
-        PORT: "4000",
-        FRONTEND_URL: props.frontendOrigin,
-        AUTH_MODE: "cognito",
-        USE_MOCK_AWS: "false",
-        USE_MOCK_AI: "false",
-        AWS_REGION: this.region,
-        AWS_S3_BUCKET: props.mediaBucket.bucketName,
-        DYNAMODB_TABLE_NAME: props.table.tableName,
-        COGNITO_USER_POOL_ID: props.userPool.userPoolId,
-        COGNITO_CLIENT_ID: props.userPoolClient.userPoolClientId,
-        STEP_FUNCTIONS_STATE_MACHINE_ARN: props.stateMachine.stateMachineArn,
-        AI_SERVICE_URL: "http://127.0.0.1:8000",
-        MAX_VIDEO_DURATION_SECONDS: "900",
-        TRUST_PROXY_HOPS: "2",
-      },
-      aiEnv: {
-        DRISHTIAI_MODE: "live",
-        STORAGE_MODE: "s3",
-        AWS_REGION: this.region,
-        AWS_S3_BUCKET: props.mediaBucket.bucketName,
-        PROFILE_URL: "http://127.0.0.1:4000/api/users/me",
-        WEB_ORIGIN: props.frontendOrigin,
-        MAX_VIDEO_DURATION_SECONDS: "900",
-        MAX_CONCURRENT_ANALYSES: "1",
-      },
     }));
 
     const instance = new ec2.Instance(this, "Host", {
       vpc: props.vpc,
       vpcSubnets: { subnets: [props.vpc.publicSubnets[0]] },
-      privateIpAddress: props.privateIp,
       instanceType: new ec2.InstanceType(props.instanceType),
       machineImage: ec2.MachineImage.latestAmazonLinux2023(),
       securityGroup,
       role,
       userData,
-      userDataCausesReplacement: true,
+      userDataCausesReplacement: true, // only static bootstrap changes replace the host
       requireImdsv2: true,
       associatePublicIpAddress: true,
       blockDevices: [{ deviceName: "/dev/xvda", volume: ec2.BlockDeviceVolume.ebs(30, {
         volumeType: ec2.EbsDeviceVolumeType.GP3, encrypted: true }) }],
+    });
+
+    new ssm.StringParameter(this, "BackendUrlParameter", {
+      parameterName: props.backendUrlParameterName,
+      description: "Backend internal API URL for video-worker callbacks (private VPC address)",
+      stringValue: `http://${instance.instancePrivateIp}:4000/api/internal`,
     });
 
     const distribution = new cloudfront.Distribution(this, "ApiDistribution", {
@@ -178,9 +202,10 @@ export class AppHostStack extends cdk.Stack {
       },
     });
 
+    new cdk.CfnOutput(this, "AppUrl", { value: `https://${distribution.distributionDomainName}` });
     new cdk.CfnOutput(this, "ApiBaseUrl", { value: `https://${distribution.distributionDomainName}/api` });
-    new cdk.CfnOutput(this, "LessonApiUrl", { value: `https://${distribution.distributionDomainName}` });
     new cdk.CfnOutput(this, "InstanceId", { value: instance.instanceId });
+    new cdk.CfnOutput(this, "HostConfigParameter", { value: hostConfig.parameterName });
     new cdk.CfnOutput(this, "GeminiSecretName", { value: geminiSecret.secretName });
   }
 }
@@ -188,19 +213,14 @@ export class AppHostStack extends cdk.Stack {
 interface BootstrapOptions {
   region: string;
   registry: string;
-  backendImage: string;
-  aiImage: string;
+  configParameter: string;
   originVerify: string;
   logGroup: string;
   secrets: { internal: string; ai: string; gemini: string };
-  backendEnv: Record<string, string>;
-  aiEnv: Record<string, string>;
 }
 
 /** Shell commands run once at first boot (cloud-init). Secrets are fetched at service start. */
 function hostBootstrap(o: BootstrapOptions): string[] {
-  const envFile = (values: Record<string, string>) =>
-    Object.entries(values).map(([k, v]) => `${k}=${v}`).join("\n");
   const nginx = `
 server {
   listen 80 default_server;
@@ -210,8 +230,7 @@ server {
   location /api/internal/ { return 404; }
   location /api/ { proxy_pass http://127.0.0.1:4000; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; }
   location /lessons { proxy_pass http://127.0.0.1:8000; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; }
-  location = /health { proxy_pass http://127.0.0.1:8000/health; }
-  location / { return 404; }
+  location / { proxy_pass http://127.0.0.1:3000; proxy_set_header Host $host; }
 }`;
   const compose = `
 services:
@@ -228,18 +247,27 @@ services:
     volumes: [/opt/drishtiai/data:/data]
     restart: unless-stopped
     logging: { driver: awslogs, options: { awslogs-region: ${o.region}, awslogs-group: ${o.logGroup}, awslogs-stream: ai } }
+  frontend:
+    image: \${FRONTEND_IMAGE}
+    network_mode: host
+    environment: { PORT: "3000" }
+    restart: unless-stopped
+    logging: { driver: awslogs, options: { awslogs-region: ${o.region}, awslogs-group: ${o.logGroup}, awslogs-stream: frontend } }
   proxy:
     image: public.ecr.aws/nginx/nginx:stable-alpine
     network_mode: host
     volumes: [/opt/drishtiai/nginx.conf:/etc/nginx/conf.d/default.conf:ro]
     restart: unless-stopped
-    depends_on: [backend, ai]
+    depends_on: [backend, ai, frontend]
 `;
   const start = `#!/bin/bash
 set -euo pipefail
 cd /opt/drishtiai
 secret() { aws secretsmanager get-secret-value --region ${o.region} --secret-id "$1" --query SecretString --output text; }
 umask 077
+CFG=$(aws ssm get-parameter --region ${o.region} --name ${o.configParameter} --query Parameter.Value --output text)
+echo "$CFG" | jq -r '.backendEnv | to_entries[] | "\\(.key)=\\(.value)"' > backend.env
+echo "$CFG" | jq -r '.aiEnv | to_entries[] | "\\(.key)=\\(.value)"' > ai.env
 GEMINI=$(secret ${o.secrets.gemini})
 {
   echo "INTERNAL_API_KEY=$(secret ${o.secrets.internal})"
@@ -249,12 +277,16 @@ GEMINI=$(secret ${o.secrets.gemini})
   done
 } > secrets.env
 aws ecr get-login-password --region ${o.region} | docker login --username AWS --password-stdin ${o.registry}
-export BACKEND_IMAGE=${o.backendImage} AI_IMAGE=${o.aiImage}
+export BACKEND_IMAGE=$(echo "$CFG" | jq -r .images.backend)
+export AI_IMAGE=$(echo "$CFG" | jq -r .images.ai)
+export FRONTEND_IMAGE=$(echo "$CFG" | jq -r .images.frontend)
 docker compose pull
 docker compose up -d --remove-orphans
 `;
   return [
     "set -euxo pipefail",
+    // 2 GiB swap: frontend + backend + AI service share a 2 GiB t3.small
+    "fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile && echo '/swapfile none swap sw 0 0' >> /etc/fstab",
     "dnf install -y docker jq",
     "systemctl enable --now docker",
     "mkdir -p /usr/local/lib/docker/cli-plugins /opt/drishtiai/data && chown 10001 /opt/drishtiai/data",
@@ -262,8 +294,6 @@ docker compose up -d --remove-orphans
     "chmod +x /usr/local/lib/docker/cli-plugins/docker-compose",
     `cat > /opt/drishtiai/nginx.conf <<'EOF'${nginx}\nEOF`,
     `cat > /opt/drishtiai/compose.yaml <<'EOF'${compose}EOF`,
-    `cat > /opt/drishtiai/backend.env <<'EOF'\n${envFile(o.backendEnv)}\nEOF`,
-    `cat > /opt/drishtiai/ai.env <<'EOF'\n${envFile(o.aiEnv)}\nEOF`,
     `cat > /opt/drishtiai/start.sh <<'EOF'\n${start}EOF`,
     "chmod 700 /opt/drishtiai/start.sh",
     `cat > /etc/systemd/system/drishtiai.service <<'EOF'
@@ -275,6 +305,7 @@ Requires=docker.service
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/opt/drishtiai/start.sh
+ExecReload=/opt/drishtiai/start.sh
 ExecStop=/usr/bin/docker compose -f /opt/drishtiai/compose.yaml down
 [Install]
 WantedBy=multi-user.target

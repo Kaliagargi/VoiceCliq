@@ -6,7 +6,8 @@ import { Button, Card, Input } from "@/components/ui";
 import api from "@/services/api";
 import { useAuthStore } from "@/stores/auth.store";
 
-const baseURL = process.env.NEXT_PUBLIC_LESSON_API || "http://localhost:8000";
+// Empty string = same origin (Profile A host serves /lessons behind the same CloudFront domain).
+const baseURL = (process.env.NEXT_PUBLIC_LESSON_API ?? "http://localhost:8000").replace(/\/$/, "");
 type Entry = { id: string; title: string; approved: boolean };
 type Block = { id: string; text?: string; description?: string; observed_ms?: number };
 type Lesson = {

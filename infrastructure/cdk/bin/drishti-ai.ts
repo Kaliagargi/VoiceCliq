@@ -15,7 +15,7 @@ const frontendOrigin =
   process.env.FRONTEND_ORIGIN ??
   "http://localhost:3000";
 
-// ECR repository + tag for the workers/video-worker image (see docs/AWS_SETUP.md)
+// ECR repository + tag for the workers/video-worker image (see docs/AWS_DEPLOYMENT_GUIDE.md)
 const workerRepositoryName =
   (app.node.tryGetContext("workerRepositoryName") as string | undefined) ??
   process.env.WORKER_REPOSITORY_NAME ??
@@ -31,10 +31,10 @@ const context = (key: string, envKey: string, fallback: string): string =>
 // Profile A host: images pushed by scripts/aws/publish-images.(sh|ps1)
 const backendImageTag = context("backendImageTag", "BACKEND_IMAGE_TAG", "latest");
 const aiImageTag = context("aiImageTag", "AI_IMAGE_TAG", "latest");
+const frontendImageTag = context("frontendImageTag", "FRONTEND_IMAGE_TAG", "latest");
 const hostInstanceType = context("hostInstanceType", "HOST_INSTANCE_TYPE", "t3.small");
-// The host gets a fixed private IP in the first public subnet (10.0.0.0/24 of the default VPC
-// CIDR) so the worker can call the backend's internal API without a cross-stack cycle.
-const HOST_PRIVATE_IP = "10.0.0.10";
+// The AppHost stack writes the backend's private URL here; worker tasks read it at start-up.
+const backendUrlParameterName = `/drishtiai/${(app.node.tryGetContext("env") as string | undefined) ?? process.env.APP_ENV ?? "development"}/backend-internal-url`;
 
 const env: cdk.Environment = {
   account: process.env.CDK_DEFAULT_ACCOUNT,
@@ -62,7 +62,7 @@ const processing = new ProcessingStack(app, `${prefix}-Processing`, {
   table: database.table,
   workerRepositoryName,
   workerImageTag,
-  backendInternalUrl: `http://${HOST_PRIVATE_IP}:4000/api/internal`,
+  backendUrlParameterName,
 });
 const host = new AppHostStack(app, `${prefix}-AppHost`, {
   env,
@@ -76,10 +76,11 @@ const host = new AppHostStack(app, `${prefix}-AppHost`, {
   stateMachine: processing.stateMachine,
   internalKeySecret: processing.internalKeySecret,
   aiKeySecret: processing.aiKeySecret,
-  privateIp: HOST_PRIVATE_IP,
+  backendUrlParameterName,
   frontendOrigin,
   backendImage: `drishtiai/backend:${backendImageTag}`,
   aiImage: `drishtiai/ai:${aiImageTag}`,
+  frontendImage: `drishtiai/frontend:${frontendImageTag}`,
   instanceType: hostInstanceType,
   originVerify: app.node.tryGetContext("originVerify") as string | undefined,
   cloudFrontPrefixListId: app.node.tryGetContext("cloudFrontPrefixListId") as string | undefined,

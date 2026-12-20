@@ -7,6 +7,7 @@ import * as logs from "aws-cdk-lib/aws-logs";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
 import * as sqs from "aws-cdk-lib/aws-sqs";
+import * as ssm from "aws-cdk-lib/aws-ssm";
 import * as sfn from "aws-cdk-lib/aws-stepfunctions";
 import * as tasks from "aws-cdk-lib/aws-stepfunctions-tasks";
 import { Construct } from "constructs";
@@ -21,8 +22,8 @@ export interface ProcessingStackProps extends cdk.StackProps {
   workerRepositoryName: string;
   /** Image tag to run. Use an immutable tag (e.g. git SHA) for real deployments. */
   workerImageTag: string;
-  /** Private URL of the backend's internal API as seen from inside the VPC. */
-  backendInternalUrl: string;
+  /** SSM parameter (written by the AppHost stack) holding the backend's private internal URL. */
+  backendUrlParameterName: string;
 }
 
 /**
@@ -117,9 +118,12 @@ export class ProcessingStack extends cdk.Stack {
         SQS_PROCESSING_QUEUE_URL: this.processingQueue.queueUrl,
         WORKER_MODE: "job",
         NODE_ENV: "production",
-        BACKEND_CALLBACK_URL: props.backendInternalUrl,
       },
       secrets: {
+        // Read when each task starts, so a replaced host is picked up without redeploying this stack.
+        BACKEND_CALLBACK_URL: ecs.Secret.fromSsmParameter(
+          ssm.StringParameter.fromStringParameterName(this, "BackendUrlParameter", props.backendUrlParameterName)
+        ),
         INTERNAL_API_KEY: ecs.Secret.fromSecretsManager(internalKey),
       },
     });

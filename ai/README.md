@@ -1,6 +1,6 @@
 # DrishtiAI live lesson service
 
-The Python implementation comes from the pipeline branch at fc73caa. The web integration lives in server.py and live_bridge.py. Follow [the deployment guide](../docs/LESSON_DEPLOYMENT.md) for installation and [the Python reference](../API_REFERENCE.md) for underlying library methods.
+The Python implementation comes from the pipeline branch at fc73caa. The web integration lives in server.py and live_bridge.py. Follow [the deployment guide](../docs/LESSON_DEPLOYMENT.md) for installation and [the Python reference](../docs/PIPELINE_LIBRARY_REFERENCE.md) for underlying library methods.
 
 Use one Uvicorn worker. Run commands from this directory. The server reads environment variables first, then the repository root .env and env files. Never commit either file. Keep credentials out of frontend configuration.
 
