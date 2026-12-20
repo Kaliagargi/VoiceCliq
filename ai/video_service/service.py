@@ -131,6 +131,7 @@ class AnalysisService:
             raise ServiceError("AI_INVALID_OUTPUT", "The AI provider returned output that failed validation.", 502) \
                 from exc
         except PipelineError as exc:
+            logger.warning("pipeline rejected job=%s: %s: %s", request.jobId, type(exc).__name__, exc)
             raise ServiceError("PIPELINE_ERROR", "The video could not be analysed.", 422, retryable=False) from exc
         finally:
             if remote and observer is not None:

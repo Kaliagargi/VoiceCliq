@@ -153,7 +153,7 @@ describe("DrishtiAI REST API integration", () => {
       },
     });
     assert.equal(pipeline.descriptionCount, 2); // 3rd fixture item has requiresDescription: false
-    assert.equal(pipeline.synthesizedCount, 2);
+    assert.equal(pipeline.synthesizedCount, 0, "mock AWS mode must not claim Polly audio exists");
 
     // 8b. A duplicate analysis callback must not re-run analysis or synthesis
     const duplicate = await processAnalysisAndSynthesize({

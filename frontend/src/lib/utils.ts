@@ -50,47 +50,47 @@ export const STATUS_META: Record<
 > = {
   pending_upload: {
     label: "Awaiting Upload",
-    className: "bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/25",
+    className: "bg-slate-500/15 text-slate-800 dark:text-slate-300 border-slate-500/25",
     isProcessing: false,
   },
   uploaded: {
     label: "Uploaded",
-    className: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/25",
+    className: "bg-sky-500/15 text-sky-800 dark:text-sky-300 border-sky-500/25",
     isProcessing: true,
   },
   queued: {
     label: "Queued",
-    className: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/25",
+    className: "bg-indigo-500/15 text-indigo-800 dark:text-indigo-300 border-indigo-500/25",
     isProcessing: true,
   },
   processing: {
     label: "Extracting Media",
-    className: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/25",
+    className: "bg-indigo-500/15 text-indigo-800 dark:text-indigo-300 border-indigo-500/25",
     isProcessing: true,
   },
   transcribing: {
     label: "Transcribing",
-    className: "bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/25",
+    className: "bg-violet-500/15 text-violet-800 dark:text-violet-300 border-violet-500/25",
     isProcessing: true,
   },
   analyzing: {
     label: "AI Analysis",
-    className: "bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/25",
+    className: "bg-purple-500/15 text-purple-800 dark:text-purple-300 border-purple-500/25",
     isProcessing: true,
   },
   synthesizing: {
     label: "Generating Audio",
-    className: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/25",
+    className: "bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 border-cyan-500/25",
     isProcessing: true,
   },
   completed: {
     label: "Completed",
-    className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+    className: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/25",
     isProcessing: false,
   },
   failed: {
     label: "Failed",
-    className: "bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/25",
+    className: "bg-red-500/15 text-red-800 dark:text-red-300 border-red-500/25",
     isProcessing: false,
   },
 };

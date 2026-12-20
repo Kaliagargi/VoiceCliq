@@ -106,7 +106,7 @@ describe("Polly TTS helpers", () => {
     assert.equal(result.audioObjectKey, undefined);
   });
 
-  it("generates mock audio key for accepted descriptions", async () => {
+  it("does not pretend to have Polly audio in mock AWS mode", async () => {
     const result = await synthesizeDescriptionAudio({
       userId: "usr_1",
       videoId: "vid_1",
@@ -114,8 +114,8 @@ describe("Polly TTS helpers", () => {
       text: "Graph showing velocity vs time",
       requiresDescription: true,
     });
-    assert.equal(result.status, "ready");
-    assert.ok(result.audioObjectKey?.endsWith("/audio/desc_ok.mp3"));
+    assert.equal(result.status, "failed");
+    assert.equal(result.audioObjectKey, undefined);
   });
 });
 

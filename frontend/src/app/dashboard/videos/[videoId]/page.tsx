@@ -613,7 +613,7 @@ function VideoWorkspaceContent() {
           <div role="tablist" aria-label="Learning workspace panel" className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
             {(
               [
-                { id: "descriptions", label: "AD Cues", icon: Headphones },
+                { id: "descriptions", label: "Descriptions", icon: Headphones },
                 { id: "transcript", label: "Transcript", icon: FileText },
                 { id: "tutor", label: "Tutor", icon: MessageSquareText },
               ] as const
@@ -623,10 +623,23 @@ function VideoWorkspaceContent() {
               return (
                 <button
                   key={tab.id}
+                  id={`workspace-tab-${tab.id}`}
                   role="tab"
                   type="button"
                   aria-selected={selected}
+                  aria-controls="workspace-tabpanel"
+                  tabIndex={selected ? 0 : -1}
                   onClick={() => setSideTab(tab.id)}
+                  onKeyDown={(e) => {
+                    const order = ["descriptions", "transcript", "tutor"] as const;
+                    const index = order.indexOf(tab.id);
+                    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+                    if (!step) return;
+                    e.preventDefault();
+                    const nextId = order[(index + step + order.length) % order.length];
+                    setSideTab(nextId);
+                    document.getElementById(`workspace-tab-${nextId}`)?.focus();
+                  }}
                   className={cn(
                     "inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium transition-colors cursor-pointer",
                     selected
@@ -641,7 +654,13 @@ function VideoWorkspaceContent() {
             })}
           </div>
 
-          <div className="mt-4 min-h-0 flex-1 overflow-hidden">
+          <div
+            id="workspace-tabpanel"
+            role="tabpanel"
+            aria-labelledby={`workspace-tab-${sideTab}`}
+            tabIndex={0}
+            className="mt-4 min-h-0 flex-1 overflow-hidden"
+          >
             {/* Tab 1: Audio Descriptions Timeline */}
             {sideTab === "descriptions" && (
               <div className="h-full space-y-2.5 overflow-y-auto pr-1">

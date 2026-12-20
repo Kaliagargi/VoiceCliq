@@ -56,10 +56,12 @@ export async function synthesizeDescriptionAudio(params: {
   const objectKey = `${buildProcessedPrefix(config.environment, params.userId, params.videoId)}/audio/${params.descriptionId}.mp3`;
 
   if (config.useMockAws) {
-    // Store minimal valid silent placeholder marker in mock mode
-    await putObjectBuffer(objectKey, Buffer.from("ID3_MOCK_POLLY_AUDIO"), "audio/mpeg");
-    logger.info("Mock Polly synthesis completed", { descriptionId: params.descriptionId, objectKey });
-    return { audioObjectKey: objectKey, status: "ready" };
+    // No Polly in mock mode. Storing placeholder bytes as "ready" audio would be fake output, so the
+    // description is marked failed and the player reads it with the browser's speech synthesis.
+    logger.info("Mock AWS: Polly skipped, browser speech fallback will be used", {
+      descriptionId: params.descriptionId,
+    });
+    return { status: "failed" };
   }
 
   try {

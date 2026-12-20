@@ -142,16 +142,17 @@ def visual_type(observation: Observation) -> str:
 
 def transcript_silences(segments: list[dict], duration_ms: int) -> tuple[SilenceInterval, ...]:
     """Gaps of at least MIN_SILENCE_MS between ASR segments, as absolute intervals."""
-    spans = sorted((int(float(s["startTime"]) * 1000), int(float(s["endTime"]) * 1000)) for s in segments
-                   if float(s.get("endTime", 0)) > float(s.get("startTime", 0)))
+    # ASR timings can run past the probed duration; clamp before building validated intervals.
+    spans = sorted((min(int(float(s["startTime"]) * 1000), duration_ms), min(int(float(s["endTime"]) * 1000),
+                    duration_ms)) for s in segments if float(s.get("endTime", 0)) > float(s.get("startTime", 0)))
     gaps, cursor = [], 0
     for start, end in spans:
         if start - cursor >= MIN_SILENCE_MS:
-            gaps.append(SilenceInterval(cursor, min(start, duration_ms)))
+            gaps.append(SilenceInterval(cursor, start))
         cursor = max(cursor, end)
     if duration_ms - cursor >= MIN_SILENCE_MS:
         gaps.append(SilenceInterval(cursor, duration_ms))
-    return tuple(g for g in gaps if g.end_ms <= duration_ms and g.end_ms > g.start_ms)
+    return tuple(gaps)
 
 
 def nearby_text(segments: list[dict], start_ms: int, end_ms: int) -> tuple[str, float, float]:

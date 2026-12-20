@@ -10,6 +10,9 @@ import {
 } from "@/lib/audio-sync";
 import type { AudioDescription } from "@/types/api";
 
+const SEEK_GRACE_SECONDS = 0.5;
+const MIN_SEEK_SECONDS = 1;
+
 interface UseAudioDescriptionSyncOptions {
   descriptions: AudioDescription[];
   enabled: boolean;
@@ -103,15 +106,28 @@ export function useAudioDescriptionSync({
       playNextRef.current();
     };
 
+    let fellBack = false;
     const speakFallback = () => {
+      // A broken audio file fires both the element's "error" event and play()'s rejection;
+      // fall back to speech once, or the same description would be spoken twice.
+      if (fellBack || finished) return;
+      fellBack = true;
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         try {
           window.speechSynthesis.cancel();
           const utterance = new SpeechSynthesisUtterance(next.description);
+          const rate = Math.min(2, Math.max(0.5, speechRate));
           utterance.volume = Math.min(1, Math.max(0, volume));
-          utterance.rate = Math.min(2, Math.max(0.5, speechRate));
-          utterance.onend = finish;
-          utterance.onerror = finish;
+          utterance.rate = rate;
+          // Some browsers (no installed voices, background tabs) never fire "end". Without this
+          // guard a pause_video description would leave the lesson paused forever.
+          const words = next.description.split(/\s+/).length;
+          const guard = window.setTimeout(finish, Math.max(4000, (words * 450) / rate + 2000));
+          utterance.onend = () => {
+            window.clearTimeout(guard);
+            finish();
+          };
+          utterance.onerror = utterance.onend;
           window.speechSynthesis.speak(utterance);
           return;
         } catch {
@@ -207,9 +223,15 @@ export function useAudioDescriptionSync({
 
   const handleSeek = useCallback(
     (seekTime: number) => {
+      // Browsers can emit "seeked" without a learner jump (e.g. resuming after our own pause), and
+      // seekTo() is followed by the element's own "seeked". Tiny moves are not seeks: ignoring them
+      // keeps the current description playing and prevents a cue from being spoken twice.
+      if (Math.abs(seekTime - prevTimeRef.current) < MIN_SEEK_SECONDS) return;
       stopPlayback();
-      prevTimeRef.current = seekTime;
-      playedIdsRef.current = computePlayedIdsForSeek(normalized, seekTime);
+      // Start just before the target so a cue exactly at the seek point (e.g. clicking a
+      // description's timestamp) still plays once; earlier cues are marked as played.
+      prevTimeRef.current = Math.max(0, seekTime - SEEK_GRACE_SECONDS);
+      playedIdsRef.current = computePlayedIdsForSeek(normalized, seekTime, SEEK_GRACE_SECONDS);
     },
     [normalized, stopPlayback]
   );

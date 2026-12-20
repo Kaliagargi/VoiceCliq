@@ -135,6 +135,10 @@ class UnitTests(unittest.TestCase):
         gaps = transcript_silences(TRANSCRIPT["segments"], 20_000)
         self.assertEqual([(g.start_ms, g.end_ms) for g in gaps], [(4000, 8500), (14000, 20000)])
 
+    def test_transcript_running_past_the_video_end_is_clamped(self):
+        late = [{"startTime": 0, "endTime": 2}, {"startTime": 40, "endTime": 56}]
+        self.assertEqual([(g.start_ms, g.end_ms) for g in transcript_silences(late, 24_000)], [(2000, 24000)])
+
     def test_verbatim_transcript_removes_spoken_facts(self):
         decision = GapDecision("essential", "absent", ("v = d / t", "a graph"))
         self.assertEqual(without_spoken(decision, "so V  = d / t here").missing, ("a graph",))
